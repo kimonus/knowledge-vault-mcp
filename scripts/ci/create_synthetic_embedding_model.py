@@ -46,6 +46,12 @@ transformer = models.Transformer(
 )
 pooling = models.Pooling(384)
 SentenceTransformer(modules=[transformer, pooling]).save(str(output))
+# Safetensors writes owner-only files. The fixture generator runs as the host UID,
+# while the managed API/worker run as UID 10001. Only these public random fixture
+# weights are made readable across those UIDs; keep the host fixture parent private.
+output.chmod(0o755)
+for item in output.rglob("*"):
+    item.chmod(0o755 if item.is_dir() else 0o644)
 (root / "model.json").write_text(
     json.dumps(
         {
@@ -61,4 +67,5 @@ SentenceTransformer(modules=[transformer, pooling]).save(str(output))
         sort_keys=True,
     )
 )
+(root / "model.json").chmod(0o644)
 print("Created random synthetic model; no external weights were used")
