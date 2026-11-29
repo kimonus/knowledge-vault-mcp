@@ -3,6 +3,34 @@
 - Status: Accepted for the local Docker implementation; other engine verification deferred
 - Date: 2026-11-28
 
+## Native Linux Podman continuation (2026-11-29)
+
+The operator independently accepted managed native Linux Docker on amd64 and arm64, including
+pinned real-model ARM64 execution, and closed R-020. Native Linux rootless Podman implementation
+and isolated amd64/arm64 CI are now explicitly authorized. This extends implementation scope;
+it does not declare Podman accepted or authorize Podman Machine/macOS, release or deployment.
+
+The controller keeps Docker as the default and selects Podman explicitly only when creating a
+new instance or fresh restore. It reuses the durable lifecycle journal, schema/exposure/recovery
+boundaries and the same authenticated TLS, Host/Origin, scope, persistence and backup contracts.
+Native Podman operations use the local nonremote CLI. Compose uses an explicitly selected Docker
+Compose provider against the same operator's Unix API socket; generic podman-compose parity is
+not assumed. Backend identity binds the native rootless store/operator/mappings and API endpoint,
+because Podman's compatibility API does not supply a durable Docker daemon identity.
+
+The candidate requires Podman 5.7+, Compose 2.24.4+ for `!override`, netavark, seccomp, cgroup v2
+and delegated memory/process controls. CI uses standard free native Ubuntu runners and records
+actual versions; minimum configuration checks are not proof for every later engine version.
+Fixed service UID/GID ownership remains isolated in the rootless parent namespace. One-shot
+repository jobs preserve the operator's mapping with keep-id; no existing volume or host directory
+is adopted, recursively re-owned or made permissive. Podman cleanup must establish allocation
+ownership from the recorded source-less anchor intent as well as exclusive current use before
+any mutation. Network isolation and kernel controls require actual negative/enforcement probes.
+
+No new real-model download is authorized. The Podman jobs generate synthetic model weights
+offline; earlier Docker real-model proof is not represented as Podman real-model execution.
+The historical decision and broader unverified environments below remain part of the record.
+
 The owner directed completion on available Docker infrastructure, with Podman retained as the
 same initiative and tested when access becomes available. Authenticated loopback TLS remains
 mandatory. This decision authorizes implementation and isolated tests, not publication or live

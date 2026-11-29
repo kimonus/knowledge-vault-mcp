@@ -16,6 +16,9 @@ stable release.
 
 ### Added
 
+- Explicit native Linux rootless Podman lifecycle backend and native amd64/arm64 CI candidate,
+  preserving the managed Docker lifecycle and security contracts. Podman platform acceptance
+  requires actual native execution evidence and independent review.
 - One explicitly authorized native Linux ARM64 real-model CI verification, with pinned revision,
   trusted file checksums and offline inference before managed lifecycle and recovery checks.
 - Native amd64/arm64 managed Docker lifecycle CI on standard public GitHub runners, with

@@ -1,22 +1,38 @@
 schema_version: 1
 initiative: standalone-container-deployment
-state: linux_amd64_docker_accepted_initiative_in_progress
+state: linux_docker_amd64_arm64_accepted_podman_in_progress
 initiative_complete: false
 ci_verification:
   native_docker_lifecycle:
-    state: enabled_pending_platform_acceptance
+    state: independently_accepted_amd64_arm64_operator_reported
     baseline: b008e3c0136d63dac9a9bbf8de52a223b69b4336
     workflow: .github/workflows/standalone-docker.yml
     public_runner_architectures: [amd64, arm64]
     private_runner_architectures: [amd64]
     model_fixture: synthetic_random_offline
-    real_provisioned_arm64_model_verification: pending
+    real_provisioned_arm64_model_verification: passed_and_independently_accepted_operator_reported
     real_model_verification_workflow: .github/workflows/standalone-arm64-real-model.yml
     real_model_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
     real_model_manifest_sha256: fdfb71fba7bd2875811574e86e5a1ae0797db55816dbca1f6a9a8f6f3ce9c9cd
     synthetic_ci_review: accepted_r020_closed_operator_reported
     synthetic_ci_merge: 6ea2fa37a592f39a493401d392eba88e979562c2
-    independent_arm64_platform_acceptance: pending
+    independent_arm64_platform_acceptance: accepted_operator_reported
+    accepted_application_merge: 35b9fec36e6619508ac1b4c0d2569913789a754b
+    accepted_reviewed_head: dbb8cca225b097021449e0c24e7cfe2c4330a615
+    retained_archive: archive/native-arm64-real-model-reviewed-dbb8cca
+    coordination_merge: b25afc3e249f3ab967d6df0e8af046c7ff950cf5
+    acceptance_record: docs/reviews/native-linux-podman.md
+  native_rootless_podman_lifecycle:
+    state: implementation_and_native_verification_in_progress
+    baseline: 35b9fec36e6619508ac1b4c0d2569913789a754b
+    workflow: .github/workflows/standalone-podman.yml
+    public_runner_architectures: [amd64, arm64]
+    standard_runner_os: ubuntu-26.04
+    rootless: true
+    model_fixture: synthetic_random_offline
+    real_model_download_authorized: false
+    actual_native_runtime_evidence: pending
+    independent_platform_acceptance: pending
 review:
   task: TASK-0018
   previous_verdict: CHANGES_REQUESTED
@@ -44,6 +60,7 @@ review:
     R-017: ACCEPTED
     R-018: WITHDRAWN
     R-019: ACCEPTED
+    R-020: CLOSED
   reviewer_runtime_suite_independently_rerun: false
   reviewer_all_manifest_hashes_independently_recomputed: false
 remediation_verification:
@@ -69,7 +86,8 @@ implementation:
   runbook: docs/runbooks/docker-standalone.md
 owner_scope:
   docker_implementation_and_isolated_tests: true
-  podman_same_initiative_verification_deferred: true
+  native_linux_podman_implementation_and_isolated_ci: true
+  podman_machine_macos_verification_deferred: true
   publish_release: false
   merge: false
   deploy_existing_homelab: false
@@ -92,14 +110,15 @@ evidence:
   - "Helm, strict schema/number gates and 30 Dashboard renders passed. Application and backup fixed HIGH/CRITICAL scans passed."
 verified_platforms:
   - {os: Linux, architecture: amd64, engine: Docker, engine_version: 29.1.3, compose_version: 5.8.1}
+  - {os: Linux, architecture: arm64, engine: Docker, acceptance: independently_accepted_operator_reported, evidence_manifest: native-arm64-real-model-2026-11-29.json}
 deferred:
-  - "Linux arm64 Docker: full managed lifecycle and recovery verification."
   - "Docker Desktop on macOS Apple Silicon: full managed lifecycle and recovery verification."
   - "Multi-platform release, signatures and provenance requirements; remaining applicable acceptance criteria."
   - "Physical power-loss rehearsal: not performed; fsync/storage assumptions remain limitations."
-  - "Podman Linux and Podman Machine/macOS: Compose provider, UID mappings, forwarding, complete E2E and recovery."
+  - "Native Linux rootless Podman amd64/arm64: implementation, actual runtime CI and independent platform review in progress."
+  - "Podman Machine/macOS: Compose provider, UID mappings, forwarding, complete E2E and recovery."
   - "Rootless Docker and Docker Desktop/macOS: independent runtime and forwarding verification."
-  - "Native arm64 complete deployment and multi-platform release publication/trust verification."
+  - "Multi-platform release publication/trust verification; other native arm64 environments remain unverified."
   - "Physical LAN reachability and loss of original storage: operator environment verification."
   - "Optional Dashboard deployment in standalone: not included in the core MCP package."
 notes:

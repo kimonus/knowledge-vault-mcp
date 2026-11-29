@@ -1,8 +1,9 @@
 # Standalone Container Deployment Roadmap
 
-Status: Docker implementation and verification authorized on 2026-11-28. Podman remains part of
-the same initiative, with runtime verification deferred until access is available. Production
-deployment, merges and release publication remain separate actions.
+Status: Managed Linux Docker amd64 and arm64 independently accepted, as reported by the operator
+on 2026-11-29. Native Linux rootless Podman implementation and free native amd64/arm64 CI are
+authorized and in progress. Podman Machine/macOS remains deferred. Production deployment,
+merges and release publication remain separate actions.
 Baseline: the current protected main branch; resolve and record its exact SHA before Phase 0.
 Primary objective: first-class Docker Compose and Podman deployment, including a standalone instance on an Apple Silicon work Mac reachable only through the host's loopback interface.
 

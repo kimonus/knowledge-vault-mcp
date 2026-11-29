@@ -1,0 +1,60 @@
+# Native Linux Podman continuation
+
+## Accepted Docker milestone and actual merges
+
+The operator supplied the independent verdict on 2026-11-29: managed native Linux amd64 Docker
+ACCEPTED; managed native Linux arm64 Docker including pinned real-model execution ACCEPTED;
+R-020 CLOSED; zero remaining review findings. This records the supplied verdict and does not
+represent a new independent review by the implementer. Original reviewer identity/timestamp
+were not supplied in this continuation. All prior immutable handoffs and findings are retained.
+
+The application squash merge is `35b9fec36e6619508ac1b4c0d2569913789a754b` (PR139), with tree
+`211d7645462b7e37f662e7783a52ebe00472210b`, identical to reviewed
+`dbb8cca225b097021449e0c24e7cfe2c4330a615`. Archive branch
+`archive/native-arm64-real-model-reviewed-dbb8cca` retains that exact reviewed HEAD. All nine
+exact-SHA push workflows on protected main passed: 15 successful jobs, three expected optional
+skips, including all four required checks. These results were observed after actual completion.
+
+Coordination PR55 merged at `b25afc3e249f3ab967d6df0e8af046c7ff950cf5`, retaining reviewed
+`87ae1bd51f3eaf871f8401d8ed811366955f3eec` by ancestry with an identical reviewed tree.
+All 22 immutable handoff manifests on that durable coordination main verify against their pinned
+Git objects, covering 1,749 artifact references. Mechanical integrity is not semantic review.
+The next coordination packet records bounded Git/GitHub metadata and actual parent identities.
+
+## New operator-authorized work
+
+Native Linux rootless Podman on amd64/arm64 is the next authorized package. The accepted Docker
+controller/journal, server, Kubernetes profile, TLS/authentication, schema and recovery contracts
+remain the baseline. The implementation uses an explicit new-instance/restore backend selector,
+native nonremote Podman operations, and a same-store explicitly selected Compose provider.
+Docker defaults and legacy instance selection remain unchanged.
+
+Specialized implementation and CI agents worked in separate worktrees. A separate model reviewer
+assessed compatibility/security hazards and the integrated code. Its first scoped finding was
+that an API socket service could drift to another store after initialization. The implementation
+now revalidates the native fingerprint/provider store on every instance load and before Compose
+operations; a negative regression requires refusal before command or env-file mutation. This
+new-candidate review does not reopen an accepted Docker finding.
+
+The [Podman runbook](../runbooks/podman-linux-standalone.md) defines candidate prerequisites and
+the actual runtime gates. Minimum candidate versions are Podman 5.7 and Docker Compose 2.24.4.
+The standard free native Ubuntu 26.04/26.04 ARM64 jobs use rootless netavark/slirp4netns, local
+same-user sockets, cgroup v2 and synthetic offline models. Version/configuration checks alone do
+not establish engine support. The existing lifecycle assertions are reused, with additional
+kernel-limit, UID/credential-mode and order-sensitive unrelated-network probes. No real model
+download is repeated or authorized for Podman.
+
+## Verification state and limits
+
+Native Podman runtime verification and independent platform acceptance are pending. Local static
+and mock-engine tests are preparation, not native runtime evidence. Actual CI outcomes and exact
+source identities will be recorded in the immutable coordination handoff, including failed
+attempts and remediation deltas. A skipped assertion is never represented as passed.
+
+The entire initiative remains incomplete. Podman Machine/macOS, Docker Desktop Apple Silicon,
+cross-engine restore, provisioned real-model Podman execution, remaining applicable criteria and
+multi-platform publication/signing/provenance require their own evidence and authorization.
+Physical power-loss rehearsal and unverified operator environments remain explicit limitations.
+No merge, release, registry publication or production deployment is part of this continuation.
+
+Next: execute native amd64/arm64 Podman CI and obtain independent review of the pinned results.

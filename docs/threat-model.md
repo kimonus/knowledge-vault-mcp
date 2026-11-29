@@ -34,6 +34,16 @@ with a target-only network. A trusted dump can execute SQL. Protect repository a
 the independently recoverable restic key. Podman, rootless engines, macOS forwarding and physical
 LAN reachability require their own verification; a Docker bridge probe proves only that boundary.
 
+The native Linux rootless Podman candidate retains that boundary and introduces an explicit
+native-store/operator fingerprint plus a same-user compatibility socket for Compose. Provider
+store equivalence is revalidated on load and before orchestration. Fixed service IDs share the
+rootless parent mapping; private repository helpers use keep-id without host ownership changes.
+An unrelated network created later must still fail to reach the origin/database, and actual
+kernel cgroup/security state and credential ownership must match the declared limits. These are
+runtime acceptance gates, not consequences inferred from rootless mode or `internal: true`.
+Podman CI cleanup proves recorded anonymous allocation ownership before deletion in addition to
+checking exclusive use. Rootless host-user peers remain in the operator trust boundary.
+
 ## Threats and controls
 
 | Threat | Controls | Residual/operator responsibility |
