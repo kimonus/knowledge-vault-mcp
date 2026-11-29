@@ -7,6 +7,7 @@ integration suite remains independently mandatory. Failed fixtures are retained.
 import asyncio
 import json
 import os
+import runpy
 import secrets
 import signal
 import ssl
@@ -19,10 +20,12 @@ import httpx2
 import pytest
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
-from scripts.ci.standalone_test_engine import command_for_engine
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTROLLER = ROOT / "deploy/standalone/docker.py"
+command_for_engine = runpy.run_path(str(ROOT / "scripts/ci/standalone_test_engine.py"))[
+    "command_for_engine"
+]
 pytestmark = pytest.mark.skipif(
     not os.environ.get("KV_DOCKER_TEST_APP_IMAGE"), reason="opt-in Docker lifecycle images required"
 )

@@ -1,8 +1,14 @@
+import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
-from scripts.ci.standalone_test_engine import command_for_engine
 
+ROOT = Path(__file__).resolve().parents[2]
+command_for_engine = runpy.run_path(str(ROOT / "scripts/ci/standalone_test_engine.py"))[
+    "command_for_engine"
+]
 CONTROLLER = Path("/fixture/deploy/standalone/docker.py")
 
 
@@ -33,3 +39,20 @@ def test_only_creation_selects_podman_and_persisted_operations_reuse_configurati
 def test_unknown_engine_is_refused():
     with pytest.raises(ValueError, match="Unsupported"):
         command_for_engine(("docker", "ps"), engine="other", controller=CONTROLLER)
+
+
+def test_lifecycle_module_loads_outside_repository_import_path(tmp_path):
+    result = subprocess.run(  # noqa: S603 - fixed isolated import regression, no engine calls
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            "import runpy,sys; runpy.run_path(sys.argv[1])",
+            str(ROOT / "tests/integration/test_standalone_docker_lifecycle.py"),
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr

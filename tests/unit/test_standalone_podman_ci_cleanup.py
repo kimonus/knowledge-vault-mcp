@@ -1,10 +1,19 @@
 """Cleanup must refuse unrelated resources before making any Docker mutation."""
 
+import importlib.util
 import json
+from pathlib import Path
 
 import pytest
-from scripts.ci import standalone_podman_ci_cleanup as module
-from scripts.ci.standalone_podman_ci_cleanup import CleanupRefused, cleanup, main
+
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location(
+    "standalone_podman_ci_cleanup", ROOT / "scripts/ci/standalone_podman_ci_cleanup.py"
+)
+assert spec and spec.loader
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+CleanupRefused, cleanup, main = module.CleanupRefused, module.cleanup, module.main
 
 PROJECT = "kv" + "a" * 24
 CONTAINER = "c" * 64
