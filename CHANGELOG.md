@@ -16,6 +16,8 @@ stable release.
 
 ### Added
 
+- One explicitly authorized native Linux ARM64 real-model CI verification, with pinned revision,
+  trusted file checksums and offline inference before managed lifecycle and recovery checks.
 - Native amd64/arm64 managed Docker lifecycle CI on standard public GitHub runners, with
   architecture/dependency evidence, synthetic offline model, backup/restore/retention and
   bounded fixture cleanup. This does not declare arm64 platform acceptance or publish images.

@@ -45,6 +45,27 @@ reachability/power-loss limits and the wider roadmap. No test/container download
 Docker Desktop Apple Silicon, agreed Podman targets and multi-platform publication/signing/
 provenance require their own evidence and authorization.
 
+### One-time authorized native ARM64 real-model verification
+
+`standalone-arm64-real-model.yml` is restricted to the opening of the same-repository
+`ci/native-arm64-real-model` PR on a public repository, first attempt only, using the free
+standard `ubuntu-24.04-arm` runner. Synchronizing or reopening the PR does not provision again.
+The operator explicitly authorized this single provisioning run; a further run needs its own
+authorization. The existing synthetic workflow remains the ordinary recurring gate.
+
+Before pytest, the provisioning helper downloads only the 11 files in the trusted manifest for
+`sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, revision
+`e8f8c211226b894fcb81acc59f3b34ba3efd5f42`. It verifies the exact manifest SHA-256
+`fdfb71fba7bd2875811574e86e5a1ae0797db55816dbca1f6a9a8f6f3ce9c9cd` before network access,
+checks every downloaded file, and reruns the existing full offline manifest verifier. The checked-in
+manifest has one transport newline; removing it reproduces the original authorized manifest bytes.
+
+A native non-root container with no network checks finite 384-dimensional CPU inference using
+read-only local weights, offline environment settings and `local_files_only=True`. The unchanged
+managed lifecycle/security/recovery tests and backup retention checks then run, followed by the
+existing ownership-verified cleanup. No model, raw payloads or vectors are uploaded; logs contain
+bounded metadata. Full ARM64 acceptance remains pending execution evidence and independent review.
+
 ## Operator-provisioned model smoke
 
 This experimental smoke helps collect Phase 1 evidence. It does not establish deployment support,
