@@ -33,6 +33,9 @@ No assertion content, tokens, credentials, vectors or complete MCP payloads are 
 
 An always-run cleanup uses only records beneath the job's private test root. It verifies daemon
 identity, exact project labels/IDs and exclusive volume/network/image users before any deletion.
+Each volume is inspected and must match an anonymous allocation by a project-labelled anchor
+whose name, image and destination match the durable fixture allocation intent. The anchor's
+original mount request must omit a source; exclusive use alone never establishes ownership.
 It refuses unrelated users/tags, never prunes, and cannot run as an operator cleanup command.
 The hosted VM remains disposable if a cancelled/timed-out job cannot finish cleanup.
 

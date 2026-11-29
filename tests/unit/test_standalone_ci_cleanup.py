@@ -10,6 +10,7 @@ CONTAINER = "c" * 64
 NETWORK = "d" * 64
 OUTSIDE = "f" * 64
 IMAGE = "sha256:" + "b" * 64
+ANCHOR = PROJECT + "-anchor-" + "e" * 24
 
 
 class Engine:
@@ -35,14 +36,53 @@ class Engine:
                 [
                     {
                         "Id": CONTAINER,
+                        "Name": "/" + ANCHOR,
                         "Config": {
+                            "Image": IMAGE,
                             "Labels": {
+                                "knowledge-vault.instance": "unrelated"
+                                if self.fault == "container_label"
+                                else PROJECT,
                                 "com.docker.compose.project": "unrelated"
                                 if self.fault == "container_label"
                                 else PROJECT,
-                            }
+                            },
                         },
-                        "Mounts": [{"Type": "volume", "Name": "fixture-volume"}, {"Type": "bind"}],
+                        "HostConfig": {
+                            "NetworkMode": "none",
+                            "Mounts": [
+                                {
+                                    "Type": "volume",
+                                    "Target": "/run/kv-secrets",
+                                    **(
+                                        {"Source": "fixture-volume"}
+                                        if self.fault == "unrelated_volume"
+                                        else {}
+                                    ),
+                                }
+                            ],
+                        },
+                        "Mounts": [
+                            {
+                                "Type": "volume",
+                                "Name": "fixture-volume",
+                                "Destination": "/run/kv-secrets",
+                            },
+                            {"Type": "bind"},
+                        ],
+                    }
+                ]
+            )
+        if args == ("volume", "inspect", "fixture-volume"):
+            return json.dumps(
+                [
+                    {
+                        "Name": "wrong" if self.fault == "volume_identity" else "fixture-volume",
+                        "Driver": "local",
+                        "Options": None,
+                        "Labels": {}
+                        if self.fault == "volume_unowned"
+                        else {"com.docker.volume.anonymous": ""},
                     }
                 ]
             )
@@ -80,7 +120,23 @@ def fixture(tmp_path):
     root = tmp_path / "standalone-lifecycle"
     config = root / "test_native" / "full" / "config.json"
     config.parent.mkdir(parents=True)
-    config.write_text(json.dumps({"engine_id": "fixture-engine", "project": PROJECT}))
+    config.write_text(
+        json.dumps(
+            {
+                "engine_id": "fixture-engine",
+                "project": PROJECT,
+                "resource_intents": [
+                    {
+                        "name": ANCHOR,
+                        "image": IMAGE,
+                        "destination": "/run/kv-secrets",
+                        "container_id": CONTAINER,
+                    }
+                ],
+                "anchors": [CONTAINER],
+            }
+        )
+    )
     return root
 
 
@@ -108,6 +164,8 @@ def test_cleanup_removes_only_verified_exact_ids(tmp_path):
         "image_user",
         "image_tag",
         "too_many_containers",
+        "volume_identity",
+        "volume_unowned",
     ],
 )
 def test_cleanup_refuses_shared_or_unverified_resources_before_any_mutation(tmp_path, fault):
@@ -122,6 +180,26 @@ def test_cleanup_refuses_a_root_outside_runner_temp(tmp_path):
     engine = Engine()
     with pytest.raises(CleanupRefused):
         cleanup(tmp_path.parent, tmp_path, [], engine)
+    assert engine.mutations == []
+
+
+def test_cleanup_refuses_unrelated_volume_exclusively_used_by_fixture(tmp_path):
+    root = fixture(tmp_path)
+    engine = Engine("unrelated_volume")
+    with pytest.raises(CleanupRefused):
+        cleanup(root, tmp_path, [IMAGE], engine)
+    assert engine.mutations == []
+
+
+def test_cleanup_refuses_volume_without_recorded_allocation(tmp_path):
+    root = fixture(tmp_path)
+    config = root / "test_native" / "full" / "config.json"
+    record = json.loads(config.read_text())
+    record["resource_intents"] = []
+    config.write_text(json.dumps(record))
+    engine = Engine()
+    with pytest.raises(CleanupRefused):
+        cleanup(root, tmp_path, [IMAGE], engine)
     assert engine.mutations == []
 
 

@@ -37,15 +37,18 @@ def cleanup(
     require(len(configs) <= 32 and all(p.is_relative_to(root) for p in configs))
     engine = run("info", "--format", "{{.ID}}").strip()
     projects: set[str] = set()
+    allocations: dict[str, list[dict]] = {}
     for path in configs:
         record = json.loads(path.read_text())
         require(record.get("engine_id") == engine)
         project = record.get("project", "")
         require(isinstance(project, str) and re.fullmatch(r"kv[0-9a-f]{24}", project) is not None)
         projects.add(project)
+        allocations.setdefault(project, []).extend(record.get("resource_intents", []))
     containers: set[str] = set()
     networks: set[str] = set()
     volumes: set[str] = set()
+    owned_volumes: set[str] = set()
     for project in sorted(projects):
         for label in ("com.docker.compose.project", "knowledge-vault.instance"):
             identifiers = run(
@@ -65,6 +68,34 @@ def cleanup(
                 require(info["Id"] == identifier)
                 containers.add(identifier)
                 volumes.update(m["Name"] for m in info["Mounts"] if m["Type"] == "volume")
+                # The controller durably records each allocation intent before
+                # creating its stopped anchor. A source-less Docker mount proves
+                # allocation, unlike a volume merely mounted by a fixture user.
+                for intent in allocations[project]:
+                    name = intent.get("name", "")
+                    if info.get("Name") != "/" + name:
+                        continue
+                    require(re.fullmatch(project + r"-anchor-[0-9a-f]{24}", name) is not None)
+                    require(labels.get("knowledge-vault.instance") == project)
+                    require(intent.get("container_id", identifier) == identifier)
+                    require(info["Config"].get("Image") == intent.get("image"))
+                    require(info["HostConfig"].get("NetworkMode") == "none")
+                    destination = intent.get("destination")
+                    require(destination in {"/var/lib/postgresql/data", "/run/kv-secrets"})
+                    requests = info["HostConfig"].get("Mounts", [])
+                    require(
+                        len(requests) == 1
+                        and requests[0].get("Type") == "volume"
+                        and requests[0].get("Target") == destination
+                        and not requests[0].get("Source")
+                    )
+                    allocated = [
+                        m["Name"]
+                        for m in info["Mounts"]
+                        if m["Type"] == "volume" and m.get("Destination") == destination
+                    ]
+                    require(len(allocated) == 1)
+                    owned_volumes.update(allocated)
         networks.update(
             run(
                 "network",
@@ -77,6 +108,10 @@ def cleanup(
         )
     require(len(containers) <= 256 and len(networks) <= 128 and len(volumes) <= 128)
     for volume in volumes:
+        info = json.loads(run("volume", "inspect", volume))[0]
+        require(info.get("Name") == volume and volume in owned_volumes)
+        require(info.get("Driver") == "local" and not info.get("Options"))
+        require("com.docker.volume.anonymous" in (info.get("Labels") or {}))
         require(
             set(run("ps", "-aq", "--no-trunc", "--filter", f"volume={volume}").split())
             <= containers
