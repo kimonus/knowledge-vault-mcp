@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage a private standalone vault on a local Linux Docker Engine.
+"""Manage a private standalone vault on a local Linux container engine.
 
 Only new instance initialization and fresh-target restore allocate storage. Existing
 volumes are never adopted, re-owned, erased, or pruned. All engine administrators
@@ -39,6 +39,7 @@ CREDENTIAL_FILES = (
 )
 
 PACKAGE = Path(__file__).resolve().parent
+PODMAN = runpy.run_path(str(PACKAGE / "podman-engine.py"))
 DB_IMAGE = (
     "pgvector/pgvector@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf"
 )
@@ -144,11 +145,26 @@ class Instance:
     def __init__(self, path: Path, config: dict):
         self.path = private_directory(path)
         self.config = config
-        self.docker = ["docker", "--context", config["context"]]
+        engine = config.get("engine", "docker")
+        if engine not in {"docker", "podman"}:
+            raise Failed("Unrecognized recorded engine")
+        self.docker = (
+            ["podman", "--remote=false"]
+            if engine == "podman"
+            else ["docker", "--context", config["context"]]
+        )
         if self.engine_id() != config["engine_id"]:
-            raise Failed("Docker Engine identity differs from the recorded instance")
+            raise Failed("Engine identity differs from the recorded instance")
 
     def engine_id(self) -> str:
+        if self.config.get("engine") == "podman":
+            try:
+                identity = PODMAN["podman_identity"](call)
+                if identity["socket"] != self.config["podman_socket"]:
+                    raise Failed("Podman socket differs from the recorded instance")
+                return identity["engine_id"]
+            except PODMAN["PodmanFailed"] as exc:
+                raise Failed(str(exc)) from None
         return call([*self.docker, "info", "--format", "{{.ID}}"]).decode().strip()
 
     def save(self) -> None:
@@ -212,7 +228,32 @@ class Instance:
         self.phase("quiesced")
 
     def inspect(self, resource: str, identifier: str) -> dict:
-        return json.loads(call([*self.docker, resource, "inspect", identifier]))[0]
+        info = json.loads(call([*self.docker, resource, "inspect", identifier]))[0]
+        if self.config.get("engine") == "podman":
+            if resource == "network":
+                users = (
+                    call(
+                        [
+                            *self.docker,
+                            "ps",
+                            "-aq",
+                            "--no-trunc",
+                            "--filter",
+                            "network=" + identifier,
+                        ]
+                    )
+                    .decode()
+                    .split()
+                )
+                if any(not re.fullmatch(r"[0-9a-f]{64}", user) for user in users):
+                    raise Failed("Unexpected Podman network member identity")
+                info["Containers"] = {user: {} for user in users}
+            elif resource == "container":
+                state = info["State"]
+                # Podman 5 exposes the same health result under Healthcheck.
+                if "Health" not in state and "Healthcheck" in state:
+                    state["Health"] = state["Healthcheck"]
+        return info
 
     def compose(self, *args: str, timeout: int = 300) -> bytes:
         config = self.config
@@ -233,8 +274,13 @@ class Instance:
         text = "".join(f"{key}='{value}'\n" for key, value in env.items())
         if not env_file.exists() or read_private(env_file) != text.encode():
             atomic_private(env_file, text.encode())
+        provider = (
+            ["docker", "--host", config["podman_socket"]]
+            if config.get("engine") == "podman"
+            else self.docker
+        )
         command = [
-            *self.docker,
+            *provider,
             "compose",
             "--env-file",
             str(env_file),
@@ -247,8 +293,13 @@ class Instance:
         ]
         if config.get("model_dir"):
             command += ["-f", str(PACKAGE / "compose.full.yaml")]
+        if config.get("engine") == "podman":
+            command += ["-f", str(PACKAGE / "compose.podman.yaml")]
         # Compose interpolation prefers environment over env-file. Remove all overrides.
         with clean_compose_environment():
+            if config.get("engine") == "podman":
+                with PODMAN["podman_api"](config["podman_socket"]):
+                    return call([*command, *args], timeout=timeout)
             return call([*command, *args], timeout=timeout)
 
     def container(self, service: str) -> str:
@@ -280,6 +331,8 @@ class Instance:
         raise Failed(f"{service} readiness timed out")
 
     def fresh_volume(self, image: str, destination: str) -> str:
+        if self.config.get("engine") == "podman" and image == DB_IMAGE:
+            image = "docker.io/" + image
         # Omit the source: the Engine allocates a NEW anonymous volume atomically.
         # Retain the stopped anchor for recovery; never guess a name or adopt a volume.
         intent = {
@@ -296,6 +349,13 @@ class Instance:
                 [
                     *self.docker,
                     "create",
+                    *(["--userns=host"] if self.config.get("engine") == "podman" else []),
+                    *(
+                        ["--user", "0:0"]
+                        if self.config.get("engine") == "podman"
+                        and destination == "/run/kv-secrets"
+                        else []
+                    ),
                     "--pull=never",
                     "--name",
                     intent["name"],
@@ -619,6 +679,7 @@ class Instance:
             "--rm",
             "-i",
             "--pull=never",
+            *(["--userns=keep-id"] if self.config.get("engine") == "podman" else []),
             "--network",
             network,
             "--user",
@@ -762,23 +823,36 @@ def initialize(args: argparse.Namespace, *, restoring: bool = False) -> Instance
     for image in (args.app_image, args.backup_image, args.gateway_image):
         if not PIN.fullmatch(image):
             raise Failed("Images require immutable registry digests or complete local sha256 IDs")
-    context = call(["docker", "context", "show"]).decode().strip()
-    compose_version = (
-        call(["docker", "--context", context, "compose", "version", "--short"]).decode().strip()
-    )
-    endpoint = json.loads(call(["docker", "context", "inspect", context]))[0]["Endpoints"][
-        "docker"
-    ]["Host"]
-    if not endpoint.startswith("unix://") or os.environ.get("DOCKER_HOST"):
-        raise Failed(
-            "This controller requires a local Linux Docker Unix socket; "
-            "remote engines are unverified"
+    backend = getattr(args, "engine", "docker")
+    podman = None
+    if backend == "podman":
+        try:
+            podman = PODMAN["podman_configuration"](call)
+        except PODMAN["PodmanFailed"] as exc:
+            raise Failed(str(exc)) from None
+        context = "podman-rootless"
+        compose_version = podman["compose_version"]
+        info = {"ID": podman["engine_id"], "ServerVersion": podman["engine_version"]}
+        engine_command = ["podman", "--remote=false"]
+    else:
+        context = call(["docker", "context", "show"]).decode().strip()
+        compose_version = (
+            call(["docker", "--context", context, "compose", "version", "--short"]).decode().strip()
         )
-    info = json.loads(call(["docker", "--context", context, "info", "--format", "{{json .}} "]))
-    if info["OSType"] != "linux":
-        raise Failed("Only Linux Docker is verified by this controller")
+        endpoint = json.loads(call(["docker", "context", "inspect", context]))[0]["Endpoints"][
+            "docker"
+        ]["Host"]
+        if not endpoint.startswith("unix://") or os.environ.get("DOCKER_HOST"):
+            raise Failed(
+                "This controller requires a local Linux Docker Unix socket; "
+                "remote engines are unverified"
+            )
+        info = json.loads(call(["docker", "--context", context, "info", "--format", "{{json .}} "]))
+        if info["OSType"] != "linux":
+            raise Failed("Only Linux Docker is verified by this controller")
+        engine_command = ["docker", "--context", context]
     for image in (args.app_image, args.backup_image, args.gateway_image, DB_IMAGE):
-        call(["docker", "--context", context, "image", "inspect", image])
+        call([*engine_command, "image", "inspect", image])
     # The caller exclusively created the directory and holds its lifecycle lock.
     private_directory(path)
     generation = secrets.token_hex(16)
@@ -803,6 +877,8 @@ def initialize(args: argparse.Namespace, *, restoring: bool = False) -> Instance
             "phase": "planned",
         },
     }
+    if podman is not None:
+        config.update(engine="podman", podman_socket=podman["socket"])
     instance = Instance(path, config)
     instance.save()
     provision = runpy.run_path(str(PACKAGE / "provision-secrets.py"))["provision"]
@@ -852,6 +928,7 @@ def seed_credentials(instance: Instance, payload: dict[str, str]) -> str:
             "--rm",
             "-i",
             "--pull=never",
+            *(["--userns=host"] if instance.config.get("engine") == "podman" else []),
             "--network",
             "none",
             "--user",
@@ -941,6 +1018,7 @@ def main() -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("init", "restore"):
         sub = commands.add_parser(name)
+        sub.add_argument("--engine", choices=("docker", "podman"), default="docker")
         sub.add_argument("--app-image", required=True)
         sub.add_argument("--backup-image", required=True)
         sub.add_argument("--gateway-image", default=GATEWAY_IMAGE)
@@ -966,7 +1044,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if os.getuid() == 0:
-            raise Failed("Run the controller as a non-root operator with Docker access")
+            raise Failed("Run the controller as a non-root operator with selected engine access")
         creating = args.command in ("init", "restore")
         if args.command == "restore" and not re.fullmatch(r"[0-9a-f]{64}", args.snapshot):
             raise Failed("Restore requires an explicit complete snapshot ID")
