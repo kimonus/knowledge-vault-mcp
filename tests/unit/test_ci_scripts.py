@@ -46,9 +46,17 @@ esac
 
 
 def _run_wait_script(
-    tmp_path: Path, *, query_succeeds_on: int | None, attempts: int
+    tmp_path: Path, *, query_succeeds_on: int | None, attempts: int, engine: str | None = None
 ) -> tuple[subprocess.CompletedProcess[str], str]:
     bin_dir, counter, calls = _fake_docker(tmp_path)
+    if engine == "podman":
+        native = bin_dir / "podman"
+        native.write_text(
+            (bin_dir / "docker")
+            .read_text()
+            .replace("set -eu", 'set -eu\ntest "$1" = --remote=false\nshift', 1)
+        )
+        native.chmod(0o755)
     env = {
         **os.environ,
         "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
@@ -61,7 +69,14 @@ def _run_wait_script(
         "POSTGRES_READY_SLEEP_SECONDS": "0",
     }
     result = subprocess.run(  # noqa: S603 - fixed test-only command and arguments
-        ["/bin/sh", str(WAIT_SCRIPT), "postgres-test", "vault_user", "vault_db"],
+        [
+            "/bin/sh",
+            str(WAIT_SCRIPT),
+            "postgres-test",
+            "vault_user",
+            "vault_db",
+            *([engine] if engine else []),
+        ],
         check=False,
         capture_output=True,
         text=True,
@@ -95,4 +110,16 @@ def test_postgres_wait_rejects_an_invalid_attempt_limit(tmp_path: Path) -> None:
 
     assert result.returncode == 2
     assert "POSTGRES_READY_ATTEMPTS must be a positive integer" in result.stderr
+    assert calls == ""
+
+
+def test_postgres_wait_uses_explicit_local_podman(tmp_path: Path) -> None:
+    result, calls = _run_wait_script(tmp_path, query_succeeds_on=2, attempts=3, engine="podman")
+    assert result.returncode == 0
+    assert calls.count("exec postgres-test psql") == 2
+
+
+def test_postgres_wait_rejects_an_unknown_engine_without_engine_calls(tmp_path: Path) -> None:
+    result, calls = _run_wait_script(tmp_path, query_succeeds_on=1, attempts=1, engine="unknown")
+    assert result.returncode == 2
     assert calls == ""

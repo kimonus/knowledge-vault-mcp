@@ -1,6 +1,17 @@
 #!/bin/sh
 set -eu
 
+container_engine="${4:-docker}"
+case "$container_engine" in docker|podman) ;; *) echo "Unsupported container engine" >&2; exit 2 ;; esac
+engine() {
+  if [ "$container_engine" = podman ]; then
+    podman --remote=false "$@"
+  else
+    docker "$@"
+  fi
+}
+
+
 container="${1:?container name is required}"
 database_user="${2:?database user is required}"
 database_name="${3:?database name is required}"
@@ -16,7 +27,7 @@ esac
 
 attempt=1
 while [ "${attempt}" -le "${max_attempts}" ]; do
-  if docker exec "${container}" psql --no-psqlrc --no-password \
+  if engine exec "${container}" psql --no-psqlrc --no-password \
     --set ON_ERROR_STOP=1 --tuples-only --no-align \
     --username "${database_user}" --dbname "${database_name}" \
     --command "SELECT 1;" 2>/dev/null | grep -qx '1'; then
@@ -31,5 +42,5 @@ while [ "${attempt}" -le "${max_attempts}" ]; do
 done
 
 echo "PostgreSQL database ${database_name} did not become queryable" >&2
-docker logs --tail 100 "${container}" >&2 || true
+engine logs --tail 100 "${container}" >&2 || true
 exit 1

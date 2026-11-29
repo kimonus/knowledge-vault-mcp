@@ -19,6 +19,7 @@ import httpx2
 import pytest
 from mcp.client.session import ClientSession
 from mcp.client.streamable_http import streamable_http_client
+from scripts.ci.standalone_test_engine import command_for_engine
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTROLLER = ROOT / "deploy/standalone/docker.py"
@@ -34,13 +35,119 @@ def credentials(state):
 
 def run(*args, env=None, success=True, timeout=600):
     result = subprocess.run(  # noqa: S603
-        [str(value) for value in args], env=env, capture_output=True, timeout=timeout, check=False
+        command_for_engine(
+            args,
+            engine=os.environ.get("KV_STANDALONE_TEST_ENGINE", "docker"),
+            controller=CONTROLLER,
+        ),
+        env=env,
+        capture_output=True,
+        timeout=timeout,
+        check=False,
     )
     if success:
         assert result.returncode == 0, result.stdout.decode() + result.stderr.decode()
     else:
         assert result.returncode != 0
     return result.stdout.decode()
+
+
+def podman_security_contract(state):
+    """Additional Podman proof; existing shared Docker assertions stay intact."""
+    if os.environ.get("KV_STANDALONE_TEST_ENGINE", "docker") != "podman":
+        return
+    config = json.loads((state / "config.json").read_text())
+    addresses = {}
+    for service, uid in (("api", 10001), ("worker", 10001), ("db", 999), ("gateway", 101)):
+        identifier = run(
+            "docker",
+            "ps",
+            "-q",
+            "--no-trunc",
+            "--filter",
+            "label=com.docker.compose.project=" + config["project"],
+            "--filter",
+            "label=com.docker.compose.service=" + service,
+        ).strip()
+        assert len(identifier) == 64
+        info = json.loads(run("docker", "inspect", identifier))[0]
+        assert info["HostConfig"]["ReadonlyRootfs"] is True
+        assert int(run("docker", "exec", identifier, "id", "-u")) == uid
+        status = run("docker", "exec", identifier, "cat", "/proc/1/status")
+        fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
+        assert int(fields["NoNewPrivs"].strip()) == 1
+        assert int(fields["Seccomp"].strip()) == 2
+        assert int(fields["CapEff"].strip(), 16) == 0
+        secret = {
+            "api": "database-url",
+            "worker": "database-url",
+            "db": "postgres-password",
+            "gateway": "tls-key.pem",
+        }[service]
+        assert (
+            run(
+                "docker", "exec", identifier, "stat", "-c", "%u:%g:%a", "/run/kv-secrets/" + secret
+            ).strip()
+            == f"{uid}:{uid}:600"
+        )
+        denied = "database-url" if service in {"db", "gateway"} else "postgres-password"
+        run("docker", "exec", identifier, "test", "!", "-r", "/run/kv-secrets/" + denied)
+        memory = (
+            128 * 1024**2
+            if service == "gateway"
+            else (
+                3 * 1024**3 if config.get("model_dir") and service in {"api", "worker"} else 1024**3
+            )
+        )
+        assert int(run("docker", "exec", identifier, "cat", "/sys/fs/cgroup/memory.max")) == memory
+        assert int(run("docker", "exec", identifier, "cat", "/sys/fs/cgroup/pids.max")) == (
+            64 if service == "gateway" else 128
+        )
+        if service in {"api", "db"}:
+            assert not info["HostConfig"]["PortBindings"]
+            addresses[service] = run(
+                "docker",
+                "inspect",
+                "--format",
+                "{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}",
+                identifier,
+            ).strip()
+    # The unrelated bridge is created only after all private/frontend networks
+    # exist; repeat this after restart, recreation, rotation and recovery below.
+    run(
+        "docker",
+        "run",
+        "--rm",
+        "--network",
+        "bridge",
+        "--read-only",
+        "--cap-drop",
+        "ALL",
+        "--security-opt",
+        "no-new-privileges",
+        "--mount",
+        f"type=bind,src={ROOT / 'scripts/ci/standalone_negative_reachability.py'},"
+        "dst=/run/check.py,readonly",
+        "--entrypoint",
+        "python",
+        config["app_image"],
+        "/run/check.py",
+        addresses["api"],
+        addresses["db"],
+        config["port"],
+    )
+    print(
+        "PODMAN_SECURITY_CONTRACT "
+        + json.dumps(
+            {
+                "state": state.name,
+                "rootless_kernel_limits": True,
+                "non_root_readonly_seccomp_nnp_caps": True,
+                "unrelated_bridge_isolation": True,
+            },
+            sort_keys=True,
+        )
+    )
 
 
 def test_local_docker_lifecycle_and_fresh_target_recovery(tmp_path, monkeypatch):
@@ -72,6 +179,7 @@ def test_local_docker_lifecycle_and_fresh_target_recovery(tmp_path, monkeypatch)
         if verify:
             env["KV_RECOVERY_VERIFY"] = "1"
         run(sys.executable, ROOT / "scripts/ci/standalone_recovery_client.py", env=env)
+        podman_security_contract(state)
 
     control(source, "init", *images, "--port", port)
     control(source, "start")
@@ -445,4 +553,5 @@ def test_full_offline_profile_concurrent_first_use_and_network_isolation(tmp_pat
         port,
     )
     run(*command, "verify")
+    podman_security_contract(state)
     run(*command, "stop")

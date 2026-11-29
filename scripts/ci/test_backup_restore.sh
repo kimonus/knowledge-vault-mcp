@@ -1,6 +1,17 @@
 #!/bin/sh
 set -eu
 
+container_engine="${2:-docker}"
+case "$container_engine" in docker|podman) ;; *) echo "Unsupported container engine" >&2; exit 2 ;; esac
+engine() {
+  if [ "$container_engine" = podman ]; then
+    podman --remote=false "$@"
+  else
+    docker "$@"
+  fi
+}
+
+
 image="${1:-knowledge-vault-backup:ci}"
 work_dir="$(mktemp -d)"
 database_container_name="knowledge-vault-backup-test-$$"
@@ -13,9 +24,9 @@ cleanup() {
   # Only the exact ID returned by our successful creation; a name collision must not
   # select or stop an unrelated container on a shared development Docker Engine.
   if [ -n "${database_container}" ]; then
-    docker rm --force "${database_container}" >/dev/null 2>&1 || true
+    engine rm --force "${database_container}" >/dev/null 2>&1 || true
   fi
-  docker run --rm --user 0:0 \
+  engine run --rm --user 0:0 \
     --volume "${work_dir}:/cleanup" \
     --entrypoint rm "${image}" \
     -rf /cleanup/repository /cleanup/restore >/dev/null 2>&1 || true
@@ -31,7 +42,7 @@ chmod 0777 "${work_dir}/repository" "${work_dir}/restore"
 printf '%s\n' 'disposable-backup-password' >"${work_dir}/secrets/password"
 chmod 0444 "${work_dir}/secrets/password"
 
-database_container=$(docker run --detach --name "${database_container_name}" \
+database_container=$(engine run --detach --name "${database_container_name}" \
   --env POSTGRES_USER=knowledge_vault \
   --env POSTGRES_PASSWORD=disposable-database-password \
   --env POSTGRES_DB=knowledge_vault \
@@ -39,16 +50,16 @@ database_container=$(docker run --detach --name "${database_container_name}" \
   )
 
 sh "${script_dir}/wait_for_postgres_database.sh" \
-  "${database_container}" knowledge_vault knowledge_vault
+  "${database_container}" knowledge_vault knowledge_vault "${container_engine}"
 
-docker exec "${database_container}" psql -v ON_ERROR_STOP=1 \
+engine exec "${database_container}" psql -v ON_ERROR_STOP=1 \
   -U knowledge_vault -d knowledge_vault \
   -c "CREATE TABLE backup_probe (id integer PRIMARY KEY, marker text NOT NULL);" \
   -c "INSERT INTO backup_probe VALUES (1, 'synthetic');" \
   -c "CREATE TABLE operational_heartbeats (name varchar(40) PRIMARY KEY, succeeded_at timestamptz NOT NULL DEFAULT now(), detail varchar(200));" \
   >/dev/null
 
-docker run --rm \
+engine run --rm \
   --volume "${work_dir}/repository:/repository" \
   --volume "${work_dir}/secrets:/secrets:ro" \
   --env RESTIC_PASSWORD_FILE=/secrets/password \
@@ -60,7 +71,7 @@ docker run --rm \
 run=0
 while [ "${run}" -lt 3 ]; do
   run=$((run + 1))
-  docker run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
     --network "container:${database_container}" \
     --volume "${work_dir}/repository:/repository" \
     --volume "${work_dir}/secrets:/secrets:ro" \
@@ -74,7 +85,7 @@ while [ "${run}" -lt 3 ]; do
     "${image}" >/dev/null
 done
 
-snapshot_count="$(docker run --rm \
+snapshot_count="$(engine run --rm \
   --volume "${work_dir}/repository:/repository" \
   --volume "${work_dir}/secrets:/secrets:ro" \
   --env RESTIC_PASSWORD_FILE=/secrets/password \
@@ -86,12 +97,12 @@ if [ "${snapshot_count}" -ne 1 ]; then
 fi
 
 # Every successful run records a heartbeat for the watchdog.
-heartbeat_count="$(docker exec "${database_container}" psql -At \
+heartbeat_count="$(engine exec "${database_container}" psql -At \
   -U knowledge_vault -d knowledge_vault \
   -c "SELECT count(*) FROM operational_heartbeats WHERE name = 'backup' AND succeeded_at > now() - interval '5 minutes';")"
 test "${heartbeat_count}" = "1"
 
-docker run --rm \
+engine run --rm \
   --volume "${work_dir}/repository:/repository" \
   --volume "${work_dir}/restore:/restore" \
   --volume "${work_dir}/secrets:/secrets:ro" \
@@ -102,14 +113,14 @@ docker run --rm \
 dump_path="${work_dir}/restore/knowledge-vault.dump"
 test -f "${dump_path}"
 
-docker run --rm \
+engine run --rm \
   --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
   --entrypoint pg_restore \
   "${image}" --list /restore/knowledge-vault.dump >/dev/null
 
-docker exec "${database_container}" createdb \
+engine exec "${database_container}" createdb \
   -U knowledge_vault knowledge_vault_restored
-docker run --rm \
+engine run --rm \
   --network "container:${database_container}" \
   --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
   --entrypoint pg_restore \
@@ -117,7 +128,7 @@ docker run --rm \
   --dbname=postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault_restored \
   /restore/knowledge-vault.dump
 
-row_count="$(docker exec "${database_container}" psql -At \
+row_count="$(engine exec "${database_container}" psql -At \
   -U knowledge_vault -d knowledge_vault_restored \
   -c "SELECT count(*) FROM backup_probe WHERE id = 1 AND marker = 'synthetic';")"
 test "${row_count}" = "1"
