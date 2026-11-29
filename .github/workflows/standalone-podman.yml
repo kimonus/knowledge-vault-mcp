@@ -48,7 +48,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends podman uidmap slirp4netns netavark aardvark-dns
           test "$(command -v podman)" = /usr/bin/podman
-          export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          export XDG_RUNTIME_DIR
           export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
           sudo loginctl enable-linger "$(id -un)"
           sudo systemctl start "user@$(id -u).service"
@@ -69,10 +70,12 @@ jobs:
           systemctl --user set-environment "CONTAINERS_CONF=$CONTAINERS_CONF" \
             "CONTAINERS_REGISTRIES_CONF=$CONTAINERS_REGISTRIES_CONF"
           systemctl --user start podman.socket
-          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
-          echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
-          echo "CONTAINERS_CONF=$CONTAINERS_CONF" >> "$GITHUB_ENV"
-          echo "CONTAINERS_REGISTRIES_CONF=$CONTAINERS_REGISTRIES_CONF" >> "$GITHUB_ENV"
+          {
+            echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR"
+            echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS"
+            echo "CONTAINERS_CONF=$CONTAINERS_CONF"
+            echo "CONTAINERS_REGISTRIES_CONF=$CONTAINERS_REGISTRIES_CONF"
+          } >> "$GITHUB_ENV"
           podman --remote=false version
           docker compose version
           podman --remote=false info --format json > "$RUNNER_TEMP/podman-ci/info.json"
@@ -115,8 +118,10 @@ jobs:
           backup=$(podman --remote=false image inspect --format '{{.Id}}' localhost/knowledge-vault-backup:standalone-test)
           case "$app" in sha256:*) ;; *) app="sha256:$app" ;; esac
           case "$backup" in sha256:*) ;; *) backup="sha256:$backup" ;; esac
-          echo "KV_DOCKER_TEST_APP_IMAGE=$app" >> "$GITHUB_ENV"
-          echo "KV_DOCKER_TEST_BACKUP_IMAGE=$backup" >> "$GITHUB_ENV"
+          {
+            echo "KV_DOCKER_TEST_APP_IMAGE=$app"
+            echo "KV_DOCKER_TEST_BACKUP_IMAGE=$backup"
+          } >> "$GITHUB_ENV"
       - name: Exercise native CPU dependencies without network
         run: |
           set -eu
@@ -146,8 +151,10 @@ jobs:
             --mount "type=bind,src=$PWD/scripts/ci/create_synthetic_embedding_model.py,dst=/run/create-model.py,readonly" \
             --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 --env HF_HOME=/tmp/huggingface \
             --entrypoint python "$KV_DOCKER_TEST_APP_IMAGE" /run/create-model.py
-          echo "KV_DOCKER_TEST_MODEL_DIR=$RUNNER_TEMP/model-fixture/model" >> "$GITHUB_ENV"
-          echo "KV_DOCKER_TEST_MODEL_MANIFEST=$RUNNER_TEMP/model-fixture/model.json" >> "$GITHUB_ENV"
+          {
+            echo "KV_DOCKER_TEST_MODEL_DIR=$RUNNER_TEMP/model-fixture/model"
+            echo "KV_DOCKER_TEST_MODEL_MANIFEST=$RUNNER_TEMP/model-fixture/model.json"
+          } >> "$GITHUB_ENV"
       - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
         run: >-
           uv run pytest tests/integration/test_standalone_docker_lifecycle.py
