@@ -16,6 +16,9 @@ stable release.
 
 ### Added
 
+- Native amd64/arm64 managed Docker lifecycle CI on standard public GitHub runners, with
+  architecture/dependency evidence, synthetic offline model, backup/restore/retention and
+  bounded fixture cleanup. This does not declare arm64 platform acceptance or publish images.
 - Local standalone Docker lifecycle with loopback TLS, private per-service credential volumes,
   scoped MCP/API authentication, durable PostgreSQL/pgvector storage, explicit serialized
   migration, schema compatibility checks, restart and forced container recreation.
