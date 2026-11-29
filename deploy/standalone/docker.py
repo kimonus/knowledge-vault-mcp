@@ -159,7 +159,7 @@ class Instance:
     def engine_id(self) -> str:
         if self.config.get("engine") == "podman":
             try:
-                identity = PODMAN["podman_identity"](call)
+                identity = PODMAN["podman_configuration"](call)
                 if identity["socket"] != self.config["podman_socket"]:
                     raise Failed("Podman socket differs from the recorded instance")
                 return identity["engine_id"]
@@ -257,6 +257,11 @@ class Instance:
 
     def compose(self, *args: str, timeout: int = 300) -> bytes:
         config = self.config
+        # A rootless API service can restart at the same socket with different
+        # storage configuration from the native CLI. Fence every provider call,
+        # including calls later in a long-running recovery, against that drift.
+        if config.get("engine") == "podman" and self.engine_id() != config["engine_id"]:
+            raise Failed("Podman provider storage differs from the recorded instance")
         env = {
             "KV_APP_IMAGE": config["app_image"],
             "KV_GATEWAY_IMAGE": config["gateway_image"],

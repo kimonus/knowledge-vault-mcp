@@ -45,7 +45,7 @@ def test_recorded_backend_and_socket_cannot_be_substituted(tmp_path, monkeypatch
         "podman_socket": "unix:///owned.sock",
     }
     identity = Mock(return_value={"engine_id": "podman:expected", "socket": "unix:///owned.sock"})
-    monkeypatch.setitem(c.PODMAN, "podman_identity", identity)
+    monkeypatch.setitem(c.PODMAN, "podman_configuration", identity)
     assert c.Instance(tmp_path, config).docker == ["podman", "--remote=false"]
     for changed in (
         {"engine_id": "podman:unrelated"},
@@ -58,6 +58,14 @@ def test_recorded_backend_and_socket_cannot_be_substituted(tmp_path, monkeypatch
 
 def test_podman_compose_has_explicit_provider_endpoint_and_clean_environment(tmp_path, monkeypatch):
     value = instance(tmp_path)
+    value.config["engine_id"] = "podman:expected"
+    monkeypatch.setitem(
+        c.PODMAN,
+        "podman_configuration",
+        Mock(
+            return_value={"engine_id": "podman:expected", "socket": value.config["podman_socket"]}
+        ),
+    )
     monkeypatch.setenv("KV_DATABASE_VOLUME", "unrelated")
     monkeypatch.setenv("COMPOSE_FILE", "/unrelated.yaml")
 
@@ -74,6 +82,31 @@ def test_podman_compose_has_explicit_provider_endpoint_and_clean_environment(tmp
     assert value.compose("config") == b"fixture result"
     assert os.environ["KV_DATABASE_VOLUME"] == "unrelated"
     assert "DOCKER_HOST" not in os.environ
+
+
+def test_retargeted_provider_is_refused_after_initialization_before_any_mutation(
+    tmp_path, monkeypatch
+):
+    tmp_path.chmod(0o700)
+    config = {
+        "engine": "podman",
+        "engine_id": "podman:expected",
+        "podman_socket": "unix:///owned.sock",
+    }
+    configure = Mock(return_value={"engine_id": "podman:expected", "socket": "unix:///owned.sock"})
+    monkeypatch.setitem(c.PODMAN, "podman_configuration", configure)
+    value = c.Instance(tmp_path, config)
+    configure.side_effect = c.PODMAN["PodmanFailed"](
+        "Compose socket and native Podman storage differ"
+    )
+    invoke = Mock()
+    monkeypatch.setattr(c, "call", invoke)
+    with pytest.raises(c.Failed, match="storage differ"):
+        c.Instance(tmp_path, config)
+    with pytest.raises(c.Failed, match="storage differ"):
+        value.compose("up", "-d", "db")
+    invoke.assert_not_called()
+    assert not (tmp_path / "compose.env").exists()
 
 
 def test_podman_allocates_credential_anchor_as_shared_namespace_root(tmp_path, monkeypatch):
