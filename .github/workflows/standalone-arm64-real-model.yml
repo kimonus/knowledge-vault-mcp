@@ -1,0 +1,156 @@
+name: Native ARM64 pinned real-model verification
+
+on:
+  pull_request:
+    types: [opened]
+    paths:
+      - .github/workflows/standalone-arm64-real-model.yml
+      - scripts/ci/provision_pinned_real_model.py
+      - scripts/ci/fixtures/arm64-real-model.json
+
+permissions:
+  contents: read
+
+jobs:
+  native-arm64-real-model:
+    # One operator-authorized provisioning run; no forks, private/paid runners,
+    # synchronize/reopen triggers, or automatic reattempts.
+    if: >-
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'ci/native-arm64-real-model' &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    env:
+      TARGET_ARCH: arm64
+      EXPECTED_MACHINE: aarch64
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.7"
+          enable-cache: false
+      - name: Verify native runner, local daemon and source before building
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$RUNNER_OS" = Linux
+          test "$(uname -m)" = "$EXPECTED_MACHINE"
+          test -z "${DOCKER_DEFAULT_PLATFORM:-}"
+          test "${DOCKER_HOST:-unix:///var/run/docker.sock}" = unix:///var/run/docker.sock
+          test "$(docker context show)" = default
+          case "$TARGET_ARCH:$RUNNER_ARCH" in amd64:X64|arm64:ARM64) ;; *) exit 1 ;; esac
+          daemon_arch=$(docker info --format '{{.Architecture}}')
+          case "$TARGET_ARCH:$daemon_arch" in
+            amd64:x86_64|amd64:amd64|arm64:aarch64|arm64:arm64) ;;
+            *) exit 1 ;;
+          esac
+          echo "Source $(git rev-parse HEAD); runner $RUNNER_OS/$RUNNER_ARCH; host $(uname -sm)"
+          docker version
+          docker compose version
+          df -h "$(docker info --format '{{.DockerRootDir}}')"
+      - run: uv sync --locked
+      - name: Build local immutable candidates and provision pinned dependencies
+        run: |
+          set -eu
+          docker build --platform "linux/$TARGET_ARCH" --pull=false -t knowledge-vault:standalone-test .
+          docker build --platform "linux/$TARGET_ARCH" --pull=false -f Dockerfile.backup -t knowledge-vault-backup:standalone-test .
+          docker pull --platform "linux/$TARGET_ARCH" pgvector/pgvector@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf
+          docker pull --platform "linux/$TARGET_ARCH" ghcr.io/nginxinc/nginx-unprivileged@sha256:8ff43bb0bd15a960d4cce6bcdfabf97c6aeb29067e3ec401f5d0eb77e66d4f8c
+          for image in knowledge-vault:standalone-test knowledge-vault-backup:standalone-test \
+            pgvector/pgvector@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf \
+            ghcr.io/nginxinc/nginx-unprivileged@sha256:8ff43bb0bd15a960d4cce6bcdfabf97c6aeb29067e3ec401f5d0eb77e66d4f8c; do
+            test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = "linux/$TARGET_ARCH"
+            docker image inspect --format 'Native image {{.Id}} {{.Os}}/{{.Architecture}} user {{.Config.User}}' "$image"
+          done
+          echo "KV_DOCKER_TEST_APP_IMAGE=$(docker image inspect --format '{{.Id}}' knowledge-vault:standalone-test)" >> "$GITHUB_ENV"
+          echo "KV_DOCKER_TEST_BACKUP_IMAGE=$(docker image inspect --format '{{.Id}}' knowledge-vault-backup:standalone-test)" >> "$GITHUB_ENV"
+      - name: Exercise native CPU dependencies without network
+        run: |
+          set -eu
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 256 --memory 3g --tmpfs /tmp:mode=1777,size=268435456 \
+            --env "EXPECTED_MACHINE=$EXPECTED_MACHINE" --env HF_HUB_OFFLINE=1 \
+            --env TRANSFORMERS_OFFLINE=1 --env HF_HOME=/tmp/huggingface \
+            --entrypoint python "$KV_DOCKER_TEST_APP_IMAGE" -c '
+          import importlib.metadata as metadata
+          import os, platform, torch
+          assert os.getuid() == 10001
+          assert platform.machine() == os.environ["EXPECTED_MACHINE"]
+          assert torch.tensor([1.0, 2.0]).sum().item() == 3.0
+          for name in ("torch", "sentence-transformers"):
+              dist = metadata.distribution(name)
+              print(name, dist.version, dist.read_text("WHEEL"))'
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 64 --memory 512m --env "EXPECTED_MACHINE=$EXPECTED_MACHINE" \
+            --entrypoint sh "$KV_DOCKER_TEST_BACKUP_IMAGE" -c \
+            'set -eu; test "$(id -u)" = 999; test "$(uname -m)" = "$EXPECTED_MACHINE"; pg_dump --version; restic version'
+      - name: Provision only the authorized pinned real model
+        run: |
+          uv run python scripts/ci/provision_pinned_real_model.py \
+            "$RUNNER_TEMP/model-fixture" scripts/ci/fixtures/arm64-real-model.json
+          echo "KV_DOCKER_TEST_MODEL_DIR=$RUNNER_TEMP/model-fixture/model" >> "$GITHUB_ENV"
+          echo "KV_DOCKER_TEST_MODEL_MANIFEST=$RUNNER_TEMP/model-fixture/model.json" >> "$GITHUB_ENV"
+      - name: Verify real-model native inference with no network
+        run: |
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+            --pids-limit 256 --memory 3g --tmpfs /tmp:mode=1777,size=268435456 \
+            --mount "type=bind,src=$KV_DOCKER_TEST_MODEL_DIR,dst=/model,readonly" \
+            --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 --env HF_HOME=/tmp/huggingface \
+            --env OMP_NUM_THREADS=1 --env TOKENIZERS_PARALLELISM=false \
+            --entrypoint python "$KV_DOCKER_TEST_APP_IMAGE" -c '
+          import json, os, platform, torch
+          from sentence_transformers import SentenceTransformer
+          assert os.getuid() == 10001
+          assert platform.machine() == "aarch64"
+          model = SentenceTransformer("/model", device="cpu", local_files_only=True, trust_remote_code=False)
+          vectors = model.encode(["Offline native ARM64 verification."], convert_to_tensor=True)
+          assert tuple(vectors.shape) == (1, 384)
+          assert torch.isfinite(vectors).all().item()
+          print("STANDALONE_REAL_MODEL_INFERENCE " + json.dumps({"host_machine": platform.machine(), "dimensions": 384, "finite": True, "network": "none", "local_files_only": True}))'
+      - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
+        run: >-
+          uv run pytest tests/integration/test_standalone_docker_lifecycle.py
+          tests/integration/test_standalone_upgrade_boundary.py -q
+          --basetemp="$RUNNER_TEMP/standalone-lifecycle"
+          --junitxml="$RUNNER_TEMP/standalone-lifecycle.xml"
+      - name: Verify native backup, restore and retention
+        run: sh scripts/ci/test_backup_restore.sh "$KV_DOCKER_TEST_BACKUP_IMAGE"
+      - name: Record bounded native evidence without uploading artifacts
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, platform, subprocess
+          import xml.etree.ElementTree as ET
+          import runpy
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "standalone-lifecycle.xml"
+          suites = list(ET.parse(path).getroot()) if path.is_file() else []
+          manifest = pathlib.Path(os.environ.get("KV_DOCKER_TEST_MODEL_MANIFEST", "/missing"))
+          verifier = runpy.run_path("src/knowledge_vault/embeddings/manifest.py")["verify_model_manifest"]
+          verified = verifier(manifest.parent / "model", manifest, expected_digest="fdfb71fba7bd2875811574e86e5a1ae0797db55816dbca1f6a9a8f6f3ce9c9cd") if manifest.is_file() else None
+          record = {
+              "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+              "workflow_sha": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+              "runner_environment": os.environ["RUNNER_ENVIRONMENT"],
+              "runner_arch": os.environ["RUNNER_ARCH"],
+              "host_machine": platform.machine(),
+              "target_arch": os.environ["TARGET_ARCH"],
+              "app_image": os.environ.get("KV_DOCKER_TEST_APP_IMAGE"),
+              "backup_image": os.environ.get("KV_DOCKER_TEST_BACKUP_IMAGE"),
+              "real_model": verified,
+              "lifecycle_junit": {key: sum(int(s.get(key, "0")) for s in suites) for key in ("tests", "failures", "errors", "skipped")},
+              "lifecycle_report_present": path.is_file(),
+              "real_provisioned_model_verified": verified is not None,
+          }
+          print("STANDALONE_REAL_MODEL_EVIDENCE " + json.dumps(record, sort_keys=True))
+          PY
+      - name: Remove only this job's verified fixture resources and image IDs
+        if: always()
+        timeout-minutes: 5
+        run: python3 scripts/ci/standalone_ci_cleanup.py

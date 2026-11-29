@@ -1,0 +1,14 @@
+title = "Knowledge Vault default rules with exact public model checksum exceptions"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Three public tokenizer file SHA-256 values in the pinned real-model manifest"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^scripts/ci/fixtures/arm64-real-model\.json$''']
+regexTarget = "secret"
+regexes = [
+  '''^(378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d|2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8|5036ea374ffedd706e3bef33e2e0d6953cb868ef8a490e76e32ba0faa37a6b9b)$''',
+]

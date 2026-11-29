@@ -11,6 +11,11 @@ ci_verification:
     private_runner_architectures: [amd64]
     model_fixture: synthetic_random_offline
     real_provisioned_arm64_model_verification: pending
+    real_model_verification_workflow: .github/workflows/standalone-arm64-real-model.yml
+    real_model_revision: e8f8c211226b894fcb81acc59f3b34ba3efd5f42
+    real_model_manifest_sha256: fdfb71fba7bd2875811574e86e5a1ae0797db55816dbca1f6a9a8f6f3ce9c9cd
+    synthetic_ci_review: accepted_r020_closed_operator_reported
+    synthetic_ci_merge: 6ea2fa37a592f39a493401d392eba88e979562c2
     independent_arm64_platform_acceptance: pending
 review:
   task: TASK-0018
