@@ -1,5 +1,49 @@
 # Standalone image compatibility evidence
 
+## Native managed Docker CI
+
+The managed workflow in `.github/workflows/standalone-docker.yml` runs the existing lifecycle
+and current R-019 upgrade-boundary tests separately on amd64 and arm64. The arm64 entry is
+included only for a public repository; private repositories retain the existing amd64 entry.
+It uses the standard `ubuntu-24.04-arm` runner documented by
+[GitHub](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#standard-github-hosted-runners-for-public-repositories).
+No larger/paid runner, extra artifact upload, remote cache, registry write or release action
+is added. Runner availability is established by each actual job; a queued/unavailable target
+does not pass.
+
+Before building, the job checks GitHub-hosted runner identity, Linux host architecture, runner
+architecture and local Docker daemon architecture/context. It registers no emulator and refuses
+a default-platform override or remote daemon. It builds both images for that same architecture,
+checks application/backup/database/gateway image platforms, executes native CPU dependencies
+and records wheel metadata. The pinned database/gateway indexes have both amd64 and arm64 children.
+Provider-native runner identity plus those checks is execution evidence, not an independent
+physical-machine inspection or proof based only on container `uname`.
+
+The job creates random 384-dimensional weights without network access, then exercises authenticated
+TLS/MCP lifecycle, persistence, token rotation, fresh restore, failed upgrades, forward recovery,
+offline embedding, concurrent first use, negative reachability and content-free logs. It also runs
+the existing backup/restore/retention smoke natively. Historical exact-r2 reproduction deliberately
+skips without its explicit immutable fixture; current r3 recovery-boundary coverage runs.
+
+`STANDALONE_NATIVE_EVIDENCE` in the job log records the actual checked-out source commit,
+workflow SHA, architecture, immutable local image IDs, synthetic manifest hash and JUnit counts.
+For PRs, the native job checks out the PR head explicitly; workflow SHA can identify the merge
+ref, so the two fields must not be conflated. Results remain architecture-specific.
+No assertion content, tokens, credentials, vectors or complete MCP payloads are included.
+
+An always-run cleanup uses only records beneath the job's private test root. It verifies daemon
+identity, exact project labels/IDs and exclusive volume/network/image users before any deletion.
+It refuses unrelated users/tags, never prunes, and cannot run as an operator cleanup command.
+The hosted VM remains disposable if a cancelled/timed-out job cannot finish cleanup.
+
+Passing synthetic-model native CI does not complete arm64 platform acceptance. A separately
+provisioned/checksummed real-model run and independent review remain pending, along with physical
+reachability/power-loss limits and the wider roadmap. No test/container downloads model weights.
+Docker Desktop Apple Silicon, agreed Podman targets and multi-platform publication/signing/
+provenance require their own evidence and authorization.
+
+## Operator-provisioned model smoke
+
 This experimental smoke helps collect Phase 1 evidence. It does not establish deployment support,
 release readiness, or native execution by itself. Run it only on an authorized isolated test host,
 with separately provisioned application and backup images and an independently obtained local

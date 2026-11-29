@@ -2,6 +2,16 @@ schema_version: 1
 initiative: standalone-container-deployment
 state: linux_amd64_docker_accepted_initiative_in_progress
 initiative_complete: false
+ci_verification:
+  native_docker_lifecycle:
+    state: enabled_pending_platform_acceptance
+    baseline: b008e3c0136d63dac9a9bbf8de52a223b69b4336
+    workflow: .github/workflows/standalone-docker.yml
+    public_runner_architectures: [amd64, arm64]
+    private_runner_architectures: [amd64]
+    model_fixture: synthetic_random_offline
+    real_provisioned_arm64_model_verification: pending
+    independent_arm64_platform_acceptance: pending
 review:
   task: TASK-0018
   previous_verdict: CHANGES_REQUESTED
