@@ -142,6 +142,8 @@ jobs:
             --pids-limit 64 --memory 512m --env "EXPECTED_MACHINE=$EXPECTED_MACHINE" \
             --entrypoint sh "$KV_DOCKER_TEST_BACKUP_IMAGE" -c \
             'set -eu; test "$(id -u)" = 999; test "$(uname -m)" = "$EXPECTED_MACHINE"; pg_dump --version; restic version'
+      - name: Diagnose secret-free Compose database creation
+        run: python3 scripts/ci/podman_compose_probe.py
       - name: Generate tiny synthetic model without network access
         run: |
           mkdir -m 700 "$RUNNER_TEMP/model-fixture"
@@ -158,7 +160,7 @@ jobs:
       - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
         run: >-
           uv run pytest tests/integration/test_standalone_docker_lifecycle.py
-          tests/integration/test_standalone_upgrade_boundary.py -q
+          tests/integration/test_standalone_upgrade_boundary.py -q -rP --show-capture=stdout
           --basetemp="$RUNNER_TEMP/standalone-podman-lifecycle"
           --junitxml="$RUNNER_TEMP/standalone-podman-lifecycle.xml"
       - name: Verify native backup, restore and retention
