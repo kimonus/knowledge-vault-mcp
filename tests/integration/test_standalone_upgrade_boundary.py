@@ -21,8 +21,8 @@ from test_standalone_docker_lifecycle import (
     CONTROLLER,
     credentials,
     late_write,
-    podman_security_contract,
     run,
+    runtime_security_contract,
 )
 
 pytestmark = pytest.mark.skipif(
@@ -277,7 +277,7 @@ def test_upgrade_recovery_preserves_candidate_writes_at_every_exposure_boundary(
             assert recovered["app_image"] == config["app_image"]
         for name, identifier in acknowledged.items():
             assert asyncio.run(late_write(state, assertion_id=identifier, key=name)) == identifier
-        podman_security_contract(state)
+        runtime_security_contract(state)
         evidence.append(
             {
                 "boundary": boundary,

@@ -55,11 +55,33 @@ def run(*args, env=None, success=True, timeout=600):
     return result.stdout.decode()
 
 
-def podman_security_contract(state):
-    """Additional Podman proof; existing shared Docker assertions stay intact."""
+def runtime_security_contract(state):
+    """Shared pinned-image contract and additional native Podman enforcement."""
+    config = json.loads((state / "config.json").read_text())
+    database = run(
+        "docker",
+        "ps",
+        "-q",
+        "--no-trunc",
+        "--filter",
+        "label=com.docker.compose.project=" + config["project"],
+        "--filter",
+        "label=com.docker.compose.service=db",
+    ).strip()
+    assert len(database) == 64
+    # The pinned PostgreSQL entrypoint chmods its socket directory to 03775
+    # after mounting tmpfs. Assert the same final image contract on both engines;
+    # the initial tmpfs remains 0770 and service credentials remain private.
+    assert (
+        run("docker", "exec", database, "stat", "-c", "%u:%g:%a", "/var/run/postgresql").strip()
+        == "999:999:3775"
+    )
+    print(
+        "STANDALONE_DATABASE_SOCKET_CONTRACT "
+        + json.dumps({"uid": 999, "gid": 999, "mode": "3775"}, sort_keys=True)
+    )
     if os.environ.get("KV_STANDALONE_TEST_ENGINE", "docker") != "podman":
         return
-    config = json.loads((state / "config.json").read_text())
     print(
         run(
             sys.executable,
@@ -83,12 +105,10 @@ def podman_security_contract(state):
         info = json.loads(run("docker", "inspect", identifier))[0]
         assert info["HostConfig"]["ReadonlyRootfs"] is True
         assert int(run("docker", "exec", identifier, "id", "-u")) == uid
-        if service in {"db", "gateway"}:
-            path = "/var/run/postgresql" if service == "db" else "/tmp"  # noqa: S108
-            mode = "770" if service == "db" else "700"
+        if service == "gateway":
             assert (
-                run("docker", "exec", identifier, "stat", "-c", "%u:%g:%a", path).strip()
-                == f"{uid}:{uid}:{mode}"
+                run("docker", "exec", identifier, "stat", "-c", "%u:%g:%a", "/tmp").strip()  # noqa: S108
+                == f"{uid}:{uid}:700"
             )
         status = run("docker", "exec", identifier, "cat", "/proc/1/status")
         fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
@@ -196,7 +216,7 @@ def test_local_docker_lifecycle_and_fresh_target_recovery(tmp_path, monkeypatch)
         if verify:
             env["KV_RECOVERY_VERIFY"] = "1"
         run(sys.executable, ROOT / "scripts/ci/standalone_recovery_client.py", env=env)
-        podman_security_contract(state)
+        runtime_security_contract(state)
 
     control(source, "init", *images, "--port", port)
     control(source, "start")
@@ -570,5 +590,5 @@ def test_full_offline_profile_concurrent_first_use_and_network_isolation(tmp_pat
         port,
     )
     run(*command, "verify")
-    podman_security_contract(state)
+    runtime_security_contract(state)
     run(*command, "stop")
