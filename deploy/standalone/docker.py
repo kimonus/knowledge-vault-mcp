@@ -678,6 +678,12 @@ class Instance:
             if action not in ("init", "recovery-pepper")
             else "none"
         )
+        # Podman 5.7 rejects literal uid/gid tmpfs options. Its tmpfs-only U
+        # option installs the explicit process UID/GID without chowning a host
+        # path. Never apply U to the repository bind or a persistent volume.
+        scratch_owner = (
+            "U" if self.config.get("engine") == "podman" else f"uid={os.getuid()},gid={os.getgid()}"
+        )
         args = [
             *self.docker,
             "run",
@@ -699,7 +705,7 @@ class Instance:
             "--memory",
             "2g",
             "--tmpfs",
-            f"/scratch:uid={os.getuid()},gid={os.getgid()},mode=0700,size=1073741824",
+            f"/scratch:{scratch_owner},mode=0700,size=1073741824",
             "--tmpfs",
             "/tmp:mode=1777,size=67108864",  # noqa: S108  # Private container tmpfs.
             "--mount",

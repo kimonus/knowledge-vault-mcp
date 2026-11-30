@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location(
@@ -134,10 +135,13 @@ def test_podman_allocates_credential_anchor_as_shared_namespace_root(tmp_path, m
     assert value.config["resource_intents"][0]["container_id"] == "a" * 64
 
 
+@pytest.mark.parametrize("backend", ["podman", "docker"])
 def test_repository_keeps_operator_identity_without_reowning_private_host_data(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, backend
 ):
     value = instance(tmp_path)
+    value.config["engine"] = backend
+    value.docker = [backend]
     for name in ("postgres-password", "token-pepper"):
         c.private_file(value.path / "secrets" / name, b"synthetic-fixture-value")
     repository = tmp_path / "repository"
@@ -148,10 +152,49 @@ def test_repository_keeps_operator_identity_without_reowning_private_host_data(
     monkeypatch.setattr(c, "call", invoke)
     assert value.repository("init", repository, password) == ""
     argv = invoke.call_args.args[0]
-    assert "--userns=keep-id" in argv
+    assert ("--userns=keep-id" in argv) == (backend == "podman")
     assert argv[argv.index("--user") + 1] == f"{os.getuid()}:{os.getgid()}"
     assert repository.stat().st_mode & 0o777 == 0o700
-    assert all(":U" not in arg for arg in argv)
+    binds = [argv[index + 1] for index, argument in enumerate(argv) if argument == "--mount"]
+    assert all(":U" not in arg and ",U" not in arg for arg in binds)
+    scratch_owner = "U" if backend == "podman" else f"uid={os.getuid()},gid={os.getgid()}"
+    assert f"/scratch:{scratch_owner},mode=0700,size=1073741824" in argv
+
+
+def test_podman_tmpfs_ownership_conversion_preserves_users_modes_and_persistent_mounts():
+    class OverrideLoader(yaml.SafeLoader):
+        pass
+
+    OverrideLoader.add_constructor(
+        "!override", lambda loader, node: loader.construct_sequence(node)
+    )
+
+    def load_override(path):
+        loader = OverrideLoader(path.read_text())
+        try:
+            return loader.get_single_data()
+        finally:
+            loader.dispose()
+
+    base = yaml.safe_load((c.PACKAGE / "compose.yaml").read_text())
+    override = load_override(c.PACKAGE / "compose.podman.yaml")
+    for service, uid, mount in (
+        ("db", "999", "/var/run/postgresql:U,mode=0770"),
+        ("gateway", "101", "/tmp:U,mode=0700"),  # noqa: S108  # Private container tmpfs.
+    ):
+        assert base["services"][service]["user"] == f"{uid}:{uid}"
+        assert "user" not in override["services"][service]
+        assert mount in override["services"][service]["tmpfs"]
+    assert override["services"]["db"]["tmpfs"] == ["/tmp", "/var/run/postgresql:U,mode=0770"]  # noqa: S108
+    assert override["services"]["gateway"]["tmpfs"] == ["/tmp:U,mode=0700"]  # noqa: S108
+    # The ownership escape hatch must never reach any existing host bind or
+    # durable named volume, including those inherited from other overrides.
+    for filename in c.PACKAGE.glob("compose*.yaml"):
+        document = load_override(filename)
+        for service in document.get("services", {}).values():
+            for mount in service.get("volumes", []):
+                assert isinstance(mount, str)
+                assert "U" not in mount.rsplit(":", 1)[-1].split(",")
 
 
 def test_network_membership_uses_exact_native_current_users(tmp_path, monkeypatch):
