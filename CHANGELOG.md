@@ -10,6 +10,8 @@ stable release.
 
 ### Security
 
+- Pin the Debian zlib fix for CVE-2026-85091 in application, backup and Dashboard images,
+  retaining the zero-fixable-HIGH/CRITICAL image gate. Rebuild images to pick up the fix.
 - Pin patched Debian PAM and Zstandard packages in application, backup and Dashboard images for
   CVE-2025-6020 and CVE-2026-124851. Rebuild the images to pick up the fixes; no live deployment
   is changed.
