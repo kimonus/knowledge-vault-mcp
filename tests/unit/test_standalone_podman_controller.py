@@ -3,6 +3,7 @@
 import importlib.util
 import json
 import os
+import shlex
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -209,3 +210,30 @@ def test_network_membership_uses_exact_native_current_users(tmp_path, monkeypatc
 
     monkeypatch.setattr(c, "call", invoke)
     assert set(value.inspect("network", "fixture_private")["Containers"]) == {identifier}
+
+
+def test_podman_healthcheck_preserves_python_argument_through_compat_flattening():
+    base = yaml.safe_load((c.PACKAGE / "compose.yaml").read_text())["services"]["api"][
+        "healthcheck"
+    ]
+    # Ignore only Compose's known merge annotation while inspecting values.
+    override = yaml.safe_load(
+        (c.PACKAGE / "compose.podman.yaml").read_text().replace("!override", "")
+    )["services"]["api"]["healthcheck"]
+    assert set(override) == {"test"}
+    effective = base | override
+    assert (effective["interval"], effective["timeout"], effective["retries"]) == ("10s", "5s", 12)
+    assert override["test"][0] == "CMD-SHELL"
+    # Podman 5.7 compat joins health argv, then Fields-splits CMD but keeps the
+    # second CMD-SHELL component intact. The old form produces python -c import.
+    broken = " ".join(base["test"]).split()[1:]
+    assert broken[:2] == ["python", "-c"]
+    with pytest.raises(SyntaxError):
+        compile(broken[2], "old-health-command", "exec")
+    shell_type, shell_command = " ".join(override["test"]).split(" ", 1)
+    assert shell_type == "CMD-SHELL"
+    restored = shlex.split(shell_command)
+    assert restored == ["python", "-c", base["test"][3]]
+    compile(restored[2], "podman-health-command", "exec")
+    assert "http://127.0.0.1:8000/health/ready" in restored[2]
+    assert "timeout=3" in restored[2]

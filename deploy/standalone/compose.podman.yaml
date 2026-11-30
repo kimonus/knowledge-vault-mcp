@@ -12,6 +12,13 @@ services:
     userns_mode: host
   api:
     userns_mode: host
+    # Podman 5.7's Docker API flattens CMD arrays into whitespace-separated
+    # strings. Keep the original Python argument quoted through CMD-SHELL.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
   worker:
     userns_mode: host
   gateway:
