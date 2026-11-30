@@ -159,6 +159,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
         run: >-
+          python3 scripts/ci/observe_podman_lifecycle.py --
           uv run pytest tests/integration/test_standalone_docker_lifecycle.py
           tests/integration/test_standalone_upgrade_boundary.py -q -x -rP --show-capture=stdout
           --basetemp="$RUNNER_TEMP/standalone-podman-lifecycle"

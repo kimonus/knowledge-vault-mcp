@@ -39,6 +39,12 @@ SIGNATURES = {
     ),
     "schema_unavailable": ("schema unavailable", "schema mismatch"),
     "memory_failure": ("memoryerror", "out of memory"),
+    "health_http_400": ("http error 400",),
+    "health_http_401": ("http error 401",),
+    "health_http_403": ("http error 403",),
+    "health_http_503": ("http error 503",),
+    "syntax_error": ("syntaxerror", "invalid syntax"),
+    "executable_missing": ("executable file not found", "not found in $path"),
 }
 ERROR_TYPES = {
     "builtins.PermissionError",
@@ -70,6 +76,10 @@ import json, os, pathlib, socket, stat, urllib.error, urllib.request
 names = ("database-url", "token-pepper", "bootstrap-tokens",
     "postgres-password", "tls-cert.pem", "tls-key.pem")
 record = {"uid": os.getuid(), "gid": os.getgid(), "secrets": {}, "proxy_present": {}, "http": {}}
+record["cwd_is_app"] = os.getcwd() == "/app"
+record["alembic_config_readable"] = os.access("alembic.ini", os.R_OK)
+record["migration_directory_readable"] = (os.path.isdir("migrations")
+    and os.access("migrations", os.R_OK | os.X_OK))
 network = {"dns": False, "tcp": False, "classification": "dns_unavailable"}
 try:
     socket.getaddrinfo("db", 5432, type=socket.SOCK_STREAM)
@@ -185,6 +195,7 @@ def allowed(value, values):
 
 def log_summary(text):
     truncated = len(text) > 65536
+    byte_count = len(text.encode("utf-8", errors="replace"))
     text = text[:65536]
     lower = text.lower()
     result = {
@@ -194,6 +205,7 @@ def log_summary(text):
         "error_types": [],
         "sqlstates": [],
         "truncated": truncated,
+        "bytes_observed": byte_count,
     }
     for line in text.splitlines()[-60:]:
         try:
@@ -220,6 +232,9 @@ def inside_summary(document):
         "proxy_present": {},
         "http": {},
     }
+    for key in ("cwd_is_app", "alembic_config_readable", "migration_directory_readable"):
+        if type(document.get(key)) is bool:
+            record[key] = document[key]
     network = mapping(document.get("database_network"))
     record["database_network"] = {
         key: network[key] for key in ("dns", "tcp") if type(network.get(key)) is bool
@@ -297,6 +312,8 @@ def state_summary(info):
     return {
         "status": status,
         "restart_count": number(info.get("RestartCount")),
+        "exit_code": number(state.get("ExitCode"), maximum=255),
+        "oom_killed": state.get("OOMKilled") if type(state.get("OOMKilled")) is bool else None,
         "health": health_status,
         "health_failing_streak": number(health.get("FailingStreak")),
         "health_logs": [
@@ -343,11 +360,14 @@ def shell_metadata_summary(text):
     return record
 
 
-def collect(root, runner_temp, engine_id, run=invoke):
+def collect(root, runner_temp, engine_id, run=invoke, *, only_path=None):
     require(root.absolute() == root.resolve() and root != runner_temp.resolve())
     require(root.is_relative_to(runner_temp.resolve()))
     paths = {path.resolve() for path in root.glob("test_*/**/config.json")}
     require(len(paths) <= 32 and all(path.is_relative_to(root) for path in paths))
+    if only_path is not None:
+        require(only_path.resolve() in paths)
+        paths = {only_path.resolve()}
     revisions = {
         path.stem
         for path in (Path(__file__).resolve().parents[2] / "migrations/versions").glob("*.py")
@@ -379,6 +399,8 @@ def collect(root, runner_temp, engine_id, run=invoke):
             )
             require(service in {"api", "worker", "db", "gateway", "migrate"})
             record = {"service": service, **state_summary(info)}
+            if service in {"api", "worker", "migrate"}:
+                record["working_dir_is_app"] = info["Config"].get("WorkingDir") == "/app"
             logs = run("logs", "--tail", "60", identifier)
             record["logs"] = log_summary(logs.stdout + "\n" + logs.stderr)
             if service in {"api", "worker"} and record["status"] == "running":

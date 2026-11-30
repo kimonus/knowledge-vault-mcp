@@ -36,6 +36,7 @@ class Engine:
                         {
                             "Id": args[2],
                             "Config": {
+                                "WorkingDir": "/app",
                                 "Env": [PRIVATE],
                                 "Labels": {
                                     "com.docker.compose.project": "unrelated"
@@ -79,6 +80,9 @@ class Engine:
                         "uid": 10001,
                         "gid": 10001,
                         "payload": PRIVATE,
+                        "cwd_is_app": True,
+                        "alembic_config_readable": True,
+                        "migration_directory_readable": True,
                         "database_network": {
                             "dns": True,
                             "tcp": True,
@@ -147,6 +151,10 @@ def test_bounded_collection_never_echoes_logs_env_credentials_or_unknown_http_va
     assert api["health_logs"] == [{"exit_code": 1, "classification": ["permission_denied"]}]
     assert api["logs"]["error_types"] == ["sqlalchemy.exc.OperationalError"]
     assert api["logs"]["sqlstates"] == ["28P01"]
+    assert api["working_dir_is_app"] is True
+    assert api["inside"]["cwd_is_app"] is True
+    assert api["inside"]["alembic_config_readable"] is True
+    assert api["inside"]["migration_directory_readable"] is True
     assert api["inside"]["proxy_present"] == {"HTTP_PROXY": True}
     assert api["inside"]["database_network"] == {
         "dns": True,
@@ -179,6 +187,16 @@ def test_other_engine_inventory_is_refused_before_any_engine_call(tmp_path):
     engine = Engine()
     with pytest.raises(MODULE["DiagnosticRefused"]):
         MODULE["collect"](root, tmp_path, "synthetic-engine", engine)
+    assert engine.calls == []
+
+
+def test_passive_snapshot_cannot_select_a_configuration_outside_verified_inventory(tmp_path):
+    root = fixture(tmp_path)
+    engine = Engine()
+    with pytest.raises(MODULE["DiagnosticRefused"]):
+        MODULE["collect"](
+            root, tmp_path, "synthetic-engine", engine, only_path=tmp_path / "outside.json"
+        )
     assert engine.calls == []
 
 
@@ -216,3 +234,24 @@ def test_hostile_health_payload_types_are_dropped_and_inside_script_compiles():
     )
     assert PRIVATE not in json.dumps(record)
     ast.parse(MODULE["INSIDE"])
+
+
+def test_stopped_health_metadata_has_only_fixed_http_classifications_and_exit_values():
+    value = MODULE["state_summary"](
+        {
+            "State": {
+                "Status": "exited",
+                "ExitCode": 1,
+                "OOMKilled": False,
+                "Healthcheck": {
+                    "Status": "unhealthy",
+                    "Log": [{"ExitCode": 1, "Output": "HTTP Error 503 " + PRIVATE}],
+                },
+            },
+            "RestartCount": 0,
+        }
+    )
+    assert value["status"] == "exited" and value["exit_code"] == 1
+    assert value["oom_killed"] is False
+    assert value["health_logs"] == [{"exit_code": 1, "classification": ["health_http_503"]}]
+    assert PRIVATE not in json.dumps(value)
