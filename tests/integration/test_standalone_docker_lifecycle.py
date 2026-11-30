@@ -60,6 +60,13 @@ def podman_security_contract(state):
     if os.environ.get("KV_STANDALONE_TEST_ENGINE", "docker") != "podman":
         return
     config = json.loads((state / "config.json").read_text())
+    print(
+        run(
+            sys.executable,
+            ROOT / "scripts/ci/standalone_host_exposure.py",
+            config["port"],
+        ).strip()
+    )
     addresses = {}
     for service, uid in (("api", 10001), ("worker", 10001), ("db", 999), ("gateway", 101)):
         identifier = run(

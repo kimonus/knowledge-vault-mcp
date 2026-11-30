@@ -41,10 +41,10 @@ repository prerequisites, TLS trust, scoped credentials and lifecycle semantics,
 only on creation:
 
 ```sh
-python deploy/standalone/docker.py --state "$STATE" init --engine podman \
+python3 deploy/standalone/docker.py --state "$STATE" init --engine podman \
   --app-image "$APP_IMAGE" --backup-image "$BACKUP_IMAGE" --port 18443
-python deploy/standalone/docker.py --state "$STATE" start
-python deploy/standalone/docker.py --state "$STATE" verify
+python3 deploy/standalone/docker.py --state "$STATE" start
+python3 deploy/standalone/docker.py --state "$STATE" verify
 ```
 
 `STATE` must be a new path under an operator-controlled parent. Existing instances infer their
@@ -76,6 +76,9 @@ roots, no-new-privileges, dropped capabilities, seccomp and resource limits rema
 Internal networking must prevent bypass and egress. The tests repeat unrelated-network negative
 probes after frontend creation, restart, recreation, rotation and recovery; a successful first
 network creation is not sufficient proof.
+The Podman checks also inspect the actual host TCP listener and dial the host's non-loopback
+addresses while requiring a loopback positive. A rootless bridge gateway alone does not prove
+host-namespace local-only exposure.
 
 The CI cleanup entrypoint is hosted-job-only. Before its first destructive action it verifies the
 same rootless store, exact fixture inventories, original source-less anchor allocation requests,
