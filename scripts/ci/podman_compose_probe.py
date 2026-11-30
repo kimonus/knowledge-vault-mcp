@@ -42,7 +42,7 @@ def synthetic_spec(database, credentials):
                 "userns_mode": "host",
                 "read_only": True,
                 # Private container tmpfs paths, never host files.
-                "tmpfs": ["/tmp", "/var/run/postgresql:uid=999,gid=999,mode=0770"],  # noqa: S108
+                "tmpfs": ["/tmp", "/var/run/postgresql:U,mode=0770"],  # noqa: S108
                 "cap_drop": ["ALL"],
                 "security_opt": ["no-new-privileges:true"],
                 "pids_limit": 128,

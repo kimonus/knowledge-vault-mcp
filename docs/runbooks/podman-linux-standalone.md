@@ -70,6 +70,13 @@ Repository helper jobs use keep-id and the operator's UID/GID so an existing pri
 repository remains private and usable. No recursive `:U`, existing-path chown, permission widening
 or caller-named volume adoption is a compatibility step.
 
+Podman rejects Docker's explicit `uid=`/`gid=` tmpfs options. The Podman-only override uses its
+`U` option exclusively on newly created in-memory tmpfs mounts, deriving ownership from the
+container's fixed user while retaining the exact mode and size. PostgreSQL's socket directory,
+gateway scratch directory and repository scratch retain their required owners and private modes.
+This option is never attached to a host bind or persistent volume. The native tests inspect actual
+tmpfs ownership; Docker retains its existing explicit ownership options.
+
 Only authenticated TLS is published, explicitly on `127.0.0.1`. Database, origin API, worker and
 metrics remain unpublished. Host/Origin validation, scopes, secret-safe logs, read-only service
 roots, no-new-privileges, dropped capabilities, seccomp and resource limits remain mandatory.

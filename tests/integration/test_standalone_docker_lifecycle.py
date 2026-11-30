@@ -83,6 +83,13 @@ def podman_security_contract(state):
         info = json.loads(run("docker", "inspect", identifier))[0]
         assert info["HostConfig"]["ReadonlyRootfs"] is True
         assert int(run("docker", "exec", identifier, "id", "-u")) == uid
+        if service in {"db", "gateway"}:
+            path = "/var/run/postgresql" if service == "db" else "/tmp"  # noqa: S108
+            mode = "770" if service == "db" else "700"
+            assert (
+                run("docker", "exec", identifier, "stat", "-c", "%u:%g:%a", path).strip()
+                == f"{uid}:{uid}:{mode}"
+            )
         status = run("docker", "exec", identifier, "cat", "/proc/1/status")
         fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
         assert int(fields["NoNewPrivs"].strip()) == 1
