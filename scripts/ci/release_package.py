@@ -27,6 +27,7 @@ PACKAGE_PATHS = (
     "docs/runbooks/embeddings.md",
     "docs/runbooks/backup-restore.md",
     "docs/runbooks/migrations.md",
+    "docs/runbooks/release-candidate.md",
     "RELEASING.md",
     "SECURITY.md",
     "LICENSE",
