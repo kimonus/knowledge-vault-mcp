@@ -10,6 +10,8 @@ stable release.
 
 ### Security
 
+- Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,
+  preserving the existing npm audit gate and runtime dependency pins.
 - Pin the Debian zlib fix for CVE-2026-85091 in application, backup and Dashboard images,
   retaining the zero-fixable-HIGH/CRITICAL image gate. Rebuild images to pick up the fix.
 - Pin patched Debian PAM and Zstandard packages in application, backup and Dashboard images for
