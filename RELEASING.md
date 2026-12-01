@@ -23,6 +23,11 @@ and are produced by the tag-driven GitHub Actions workflow.
 
 ## Rehearse
 
+Native amd64/arm64 app/backup preparation is in the
+[unpublished candidate runbook](docs/runbooks/release-candidate.md). A separate read-only workflow
+assembles OCI indexes and standalone packages without registry publication. Candidates are unsigned;
+multi-platform promotion awaits independent review. The tag publisher currently remains amd64.
+
 Run the release workflow manually before the first tag and after changing it:
 
 ```bash
@@ -30,8 +35,9 @@ gh workflow run release.yml --ref main
 gh run watch
 ```
 
-A manual run executes every verification step, builds all three images, and packages the chart, but
-pushes or releases nothing. Its signing test uses a disposable loopback registry and throwaway
+A manual run executes the verification job and builds all three images. The tag-only publisher,
+including registry credentials and release packaging, is skipped. Use the separate native rehearsal
+for OCI assembly and standalone packaging. Its existing signing test uses a loopback registry and throwaway
 key; it never publishes a signature or attestation to GHCR or a transparency service.
 
 The first rehearsal (2026-10-02) caught the secret scan running after the tests and flagging

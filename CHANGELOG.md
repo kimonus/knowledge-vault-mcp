@@ -8,6 +8,13 @@ stable release.
 
 ## [Unreleased]
 
+### Release preparation
+
+- Add native amd64/arm64 app/backup OCI candidate assembly, bounded byte/subject checks,
+  deterministic standalone source packaging and a read-only publication-free rehearsal.
+  Manual release dispatch skips the credentialed publisher. Multi-platform promotion and
+  release readiness await independent review; no upgrade action yet.
+
 ### Security
 
 - Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,
