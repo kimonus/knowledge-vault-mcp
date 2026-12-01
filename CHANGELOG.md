@@ -20,6 +20,9 @@ stable release.
 
 ### Added
 
+- One explicitly authorized pinned real-model verification per native Linux rootless Podman
+  architecture (amd64/arm64), reusing the accepted trusted manifest and lifecycle/security gates.
+  Synthetic platform acceptance is recorded; full Podman acceptance awaits independent review.
 - Explicit native Linux rootless Podman lifecycle backend and native amd64/arm64 CI candidate,
   preserving the managed Docker lifecycle and security contracts. Podman platform acceptance
   requires actual native execution evidence and independent review.
