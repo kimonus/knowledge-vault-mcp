@@ -1,5 +1,36 @@
 # Native Linux Podman continuation
 
+## 2026-12-01 independent synthetic acceptance and real-model continuation
+
+The operator supplied the independent verdict: native Linux rootless Podman synthetic lifecycle
+on amd64 and arm64 **ACCEPTED**, zero new blocking findings, no further remediation required.
+Reviewer identity and original review timestamp were not supplied. This records the supplied
+verdict; it is not a new independent review performed by the implementing model. The historical
+pending statements below describe the earlier publication, before this verdict.
+
+Application PR140 was already squash-merged at `b02615f78cdc2caa5c3538adb80ea11582bbb335` by
+ChatGPT under explicit operator authorization. Its tree `87fbcc91be9846b53f988b00a61f0235b27d74ba`
+is identical to reviewed head `983b0696b3827deb273ba9eda110d4acf49bd59d`, retained under
+`archive/native-linux-podman-reviewed-983b069`. All ten exact-SHA push workflows on protected
+main succeeded, including quality, supply-chain, kubernetes and inspector. Coordination PR56
+merged at `ecacf7b9629cd0239b9f6a363f6bcb9ae4200427`, retaining the reviewed history and tree.
+The continuation's coordination packet records immutable-object and manifest verification.
+
+The operator now authorizes one provisioning download of the previously accepted pinned real
+embedding model per architecture on free standard GitHub-hosted native Linux Podman runners.
+The new `.github/workflows/standalone-podman-real-model.yml` reuses the unchanged trusted
+manifest and provisioning implementation accepted for Docker ARM64, verifies all files before
+offline CPU inference, and runs the existing lifecycle, concurrency, TLS/MCP, embedding search,
+rotation, upgrade recovery, backup/restore/retention, kernel, credential and exposure contracts.
+Only the initial opening of the same-repository `ci/native-podman-real-model` PR at attempt 1
+can execute the real-model jobs; push/synchronize/reopen/rerun cannot repeat provisioning.
+Existing synthetic workflows and security thresholds are unchanged.
+
+Real-model results and full Podman platform acceptance remain pending execution and independent
+review. This continuation authorizes evidence/source publication, not additional merges,
+releases, registry publication, production deployment, corporate access or paid infrastructure.
+Apple Silicon work is a feasibility assessment only.
+
 ## Accepted Docker milestone and actual merges
 
 The operator supplied the independent verdict on 2026-11-29: managed native Linux amd64 Docker
