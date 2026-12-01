@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("apple_boundary", ROOT / "deploy/standalone/apple.py")
@@ -247,24 +248,69 @@ def test_native_image_inspection_requires_digest_architecture_and_explicit_engin
         apple.inspect_image(apple.DockerDesktop("desktop-linux"), "image:tag", run)
 
 
-def test_model_mount_contract_reuses_verifier_and_refuses_writable_model(monkeypatch, private):
-    verifier = Mock(return_value={"manifest_sha256": "a" * 64})
-    monkeypatch.setattr(apple.runpy, "run_path", lambda _: {"verify_model_manifest": verifier})
-    mounts = {
-        service: {"destination": "/models", "read_only": True, "manifest_sha256": "a" * 64}
-        for service in ("api", "worker")
-    }
+@pytest.fixture
+def model_observations():
+    # Derive the observations from the accepted full profile rather than assuming a
+    # model-root mount. Each service mounts the digest directory and manifest separately.
+    profile = yaml.safe_load((ROOT / "deploy/standalone/compose.full.yaml").read_text())
+    mounts = {}
+    for service in ("api", "worker"):
+        config = profile["services"][service]
+        model, manifest = (volume.rsplit(":", 2) for volume in config["volumes"])
+        destination = model[1].replace("${KV_MODEL_ID}", "a" * 64)
+        assert destination == config["environment"]["KNOWLEDGE_VAULT_EMBEDDING_MODEL"].replace(
+            "${KV_MODEL_ID:?Set the verified manifest digest}", "a" * 64
+        )
+        assert manifest[1] == config["environment"]["KNOWLEDGE_VAULT_EMBEDDING_MANIFEST_PATH"]
+        mounts[service] = {
+            "destination": destination,
+            "read_only": model[2] == "ro",
+            "manifest_sha256": "a" * 64,
+            "manifest_destination": manifest[1],
+            "manifest_read_only": manifest[2] == "ro",
+        }
     credentials = {
         service: {"uid": uid, "gid": uid, "mode": "0600", "readable": True, "read_only": True}
         for service, uid in {"api": 10001, "worker": 10001, "database": 999, "gateway": 101}.items()
     }
+    return mounts, credentials
+
+
+def test_model_mount_contract_reuses_verifier_and_full_profile(
+    monkeypatch, private, model_observations
+):
+    verifier = Mock(return_value={"manifest_sha256": "a" * 64})
+    monkeypatch.setattr(apple.runpy, "run_path", lambda _: {"verify_model_manifest": verifier})
+    mounts, credentials = model_observations
     apple.model_mount_contract(private, private / "manifest", "a" * 64, mounts, credentials)
     verifier.assert_called_once_with(private, private / "manifest", expected_digest="a" * 64)
-    mounts["worker"]["read_only"] = False
+    credentials["gateway"]["mode"] = "0644"
     with pytest.raises(apple.Refused):
         apple.model_mount_contract(private, private / "manifest", "a" * 64, mounts, credentials)
-    mounts["worker"]["read_only"] = True
-    credentials["gateway"]["mode"] = "0644"
+
+
+@pytest.mark.parametrize("service", ["api", "worker"])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("destination", "/models"),
+        ("destination", "/models/" + "b" * 64),
+        ("read_only", False),
+        ("manifest_sha256", "b" * 64),
+        ("manifest_destination", "/wrong-manifest.json"),
+        ("manifest_read_only", False),
+    ],
+)
+def test_model_mount_contract_refuses_mount_drift(
+    monkeypatch, private, model_observations, service, field, value
+):
+    monkeypatch.setattr(
+        apple.runpy,
+        "run_path",
+        lambda _: {"verify_model_manifest": Mock(return_value={"manifest_sha256": "a" * 64})},
+    )
+    mounts, credentials = model_observations
+    mounts[service][field] = value
     with pytest.raises(apple.Refused):
         apple.model_mount_contract(private, private / "manifest", "a" * 64, mounts, credentials)
 

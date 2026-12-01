@@ -76,8 +76,12 @@ execution remains a physical gate; Python transfer contracts alone do not prove 
 
 For both paths, `inspect_image` inspects existing immutable image references with explicit
 selection and refuses non-ARM64 images. `model_mount_contract` reuses the established model
-manifest verifier for every local file and requires matching read-only `/models` observations
-for API and worker plus numeric private credential observations for all services. Repeat
+manifest verifier for every local file and requires the unchanged full profile's exact read-only
+`/models/{trusted manifest digest}` model mount and separate read-only `/model-manifest.json`
+manifest mount for API and worker, plus numeric private credential observations for all services.
+For each service, record `destination`, `read_only`, `manifest_destination`,
+`manifest_read_only` from selected-engine mount inspection and `manifest_sha256` from hashing
+the mounted guest manifest; compare it to the independently pinned trusted digest. Repeat
 manifest verification in the guest after transfer and after VM restart. Observations must come
 from actual selected-engine inspection and independent in-container probes, not a hand-authored
 success object. Keep model weights outside tool payloads and private control-file archives.

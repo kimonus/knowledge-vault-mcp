@@ -12,6 +12,11 @@ contexts/connections and durable host/guest/store identities. Native Linux guard
 unchanged. Machine preflight runs the existing guard inside the selected VM; host success alone
 cannot establish guest behavior. Private file-transfer, numeric credential/model mount, image
 architecture, listener and cleanup contracts are independently callable and mocked in unit tests.
+Independent review R2 found the model mount contract assumed `/models` instead of the accepted
+full profile's `/models/{trusted manifest digest}` and omitted the separate manifest mount.
+The contract now requires both exact read-only destinations and the mounted manifest digest;
+profile-derived fixtures reject wrong digest paths, writable model/manifest mounts and misplaced
+manifests for both API and worker. The accepted full profile and Linux controller are unchanged.
 The physical harness creates a complete sixteen-gate plan and verifies sanitized receipt bytes,
 while retaining PENDING INDEPENDENT REVIEW even for complete synthetic fixtures.
 

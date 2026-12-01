@@ -68,6 +68,8 @@ def model_mount_contract(model, manifest, expected_digest, mounts, credentials):
 
     Host checks alone cannot prove guest mounts. The physical harness must obtain the
     guest observations independently from the selected engine, then repeat after restart.
+    Observe the model and manifest bind separately using the unchanged full profile;
+    manifest_sha256 is the digest read from the mounted guest manifest.
     """
     require(HEX.fullmatch(expected_digest) is not None, "Pin the trusted model manifest digest")
     verify = runpy.run_path(str(PACKAGE.parents[1] / "src/knowledge_vault/embeddings/manifest.py"))[
@@ -77,11 +79,23 @@ def model_mount_contract(model, manifest, expected_digest, mounts, credentials):
     require(set(mounts) == {"api", "worker"}, "Observe both model mounts")
     for mount in mounts.values():
         require(
-            set(mount) == {"destination", "read_only", "manifest_sha256"}
-            and mount["destination"] == "/models"
+            set(mount)
+            == {
+                "destination",
+                "read_only",
+                "manifest_sha256",
+                "manifest_destination",
+                "manifest_read_only",
+            }
+            and mount["destination"] == f"/models/{expected_digest}"
             and mount["read_only"] is True
             and mount["manifest_sha256"] == expected_digest,
             "Guest model mount differs from verified read-only model",
+        )
+        require(
+            mount["manifest_destination"] == "/model-manifest.json"
+            and mount["manifest_read_only"] is True,
+            "Guest manifest mount differs from configured read-only manifest",
         )
     required = {"api": 10001, "worker": 10001, "database": 999, "gateway": 101}
     require(set(credentials) == set(required), "Observe all service credential mappings")
