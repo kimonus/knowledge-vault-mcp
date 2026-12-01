@@ -47,6 +47,8 @@ stable release.
 
 ### Fixed
 
+- Measure operational heartbeat age at query time so a concurrent worker heartbeat cannot
+  appear to be in the future merely because a statistics transaction began earlier.
 - R-019: persist successful migration before gateway exposure and recover forward on the candidate
   database after that boundary. Preserve acknowledged writes across interrupted verification;
   refuse unsafe snapshot-rollback advice for ambiguous legacy interrupted upgrades.

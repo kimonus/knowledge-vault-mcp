@@ -388,7 +388,9 @@ class AdministrationService:
                 await session.execute(
                     select(
                         HeartbeatRow.name,
-                        func.extract("epoch", func.now() - HeartbeatRow.succeeded_at),
+                        # A concurrent heartbeat can commit after this statistics
+                        # transaction began; its age needs the current clock.
+                        func.extract("epoch", func.clock_timestamp() - HeartbeatRow.succeeded_at),
                     )
                 )
             ).all()
