@@ -36,7 +36,8 @@ gh run watch
 ```
 
 A manual run executes the verification job and builds all three images. The tag-only publisher,
-including registry credentials and release packaging, is skipped. Use the separate native rehearsal
+including registry credentials and release publication, is skipped. Chart packaging remains in
+the read-only verification job. Use the separate native rehearsal
 for OCI assembly and standalone packaging. Its existing signing test uses a loopback registry and throwaway
 key; it never publishes a signature or attestation to GHCR or a transparency service.
 

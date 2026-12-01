@@ -26,13 +26,24 @@ Docker data root /opt/docker had approximately 11 GiB free when inspected; /tmp 
 Four native image exports are delegated to disposable CI runners with explicit capacity checks.
 No local image build or model download was performed. No review-built images need local cleanup.
 
+The source allowlist was corrected to include the new release runbook. Local Helm chart packaging
+passed, and manual chart packaging was retained in the read-only verification job when the publisher
+became tag-only. An offline Cosign 3.1.3 blob-signature rehearsal passed on the packaged chart,
+including wrong-key and modified-byte rejection. The tool binary matched upstream release SHA-256
+4629c757b7618056f8ddd7e2625ae9fdd94c0372a65049520bc7d9df9efc7f71. No model was downloaded.
+The first signing attempt exposed the v3 default bundle-format requirement; the pinned helper now
+explicitly selects the supported legacy format, with ambient OIDC and transparency upload disabled.
+CI applies this helper to both assembled index bytes and the package checksum manifest. It has not
+yet run on real native exports because workflow publication is blocked by credential scope.
+
 Independent model review was started in a separate agent but stopped at the account usage limit
 before it could review a stable candidate or reproduce tests. The primary implementing agent
 completed implementation and tests. Do not label this final candidate independently reviewed.
 
 Limits/blockers: no multi-platform promotion/signing path has been connected to the existing
-amd64 publisher. No authenticated signed release asset manifest or new wrong-key/subject signing
-rehearsal has been completed for these native indexes. Existing signing machinery is retained,
+amd64 publisher. No authenticated signed release asset manifest or actual native-index signing
+rehearsal has been completed. Local throwaway-key cryptographic negatives are verified; trusted
+workflow identity and mismatched-subject signing gates remain pending. Existing machinery is retained,
 but it does not prove this candidate ready. Complete and independently review those trust gates,
 both native backup recovery runs and final per-child Critical dispositions before release
 readiness. The runbook gives the exact remaining promotion criteria. Mac acceptance is separate.

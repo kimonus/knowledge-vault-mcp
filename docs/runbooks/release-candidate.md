@@ -60,6 +60,14 @@ working files, credentials and model weights. Normalized ownership/timestamps ma
 rejects changed bytes, links, duplicate/unsafe names and extra/missing assets. Checksums prove byte
 integrity, not publisher identity. The package is explicitly unsigned.
 
+After assembly, CI rehearses index and checksum-manifest signatures with the existing pinned
+Cosign 3.1.3 tool, disposable local keys and wrong-key/modified-byte negatives. The helper
+`scripts/ci/rehearse_asset_signing.sh` can also run locally against existing files. It explicitly
+disables ambient OIDC, signing-service configuration and transparency upload, and removes its
+temporary keys. This uses pinned legacy blob-signature flags supported by that version; no
+registry, timestamp or transparency publication occurs. These throwaway signatures establish
+cryptographic behavior only, never trusted release identity or a persistent release signature.
+
 ## Installation, upgrade, rollback and recovery
 
 For a future independently reviewed release, verify trusted workflow identity/signatures as in
