@@ -3,6 +3,10 @@
 set -euo pipefail
 umask 077
 unset PGHOST PGHOSTADDR PGPORT PGUSER PGDATABASE PGPASSWORD PGOPTIONS PGSERVICE
+if [ "$(stat -c '%u:%g:%a' /scratch)" != "$(id -u):$(id -g):700" ]; then
+    echo 'Repository scratch ownership or mode differs.' >&2
+    exit 1
+fi
 tar -xf - --no-same-owner -C /scratch
 export PGPASSFILE=/scratch/pgpass
 export RESTIC_PASSWORD_FILE=/scratch/restic-password

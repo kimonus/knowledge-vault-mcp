@@ -10,12 +10,19 @@ stable release.
 
 ### Security
 
+- Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,
+  preserving the existing npm audit gate and runtime dependency pins.
+- Pin the Debian zlib fix for CVE-2026-85091 in application, backup and Dashboard images,
+  retaining the zero-fixable-HIGH/CRITICAL image gate. Rebuild images to pick up the fix.
 - Pin patched Debian PAM and Zstandard packages in application, backup and Dashboard images for
   CVE-2025-6020 and CVE-2026-124851. Rebuild the images to pick up the fixes; no live deployment
   is changed.
 
 ### Added
 
+- Explicit native Linux rootless Podman lifecycle backend and native amd64/arm64 CI candidate,
+  preserving the managed Docker lifecycle and security contracts. Podman platform acceptance
+  requires actual native execution evidence and independent review.
 - One explicitly authorized native Linux ARM64 real-model CI verification, with pinned revision,
   trusted file checksums and offline inference before managed lifecycle and recovery checks.
 - Native amd64/arm64 managed Docker lifecycle CI on standard public GitHub runners, with
@@ -40,6 +47,8 @@ stable release.
 
 ### Fixed
 
+- Measure operational heartbeat age at query time so a concurrent worker heartbeat cannot
+  appear to be in the future merely because a statistics transaction began earlier.
 - R-019: persist successful migration before gateway exposure and recover forward on the candidate
   database after that boundary. Preserve acknowledged writes across interrupted verification;
   refuse unsafe snapshot-rollback advice for ambiguous legacy interrupted upgrades.

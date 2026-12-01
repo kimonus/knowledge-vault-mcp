@@ -1,0 +1,34 @@
+# The native rootless Podman parent namespace preserves fixed service UID maps.
+# U is confined to fresh tmpfs mounts: Podman derives their owner from the
+# non-root service user. Never add U to a bind or persistent volume.
+services:
+  db:
+    image: docker.io/pgvector/pgvector@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf
+    userns_mode: host
+    tmpfs: !override
+      - /tmp
+      - /var/run/postgresql:U,mode=0770
+  migrate:
+    userns_mode: host
+  api:
+    userns_mode: host
+    # Podman 5.7's Docker API flattens CMD arrays into whitespace-separated
+    # strings. Keep the original Python argument quoted through CMD-SHELL.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"
+  worker:
+    userns_mode: host
+  gateway:
+    userns_mode: host
+    tmpfs: !override
+      - /tmp:U,mode=0700
+networks:
+  private:
+    driver_opts:
+      isolate: "true"
+  frontend:
+    driver_opts:
+      isolate: "true"

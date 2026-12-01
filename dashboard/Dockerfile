@@ -18,6 +18,7 @@ RUN apt-get update \
       libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
       libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
       libzstd1=1.5.4+dfsg2-5+deb12u1 \
+      zlib1g=1:1.2.13.dfsg-1+deb12u1 \
       libssl3=3.0.22-1~deb12u2 openssl=3.0.22-1~deb12u2 \
     && rm -rf /var/lib/apt/lists/*
 

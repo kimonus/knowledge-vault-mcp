@@ -1,12 +1,15 @@
 """Heartbeats, operational statistics, and the watchdog."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from knowledge_vault.container import Container
-from knowledge_vault.persistence.tables import EmbeddingJobRow
+from knowledge_vault.persistence.tables import EmbeddingJobRow, HeartbeatRow
 from knowledge_vault.services.operations import BACKUP, WATCHDOG, WORKER
 from knowledge_vault.watchdog import evaluate, run
 
@@ -52,6 +55,31 @@ async def test_heartbeats_are_upserted_and_reported_in_statistics(integration_co
     assert 7190 < operations["backup_heartbeat_age_seconds"] < 7260
     beats = await container.operations.heartbeats()
     assert set(beats) == {WORKER, BACKUP} and beats[WORKER].detail is None
+
+
+async def test_statistics_ages_heartbeats_committed_after_reader_transaction_began(
+    integration_container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    container = integration_container
+    await _clear(container)
+
+    @asynccontextmanager
+    async def statistics_sessions() -> AsyncIterator[AsyncSession]:
+        async with container.database.sessions() as reader:
+            started = await reader.scalar(text("SELECT now()"))
+            # READ COMMITTED can see these writes in a later statistics query,
+            # although now() remains frozen at this reader's transaction start.
+            await container.operations.beat(WORKER)
+            await container.operations.beat(BACKUP)
+            async with container.database.sessions() as observer:
+                written = (await observer.scalars(select(HeartbeatRow.succeeded_at))).all()
+            assert len(written) == 2 and all(value > started for value in written)
+            yield reader
+
+    monkeypatch.setattr(container.administration, "_sessions", statistics_sessions)
+    operations = (await container.administration.statistics())["operations"]
+    assert 0 <= operations["worker_heartbeat_age_seconds"] < 30
+    assert 0 <= operations["backup_heartbeat_age_seconds"] < 30
 
 
 async def test_watchdog_reports_stale_duties_and_dead_jobs(integration_container) -> None:

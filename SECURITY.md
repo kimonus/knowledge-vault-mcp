@@ -82,3 +82,12 @@ UIDs without re-owning host files. Its fresh-target restore allocates new storag
 it cannot restore over an existing instance. Docker administrators, operator directories, reviewed
 images and backup SQL are trusted. Local image IDs are source-build inputs, not verified published
 releases. Podman, rootless Docker and VM port-forwarding boundaries require separate verification.
+
+The [native Linux rootless Podman candidate](docs/runbooks/podman-linux-standalone.md) reuses
+these security/lifecycle contracts with an explicit backend. It binds native operator/store/UID
+mapping identity to the same-user Compose API socket and rechecks provider/store equivalence
+before Compose operations. Private repository jobs preserve the operator's mapping; existing
+paths are never recursively re-owned or made permissive. Network isolation, per-service secret
+access and actual kernel resource/security controls require executed native tests. A package or
+Compose version check alone does not establish Podman platform acceptance, rootful support or
+Podman Machine/macOS compatibility. The vulnerability policy remains unchanged.
