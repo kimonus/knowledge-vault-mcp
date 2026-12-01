@@ -46,10 +46,21 @@ download is repeated or authorized for Podman.
 
 ## Verification state and limits
 
-Native Podman runtime verification and independent platform acceptance are pending. Local static
-and mock-engine tests are preparation, not native runtime evidence. Actual CI outcomes and exact
-source identities will be recorded in the immutable coordination handoff, including failed
-attempts and remediation deltas. A skipped assertion is never represented as passed.
+Native synthetic lifecycle verification passed on amd64 and arm64 at
+`c170895ed43f2ed2bfef1d501960a8e986975421`, workflow
+[46522276399](https://github.com/kimonus/knowledge-vault-mcp/actions/runs/46522276399).
+Both Docker architecture jobs also passed at that exact head, including the shared strict
+PostgreSQL socket-directory ownership/mode assertion. All required quality, supply-chain,
+Kubernetes and inspector gates passed. Independent platform acceptance remains pending.
+
+[Coordination Draft PR56](https://github.com/kimonus/knowledge-vault-coordination/pull/56)
+preserves immutable execution metadata, bounded enforcement markers, failed attempts and
+remediation deltas. The PostgreSQL entrypoint's final socket mode is 03775 on both engines;
+initial tmpfs 0770 and private credential permissions remain unchanged. Podman-specific health
+command quoting preserves the accepted readiness endpoint and timing. The temporary passive
+diagnostic observer was retired after diagnosis; direct pytest retains all assertions.
+A skipped historical reproduction is never represented as passed. Real-model Podman execution
+and independent platform review remain unverified.
 
 The entire initiative remains incomplete. Podman Machine/macOS, Docker Desktop Apple Silicon,
 cross-engine restore, provisioned real-model Podman execution, remaining applicable criteria and
@@ -57,4 +68,4 @@ multi-platform publication/signing/provenance require their own evidence and aut
 Physical power-loss rehearsal and unverified operator environments remain explicit limitations.
 No merge, release, registry publication or production deployment is part of this continuation.
 
-Next: execute native amd64/arm64 Podman CI and obtain independent review of the pinned results.
+Next: verify final publication identities and obtain independent review of the pinned results.

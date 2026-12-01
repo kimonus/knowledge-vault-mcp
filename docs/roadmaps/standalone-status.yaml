@@ -23,7 +23,7 @@ ci_verification:
     coordination_merge: b25afc3e249f3ab967d6df0e8af046c7ff950cf5
     acceptance_record: docs/reviews/native-linux-podman.md
   native_rootless_podman_lifecycle:
-    state: implementation_and_native_verification_in_progress
+    state: native_synthetic_lifecycle_passed_independent_review_pending
     baseline: 35b9fec36e6619508ac1b4c0d2569913789a754b
     workflow: .github/workflows/standalone-podman.yml
     public_runner_architectures: [amd64, arm64]
@@ -31,7 +31,12 @@ ci_verification:
     rootless: true
     model_fixture: synthetic_random_offline
     real_model_download_authorized: false
-    actual_native_runtime_evidence: pending
+    actual_native_runtime_evidence: passed_amd64_arm64_synthetic
+    verified_runtime_head: c170895ed43f2ed2bfef1d501960a8e986975421
+    native_workflow_run: 46522276399
+    native_jobs: {amd64: 142213945033, arm64: 142213944982}
+    docker_parity_workflow_run: 46522276688
+    coordination_evidence_pr: https://github.com/kimonus/knowledge-vault-coordination/pull/56
     independent_platform_acceptance: pending
 review:
   task: TASK-0018
@@ -115,7 +120,7 @@ deferred:
   - "Docker Desktop on macOS Apple Silicon: full managed lifecycle and recovery verification."
   - "Multi-platform release, signatures and provenance requirements; remaining applicable acceptance criteria."
   - "Physical power-loss rehearsal: not performed; fsync/storage assumptions remain limitations."
-  - "Native Linux rootless Podman amd64/arm64: implementation, actual runtime CI and independent platform review in progress."
+  - "Native Linux rootless Podman amd64/arm64: synthetic lifecycle CI passed; independent platform review and provisioned real-model verification remain pending."
   - "Podman Machine/macOS: Compose provider, UID mappings, forwarding, complete E2E and recovery."
   - "Rootless Docker and Docker Desktop/macOS: independent runtime and forwarding verification."
   - "Multi-platform release publication/trust verification; other native arm64 environments remain unverified."
