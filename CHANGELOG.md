@@ -8,6 +8,13 @@ stable release.
 
 ## [Unreleased]
 
+### Portability preparation
+
+- Add separate experimental Apple Silicon Docker Desktop/Podman Machine identity preflight,
+  private transfer/mount/cleanup contracts and a physical acceptance evidence harness.
+  Native Linux guards are unchanged. Mac runtime acceptance and host orchestration remain
+  pending; do not use this preparation as a supported Mac installation path.
+
 ### Security
 
 - Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,
