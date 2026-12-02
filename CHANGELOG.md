@@ -10,6 +10,11 @@ stable release.
 
 ### Release preparation
 
+- Integrate exact exported-child native backup recovery, per-child scan/recovery receipt binding,
+  residual Critical inventories and complete canonical release asset checksums into publication-free
+  rehearsal. Native execution and producer authentication still require independently reviewed CI
+  evidence; no release, upgrade or deployment action is performed by this preparation.
+
 - Add optional offline candidate inventories and operator statement verification, with pinned
   rehearsal producers. Production release trust is unchanged; no upgrade action is required.
 - Add native amd64/arm64 app/backup OCI candidate assembly, bounded byte/subject checks,

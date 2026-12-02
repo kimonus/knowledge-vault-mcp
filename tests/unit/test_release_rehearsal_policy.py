@@ -48,3 +48,56 @@ def test_native_rehearsal_reuses_existing_pinned_producer_without_publication():
             assert "secrets." not in str(step)
             for forbidden in ("--push", "docker push", "gh release", "cosign attest", "cache-to"):
                 assert forbidden not in command
+
+
+def test_native_recovery_and_final_inventory_use_exported_child_and_complete_assets():
+    rehearsal = yaml.load(
+        (ROOT / ".github/workflows/release-rehearsal.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - scalar-only workflow inspection
+    )
+    native = rehearsal["jobs"]["native"]
+    assert native["if"] == "github.event.repository.private == false"
+    recovery = next(
+        step
+        for step in native["steps"]
+        if "scripts.ci.native_backup_archive" in step.get("run", "")
+    )
+    assert recovery["if"] == "matrix.kind == 'backup'"
+    command = recovery["run"]
+    assert 'docker load --input "$RUNNER_TEMP/backup-load.tar"' in command
+    assert 'timeout 300 sh scripts/ci/test_backup_restore.sh "$image_id"' in command
+    assert "expected_docker_image_id" in command
+    assert "docker build" not in command
+    assert command.index("known_images=$(docker image ls") < command.index("docker load")
+    assembly = next(
+        step["run"]
+        for step in rehearsal["jobs"]["assemble"]["steps"]
+        if "scripts.ci.release_evidence" in step.get("run", "")
+    )
+    assert assembly.index("scripts.ci.release_evidence") < assembly.index(
+        "scripts.ci.release_manifest build"
+    )
+    assert 'release_package verify "$RUNNER_TEMP/release-assets"' in assembly
+    assert '"$RUNNER_TEMP/release-assets"' in assembly
+
+
+def test_native_scan_uses_verified_oci_directory_and_retains_failed_gate_artifacts():
+    rehearsal = yaml.load(
+        (ROOT / ".github/workflows/release-rehearsal.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - scalar-only workflow inspection
+    )
+    steps = rehearsal["jobs"]["native"]["steps"]
+    export = next(step for step in steps if step.get("id") == "export")
+    layout = next(step for step in steps if step.get("id") == "layout")
+    scan = next(step for step in steps if step.get("id") == "scan")
+    assert steps.index(export) < steps.index(layout) < steps.index(scan)
+    assert "scripts.ci.native_oci_layout" in layout["run"]
+    assert scan["run"].count('--input "$RUNNER_TEMP/native-layout"') == 2
+    assert '"oci-dir:$RUNNER_TEMP/native-layout"' in scan["run"]
+    assert "--exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL" in scan["run"]
+    upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
+    assert upload["if"] == "always() && steps.export.outcome == 'success'"
+    assert upload["with"]["retention-days"] == "1"
+    assert "job-outcomes.json" in upload["with"]["path"]
+    assert "native-layout.json" in upload["with"]["path"]
+    assert not any(step.get("continue-on-error") for step in steps)

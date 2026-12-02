@@ -31,6 +31,40 @@ It checks native architecture and free disk, saves full advisory reports includi
 enforces zero fixable HIGH/CRITICAL, and generates independent CycloneDX inventories. Artifacts expire
 after one day: seal durable sanitized evidence in coordination before expiry.
 
+Native scanners consume a complete verified OCI **directory**, not the exported tar directly.
+The pinned Trivy 0.74 CLI rejects an OCI tar lacking Docker's `manifest.json`; its OCI fallback
+expects `index.json` under a directory. `native_oci_layout` streams and hashes all allowlisted
+archive members, checks the exact single native platform plus SBOM/provenance subjects and all
+referenced config/layer sizes, and publishes the original OCI entrypoint bytes only after success.
+Trivy uses that directory and Syft uses `oci-dir:` explicitly. The existing final release index
+validator still requires both architectures unless this native-only mode is explicitly selected.
+
+After a successful export, artifact upload runs even if layout, backup recovery or scanning fails.
+It retains the original export and whichever bounded reports/receipts exist, plus explicit native
+step outcomes. A failed gate stays failed; retained evidence is not a successful release candidate.
+Assembly still requires all native jobs to pass. No source/producer authenticity is inferred.
+
+The follow-up integration runs backup recovery on each exact exported native backup child.
+`scripts/ci/native_backup_archive.py` reuses the bounded OCI stager, preserves original config bytes,
+and decompresses only supported gzip/uncompressed layers while checking every config `rootfs.diff_id`.
+It emits a Docker load archive without tags and reports the separate OCI manifest/config identities.
+The job verifies the loaded Docker image ID equals the original config digest and runs the existing
+read-only-root backup/restore/retention smoke test by that ID. It does not rebuild a convenient tag.
+Expanded layer/disk bounds are explicit, incomplete output is never resumed, and cleanup retains
+preexisting images and removes only the newly introduced exact image ID.
+
+Assembly binds every native Trivy image-config identity/architecture and both backup recovery
+receipts to the inspected OCI graph, preserves all four independent CycloneDX reports, and collects
+every residual Critical finding with owner disposition **PENDING**. Fixable HIGH/CRITICAL findings,
+missing inventories, mismatched children or incomplete recovery receipts fail closed. Scanner and
+SBOM report hashes establish byte identity, not semantic completeness or producer authenticity.
+Independent SBOM-to-image binding remains explicitly unverified until actual producer metadata
+can be assessed; an architecture-named file is not that proof.
+A fresh complete `release-assets` directory gets `SHA256SUMS`, exact-inventory verification, and the
+canonical candidate manifest outside that directory. Signing rehearsal includes that manifest.
+The original standalone package's checksum inventory remains unchanged; no evidence is appended
+after the complete asset set is checksummed.
+
 The offline assembler streams and hashes every blob, refuses unsupported archive paths/links,
 combines exactly one native image of each architecture, verifies referenced blob sizes/config
 architecture and requires both BuildKit predicates for both children. It preserves attachments and

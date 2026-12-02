@@ -17,7 +17,13 @@ from scripts.ci import oci_archive, oci_index
 MAX_EXPORT_BYTES = 32 * 1024**3
 
 
-def _stage(archive_path: Path, output: Path, expected_arch: str) -> list[dict]:
+def _stage(
+    archive_path: Path,
+    output: Path,
+    expected_arch: str,
+    *,
+    export_metadata: dict[str, bytes] | None = None,
+) -> list[dict]:
     seen: set[str] = set()
     metadata: dict[str, bytes] = {}
     total = 0
@@ -85,11 +91,13 @@ def _stage(archive_path: Path, output: Path, expected_arch: str) -> list[dict]:
     descriptors = index.get("manifests")
     if index.get("mediaType") != oci_index.INDEX or not isinstance(descriptors, list):
         raise oci_index.IndexError("invalid native descriptors")
-    if any(not isinstance(d, dict) for d in descriptors):
+    if any(not isinstance(d, dict) or not isinstance(d.get("platform"), dict) for d in descriptors):
         raise oci_index.IndexError("invalid descriptor")
     runnable = [d for d in descriptors if d.get("platform", {}).get("os") != "unknown"]
     if len(runnable) != 1 or runnable[0].get("platform", {}).get("architecture") != expected_arch:
         raise oci_index.IndexError("native archive architecture mismatch")
+    if export_metadata is not None:
+        export_metadata.update(metadata)
     return descriptors
 
 
