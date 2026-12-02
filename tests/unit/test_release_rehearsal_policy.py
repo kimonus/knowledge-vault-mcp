@@ -39,6 +39,8 @@ def test_native_rehearsal_reuses_existing_pinned_producer_without_publication():
     assert "--sbom=true" not in build
     assert '--platform "linux/$TARGET_ARCH"' in build
     assert "--provenance=mode=max" in build
+    assert "source_sha=$(git rev-parse HEAD)" in build
+    assert '--tag "kv-native-$IMAGE_KIND:rehearsal-$source_sha"' in build
     assert "--output" in build and "type=oci," in build
     for job in rehearsal["jobs"].values():
         assert job.get("permissions", {"contents": "read"}) == {"contents": "read"}

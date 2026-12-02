@@ -137,6 +137,7 @@ def test_consistent_untrusted_graph_passes(tmp_path: Path) -> None:
     [
         "wrong_subject",
         "multi_subject",
+        "empty_subject",
         "type",
         "predicate",
         "annotation",
@@ -156,6 +157,8 @@ def test_inconsistent_graph_fails_closed(tmp_path: Path, case: str) -> None:
             statement["subject"][0]["digest"]["sha256"] = "a" * 64
         elif case == "multi_subject":
             statement["subject"].append(statement["subject"][0])
+        elif case == "empty_subject":
+            statement["subject"].clear()
         elif case == "type":
             statement["_type"] = ["invalid"]
         elif case == "predicate":
