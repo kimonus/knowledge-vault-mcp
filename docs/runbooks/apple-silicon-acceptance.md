@@ -1,5 +1,9 @@
 # Apple Silicon boundary preparation and physical acceptance
 
+Executable guarded staging/lifecycle verticals are documented in
+[experimental Apple orchestration](apple-orchestration.md). They preserve the physical acceptance
+boundary and do not yet implement a complete Mac installation path.
+
 Status: experimental preparation; Docker Desktop and Podman Machine runtime acceptance is
 **NOT RUN**. The operator reported independent native Linux real-model acceptance for Docker
 amd64/arm64 and rootless Podman amd64/arm64. That evidence does not establish host/VM integration

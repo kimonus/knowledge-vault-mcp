@@ -10,6 +10,10 @@ stable release.
 
 ### Portability preparation
 
+- Add guarded named-Machine source staging/native lifecycle dispatch with durable lost-ack receipts,
+  and non-root Desktop credential-volume handoff/reconciliation/cleanup. The helper image is
+  separately prepared; native image/security/copy-up and physical Mac gates remain unverified.
+
 - Add separate experimental Apple Silicon Docker Desktop/Podman Machine identity preflight,
   private transfer/mount/cleanup contracts and a physical acceptance evidence harness.
   Native Linux guards are unchanged. Mac runtime acceptance and host orchestration remain
