@@ -33,6 +33,7 @@ jobs:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
         with:
           version: v0.37.2
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
       - name: Require native runner and adequate capacity
         env:
           TARGET_ARCH: ${{ matrix.arch }}
@@ -51,7 +52,8 @@ jobs:
           dockerfile=Dockerfile
           if [ "$IMAGE_KIND" = backup ]; then dockerfile=Dockerfile.backup; fi
           docker buildx build --platform "linux/$TARGET_ARCH" --file "$dockerfile" \
-            --provenance=mode=max --sbom=true \
+            --provenance=mode=max \
+            --attest type=sbom,generator=docker.io/docker/buildkit-syft-scanner@sha256:ae4f3b554449e7e25548e7d8ccc029d17357348e30c6e3df01b92bc93654d6a9 \
             --output "type=oci,dest=$RUNNER_TEMP/$IMAGE_KIND-$TARGET_ARCH.tar" .
       - name: Scan native export and record complete residual advisories
         env:

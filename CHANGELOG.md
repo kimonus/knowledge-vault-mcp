@@ -10,6 +10,8 @@ stable release.
 
 ### Release preparation
 
+- Add optional offline candidate inventories and operator statement verification, with pinned
+  rehearsal producers. Production release trust is unchanged; no upgrade action is required.
 - Add native amd64/arm64 app/backup OCI candidate assembly, bounded byte/subject checks,
   deterministic standalone source packaging and a read-only publication-free rehearsal.
   Manual release dispatch skips the credentialed publisher. Multi-platform promotion and

@@ -68,6 +68,10 @@ temporary keys. This uses pinned legacy blob-signature flags supported by that v
 registry, timestamp or transparency publication occurs. These throwaway signatures establish
 cryptographic behavior only, never trusted release identity or a persistent release signature.
 
+For a separate canonical inventory binding the declared source, both OCI graphs, individual
+SBOM/provenance statements and release assets, see [offline candidate statements](offline-release-manifest.md).
+Its optional local operator signature verification does not replace production workflow trust.
+
 ## Installation, upgrade, rollback and recovery
 
 For a future independently reviewed release, verify trusted workflow identity/signatures as in
