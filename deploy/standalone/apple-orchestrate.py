@@ -268,6 +268,9 @@ class Session:
                 "desktop-reconcile",
                 "desktop-cleanup",
                 "reconcile",
+                "repository",
+                "backup",
+                "upgrade",
             },
             "Invalid operation journal",
         )
@@ -297,7 +300,7 @@ class Session:
         self.fence()
         return self.run(argv, data=data, timeout=timeout)
 
-    def machine(self, operation, *, archive=None, action=None, options=None):
+    def machine(self, operation, *, archive=None, action=None, options=None, password=None):
         require(isinstance(self.adapter, BOUNDARY["PodmanMachine"]), "Named Machine required")
         if operation == "controller":
             GUEST["controller_arguments"](action, options)
@@ -305,7 +308,21 @@ class Session:
                 action == "status" or self.record["phase"] == "ready",
                 "Uncertain lifecycle outcome; status and reconciliation required",
             )
-        require(operation in {"stage", "controller", "reconcile"}, "Unknown Machine operation")
+        require(
+            operation in {"stage", "controller", "reconcile", "repository"},
+            "Unknown Machine operation",
+        )
+        if operation == "repository":
+            require(
+                self.record["phase"] == "ready" and self.record["dispatch_id"] is None,
+                "Uncertain lifecycle outcome; status and reconciliation required",
+            )
+            require(
+                isinstance(password, bytes) and 16 <= len(password) <= 65536,
+                "An existing private repository password of 16 to 65536 bytes is required",
+            )
+        else:
+            require(password is None, "Password transfer is restricted to repository preparation")
         if operation == "stage":
             require(
                 self.record["dispatch_id"] is None, "Source replay cannot clear a lifecycle intent"
@@ -329,12 +346,14 @@ class Session:
                 "Source replay differs from the original allocation",
             )
             request["archive"] = base64.b64encode(archive).decode()
+        if password is not None:
+            request["repository_password"] = base64.b64encode(password).decode()
         if action is not None:
             request.update(action=action, options=options)
         if operation == "reconcile":
             require(self.record["dispatch_id"] is not None, "No uncertain dispatch to reconcile")
             request["dispatch_id"] = self.record["dispatch_id"]
-        elif operation == "controller":
+        elif operation in {"controller", "repository"}:
             request["dispatch_id"] = secrets.token_hex(16)
             if not observational:
                 self.record["dispatch_id"] = request["dispatch_id"]
@@ -369,14 +388,30 @@ class Session:
                 },
                 "Guest completion receipt differs",
             )
-            if operation in {"controller", "reconcile"}:
+            if operation in {"controller", "reconcile", "repository"}:
+                keys = set(native) if isinstance(native, dict) else set()
                 require(
                     dispatch_id == request["dispatch_id"]
                     and isinstance(native, dict)
-                    and set(native) == {"healthy", "generation"}
+                    and keys
+                    in (
+                        {"healthy", "generation"},
+                        {"healthy", "generation", "repository_binding"},
+                    )
                     and type(native["healthy"]) is bool
                     and type(native["generation"]) is int
-                    and native["generation"] >= 0,
+                    and native["generation"] >= 0
+                    and (
+                        "repository_binding" not in native
+                        or (
+                            isinstance(native["repository_binding"], str)
+                            and HEX.fullmatch(native["repository_binding"]) is not None
+                        )
+                    )
+                    and (
+                        (operation != "repository" and action not in {"backup", "upgrade"})
+                        or "repository_binding" in native
+                    ),
                     "Native lifecycle receipt is incomplete",
                 )
                 if not observational:
@@ -616,6 +651,8 @@ def main():
     for command in ("desktop-reconcile", "desktop-cleanup", "status"):
         commands.add_parser(command)
     commands.add_parser("machine-reconcile")
+    repository = commands.add_parser("machine-repository")
+    repository.add_argument("--password-file", type=Path, required=True)
     lifecycle = commands.add_parser("machine-controller")
     lifecycle.add_argument(
         "action",
@@ -628,6 +665,8 @@ def main():
             "recreate",
             "rotate-token",
             "recover",
+            "backup",
+            "upgrade",
         ],
     )
     lifecycle.add_argument("--app-image")
@@ -635,6 +674,7 @@ def main():
     lifecycle.add_argument("--gateway-image")
     lifecycle.add_argument("--port", type=int)
     lifecycle.add_argument("--retire-previous", action="store_true")
+    lifecycle.add_argument("--init-repository", action="store_true")
     args = parser.parse_args()
     try:
         with locked(args.state):
@@ -681,9 +721,15 @@ def main():
                     }
                     if args.retire_previous:
                         options["retire-previous"] = True
+                    if args.init_repository:
+                        options["init-repository"] = True
                     result = session.machine("controller", action=args.action, options=options)
                 elif args.command == "machine-reconcile":
                     result = session.machine("reconcile")
+                elif args.command == "machine-repository":
+                    path = BOUNDARY["private_path"](args.password_file)
+                    require(path.stat().st_size <= 65536, "Repository password exceeds limit")
+                    result = session.machine("repository", password=path.read_bytes())
                 else:
                     result = {
                         "phase": session.record["phase"],

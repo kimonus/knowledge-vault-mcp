@@ -44,7 +44,7 @@ partial allocations remain for diagnosis and are never overwritten.
 The worker requires actual native non-root Linux ARM64 and bound UID/GID. Before dispatch it executes
 the unchanged `podman-engine.py` guard and compares the rootless store identity, then invokes the
 unchanged Linux controller inside that VM. Supported synthetic-profile actions: `init`, `start`,
-`stop`, `status`, `verify`, `recreate`, `rotate-token`, `recover`. No arbitrary shell/controller option
+`stop`, `status`, `verify`, `recreate`, `rotate-token`, `recover`, `backup`, `upgrade`. No arbitrary shell/controller option
 is accepted. Native state/resource/scope checks still apply. Images must already exist; there is no
 automatic model/image pull or alternative default connection.
 
@@ -57,6 +57,46 @@ bounded regular, singly linked, operator-owned 0600 files. A dangling receipt li
 An intent without completion, changed generation or failed native state
 stays blocked for operator inspection and is never replayed. Full ambiguous-outcome operator recovery
 needs a further reviewed protocol; this increment does not claim every native failure is recoverable.
+
+### Allocation-owned Machine repository and upgrade transport
+
+After successful native initialization, prepare only the fixed private guest repository for this
+allocation using an **existing** operator-owned private password file (16–65536 bytes, matching the
+native controller's minimum). This does not generate a credential or accept a remote repository URL:
+
+```sh
+python3 deploy/standalone/apple-orchestrate.py --engine podman-machine \
+  --selection MACHINE_NAME --connection CONNECTION_NAME --state PRIVATE_STATE --execute \
+  machine-repository --password-file EXISTING_PRIVATE_PASSWORD_FILE
+python3 deploy/standalone/apple-orchestrate.py --engine podman-machine \
+  --selection MACHINE_NAME --connection CONNECTION_NAME --state PRIVATE_STATE --execute \
+  machine-controller backup --init-repository
+python3 deploy/standalone/apple-orchestrate.py --engine podman-machine \
+  --selection MACHINE_NAME --connection CONNECTION_NAME --state PRIVATE_STATE --execute \
+  machine-controller upgrade --app-image NEW_APP_REFERENCE_WITH_DIGEST
+```
+
+The host sends the bounded password only on selected-Machine SSH stdin. The guest creates a fresh
+0700 `repository` and 0600 `repository-password` beneath the already sealed allocation and fsyncs a
+private identity seal. Completed identical preparation can replay without rewriting the password;
+changed passwords, replacement directories, mode changes, links and partial allocations refuse.
+Only the guest seal contains the password's checksum. Public completion receipts bind device/inode
+identities, not password bytes or a password-derived checksum; host journals contain neither.
+
+Backup and upgrade commands receive those fixed guest paths, never caller-selected paths. The
+unchanged native controller handles quiescing, encryption, verified snapshot and acknowledged-write
+upgrade recovery. `--init-repository` is explicit and native initialization refuses a nonempty
+repository. Later backups omit that flag. Repository identity is rechecked before dispatch and in
+completion/reconciliation snapshots; replacement or password drift blocks further mutation. A lost
+acknowledgment is reconciled from the exact durable dispatch receipt rather than repeating backup or
+upgrade. `recover` supplies the sealed repository paths when present, preserving the native
+controller's existing pre-migration versus post-migration recovery rules.
+
+This repository is inside the same Machine. It is **not an off-host backup**, export mechanism or
+fresh-target disaster recovery test. The source increment does not transfer model weights, a backup
+repository to another host, snapshots out of the Machine, or create a fresh restore target. Physical
+SSH transport and native backup/upgrade execution remain NOT RUN here; synthetic tests establish
+only fixed-path dispatch, private storage and uncertainty contracts.
 
 ## Docker Desktop non-root credential volumes
 
@@ -103,7 +143,7 @@ is not stopped/removed by name; inspect its exact ID/image/labels under the phys
 ## Remaining gates
 
 This increment does not implement full Desktop Compose/service/TLS/model orchestration, model-weight
-transfer, Machine backup/upgrade/fresh-restore transport, VM stop/start automation, full owned guest
+transfer, Machine repository export/fresh-restore transport, VM stop/start automation, full owned guest
 cleanup, host credential export or the sixteen-gate physical runner. The receipt plan is not execution
 proof. VM restart/reconnection must still prove the same store/data; it is not physical power-loss proof.
 

@@ -75,6 +75,7 @@ class Runner:
         self.clients = b""
         self.receipts = {}
         self.lose_ack = False
+        self.repository_binding = None
 
     def __call__(self, argv, *, data=None, timeout=60):
         self.calls.append((argv, data))
@@ -95,13 +96,17 @@ class Runner:
                 "operation": request["operation"],
                 "complete": True,
             }
-            if request["operation"] in {"controller", "reconcile"}:
+            if request["operation"] in {"controller", "reconcile", "repository"}:
                 receipt.update(
                     dispatch_id=request["dispatch_id"], native={"healthy": True, "generation": 1}
                 )
+                if request["operation"] == "repository":
+                    self.repository_binding = "9" * 64
+                if self.repository_binding is not None:
+                    receipt["native"]["repository_binding"] = self.repository_binding
                 if request["operation"] == "reconcile":
                     assert request["dispatch_id"] in self.receipts
-                elif request["action"] != "status":
+                elif request.get("action") != "status":
                     self.receipts[request["dispatch_id"]] = receipt
                     if self.lose_ack:
                         self.lose_ack = False
@@ -387,14 +392,19 @@ def native_guest(private, guest_platform, monkeypatch):
     def invoke(argv, **kwargs):
         calls.append((argv, kwargs))
         root = private / ".knowledge-vault-apple" / request["allocation"] / "instance"
-        root.mkdir(mode=0o700)
+        root.mkdir(mode=0o700, exist_ok=True)
         config = root / "config.json"
+        generation = (
+            json.loads(config.read_bytes())["configuration_generation"] if config.exists() else 1
+        )
+        if "upgrade" in argv:
+            generation += 1
         config.write_text(
             json.dumps(
                 {
                     "engine": "podman",
                     "engine_id": "podman:fixture",
-                    "configuration_generation": 1,
+                    "configuration_generation": generation,
                     "state": "ready",
                     "operation": {"phase": "complete"},
                 }
@@ -532,3 +542,155 @@ def test_handoff_kernel_security_requires_observed_enforcement():
 def test_handoff_kernel_security_refuses_unsafe_or_ambiguous_status(status):
     with pytest.raises(ValueError):
         handoff.kernel_security(status)
+
+
+def test_machine_repository_password_is_stdin_only_and_lost_ack_is_fenced(machine):
+    session, runner = machine
+    session.phase("ready", "init")
+    password = b"synthetic-existing-private-password"
+    runner.lose_ack = True
+    with pytest.raises(TimeoutError):
+        session.machine("repository", password=password)
+    assert session.record["phase"] == "interrupted"
+    dispatch = session.record["dispatch_id"]
+    count = len(runner.calls)
+    with pytest.raises(orch.Refused):
+        session.machine("repository", password=password)
+    assert len(runner.calls) == count
+    assert session.machine("controller", action="status", options={})["uncertain"] is True
+    assert session.record["dispatch_id"] == dispatch
+    session.machine("reconcile")
+    assert session.record["phase"] == "ready"
+    payloads = [json.loads(data) for _, data in runner.calls if data is not None]
+    transfer = next(p for p in payloads if p["operation"] == "repository")
+    assert base64.b64decode(transfer["repository_password"]) == password
+    assert all(password.decode() not in " ".join(argv) for argv, _ in runner.calls)
+    assert password.decode() not in session.path.read_text()
+    assert transfer["repository_password"] not in session.path.read_text()
+
+
+@pytest.mark.parametrize("password", [b"", b"short", b"x" * 65537, "plain-text"])
+def test_machine_repository_rejects_bad_password_channel_before_effect(machine, password):
+    session, runner = machine
+    session.phase("ready", "init")
+    count = len(runner.calls)
+    with pytest.raises(orch.Refused):
+        session.machine("repository", password=password)
+    assert len(runner.calls) == count
+
+
+def prepare_native_repository(private, native_guest):
+    request, root, calls, invoke = native_guest
+    guest.execute(request, home=private, invoke=invoke)
+    password = b"synthetic-existing-private-password"
+    request.update(
+        operation="repository",
+        dispatch_id="f" * 32,
+        repository_password=base64.b64encode(password).decode(),
+    )
+    result = guest.execute(request, home=private, invoke=invoke)
+    return request, root, calls, invoke, password, result
+
+
+def test_guest_repository_preparation_backup_upgrade_and_reconciliation(private, native_guest):
+    request, root, calls, invoke, password, result = prepare_native_repository(
+        private, native_guest
+    )
+    assert result["native"]["repository_binding"] == guest.repository_binding(
+        root, "podman:fixture"
+    )
+    assert (root / "repository").stat().st_mode & 0o777 == 0o700
+    assert (root / "repository-password").stat().st_mode & 0o777 == 0o600
+    assert (root / "repository-password").read_bytes() == password
+    assert password.decode() not in json.dumps(result)
+    seal = (root / "repository.json").read_bytes()
+    request["dispatch_id"] = "1" * 32
+    assert guest.execute(request, home=private, invoke=invoke)["native"] == result["native"]
+    assert (root / "repository.json").read_bytes() == seal
+    request.update(
+        operation="controller",
+        action="backup",
+        options={"init-repository": True},
+        dispatch_id="2" * 32,
+    )
+    request.pop("repository_password")
+    guest.execute(request, home=private, invoke=invoke)
+    argv = calls[-1][0]
+    assert argv[argv.index("--repository") + 1] == str(root / "repository")
+    assert argv[argv.index("--password-file") + 1] == str(root / "repository-password")
+    assert "--init-repository" in argv and password.decode() not in " ".join(argv)
+    request.update(
+        action="upgrade",
+        options={"app-image": "fixture/app@sha256:" + "a" * 64},
+        dispatch_id="3" * 32,
+    )
+    upgraded = guest.execute(request, home=private, invoke=invoke)
+    assert upgraded["native"]["generation"] == 2
+    request["operation"] = "reconcile"
+    assert guest.execute(request, home=private, invoke=invoke)["native"] == upgraded["native"]
+
+
+@pytest.mark.parametrize("drift", ["password", "mode", "repository", "seal"])
+@pytest.mark.parametrize("action", ["backup", "recover"])
+def test_guest_repository_drift_refuses_native_mutation(private, native_guest, drift, action):
+    request, root, calls, invoke, _, _ = prepare_native_repository(private, native_guest)
+    if drift == "password":
+        (root / "repository-password").write_bytes(b"changed")
+    elif drift == "mode":
+        (root / "repository-password").chmod(0o644)
+    elif drift == "repository":
+        (root / "repository").rename(root / "old-repository")
+        (root / "repository").mkdir(mode=0o700)
+    else:
+        (root / "repository.json").write_text("{}")
+    request.update(operation="controller", action=action, options={}, dispatch_id="4" * 32)
+    with pytest.raises(ValueError):
+        guest.execute(request, home=private, invoke=invoke)
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("drift", ["missing-password", "dangling-seal", "partial-seal"])
+def test_guest_partial_repository_refuses_recover_before_invoke(private, native_guest, drift):
+    request, root, calls, invoke, _, _ = prepare_native_repository(private, native_guest)
+    if drift == "missing-password":
+        (root / "repository-password").unlink()
+    else:
+        (root / "repository.json").unlink()
+        if drift == "dangling-seal":
+            (root / "repository.json").symlink_to(root / "missing-seal")
+    request.update(operation="controller", action="recover", options={}, dispatch_id="5" * 32)
+    with pytest.raises((ValueError, OSError)):
+        guest.execute(request, home=private, invoke=invoke)
+    assert len(calls) == 1
+
+
+def test_guest_repository_replay_never_rotates_existing_password(private, native_guest):
+    request, root, calls, invoke, password, _ = prepare_native_repository(private, native_guest)
+    request.update(
+        dispatch_id="4" * 32,
+        repository_password=base64.b64encode(b"replacement-password-long-enough").decode(),
+    )
+    with pytest.raises(ValueError):
+        guest.execute(request, home=private, invoke=invoke)
+    assert (root / "repository-password").read_bytes() == password
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("action", "options"),
+    [
+        ("backup", {"repository": "/outside"}),
+        ("backup", {"password-file": "/outside"}),
+        ("backup", {"init-repository": False}),
+        ("upgrade", {"app-image": "floating:tag"}),
+    ],
+)
+def test_machine_repository_operations_reject_ambient_paths_and_unpinned_options(
+    machine, action, options
+):
+    session, runner = machine
+    session.phase("ready", "init")
+    count = len(runner.calls)
+    with pytest.raises(ValueError):
+        session.machine("controller", action=action, options=options)
+    assert len(runner.calls) == count

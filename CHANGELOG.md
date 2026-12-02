@@ -10,6 +10,10 @@ stable release.
 
 ### Portability preparation
 
+- Extend experimental Machine orchestration with private existing-password repository staging and
+  fenced native backup/upgrade dispatch. Paths stay allocation-owned; no remote repository,
+  credential creation or Mac runtime acceptance is implied. No installed-instance upgrade action.
+
 - Add guarded named-Machine source staging/native lifecycle dispatch with durable lost-ack receipts,
   and non-root Desktop credential-volume handoff/reconciliation/cleanup. The helper image is
   separately prepared; native image/security/copy-up and physical Mac gates remain unverified.

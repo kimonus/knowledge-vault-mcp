@@ -43,8 +43,8 @@ def sync(path):
         os.close(fd)
 
 
-def private_record(path, maximum):
-    """Read one bounded private record without following links or blocking on a FIFO."""
+def private_bytes(path, maximum):
+    """Read bounded private bytes without following links or blocking on a FIFO."""
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(fd, "rb") as source:
         info = os.fstat(source.fileno())
@@ -59,7 +59,69 @@ def private_record(path, maximum):
         raw = source.read(maximum + 1)
         if len(raw) > maximum:
             raise ValueError("guest record exceeds limit")
-        return json.loads(raw)
+        return raw
+
+
+def private_record(path, maximum):
+    return json.loads(private_bytes(path, maximum))
+
+
+def repository_snapshot(root, expected_engine):
+    directory = root / "repository"
+    password = root / "repository-password"
+    private(directory)
+    raw = private_bytes(password, 65536)
+    if len(raw) < 16:
+        raise ValueError("guest repository password is shorter than the native contract")
+    info, secret = directory.lstat(), password.lstat()
+    return {
+        "allocation": root.name,
+        "engine": expected_engine,
+        "repository_device": info.st_dev,
+        "repository_inode": info.st_ino,
+        "password_device": secret.st_dev,
+        "password_inode": secret.st_ino,
+        "password_sha256": hashlib.sha256(raw).hexdigest(),
+    }
+
+
+def repository_present(root):
+    return any(
+        (root / name).exists() or (root / name).is_symlink()
+        for name in ("repository", "repository-password", "repository.json")
+    )
+
+
+def repository_binding(root, expected_engine):
+    snapshot = repository_snapshot(root, expected_engine)
+    if private_record(root / "repository.json", 4096) != snapshot:
+        raise ValueError("guest repository ownership or password changed")
+    # This public receipt identity does not derive from password bytes. The secret digest
+    # remains only inside the private guest seal, never in host journals or output.
+    identity = {key: value for key, value in snapshot.items() if key != "password_sha256"}
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def prepare_repository(root, encoded_password, expected_engine):
+    raw = base64.b64decode(encoded_password, validate=True)
+    if not 16 <= len(raw) <= 65536:
+        raise ValueError("guest repository password differs from native length bounds")
+    paths = [root / name for name in ("repository", "repository-password", "repository.json")]
+    if any(path.exists() or path.is_symlink() for path in paths):
+        binding = repository_binding(root, expected_engine)
+        if private_bytes(paths[1], 65536) != raw:
+            raise ValueError("repository password replay differs")
+        return binding
+    paths[0].mkdir(mode=0o700)
+    sync(root)
+    with paths[1].open("xb") as output:
+        os.fchmod(output.fileno(), 0o600)
+        output.write(raw)
+        output.flush()
+        os.fsync(output.fileno())
+    sync(root)
+    dispatch_record(paths[2], repository_snapshot(root, expected_engine))
+    return repository_binding(root, expected_engine)
 
 
 def relative(name):
@@ -115,7 +177,7 @@ def verify_source(root, record):
             raise ValueError("guest source changed")
 
 
-def controller_arguments(action, options):
+def controller_arguments(action, options, storage=None):
     allowed = {
         "init": {"app-image", "backup-image", "gateway-image", "port"},
         "start": set(),
@@ -125,11 +187,15 @@ def controller_arguments(action, options):
         "recreate": set(),
         "rotate-token": {"retire-previous"},
         "recover": set(),
+        "backup": {"init-repository"},
+        "upgrade": {"app-image"},
     }
     if action not in allowed or not isinstance(options, dict) or set(options) - allowed[action]:
         raise ValueError("unsupported guest lifecycle action")
     if action == "init" and not {"app-image", "backup-image"} <= set(options):
         raise ValueError("immutable init image identities required")
+    if action == "upgrade" and set(options) != {"app-image"}:
+        raise ValueError("immutable upgrade image identity required")
     result = [action]
     if action == "init":
         result += ["--engine", "podman"]
@@ -142,10 +208,19 @@ def controller_arguments(action, options):
             if type(value) is not int or not 1024 <= value <= 65535:
                 raise ValueError("unprivileged guest TLS port required")
             result += ["--port", str(value)]
-        elif key == "retire-previous":
+        elif key in {"retire-previous", "init-repository"}:
             if value is not True:
                 raise ValueError("retirement is explicit")
-            result.append("--retire-previous")
+            result.append("--" + key)
+    if storage is not None and (
+        action in {"backup", "upgrade"} or (action == "recover" and repository_present(storage))
+    ):
+        result += [
+            "--repository",
+            str(storage / "repository"),
+            "--password-file",
+            str(storage / "repository-password"),
+        ]
     return result
 
 
@@ -173,7 +248,10 @@ def native_state(root, expected_engine):
         config.get("state") in {"ready", "restored"}
         and config.get("operation", {}).get("phase") == "complete"
     )
-    return {"healthy": healthy, "generation": config["configuration_generation"]}
+    result = {"healthy": healthy, "generation": config["configuration_generation"]}
+    if repository_present(root):
+        result["repository_binding"] = repository_binding(root, expected_engine)
+    return result
 
 
 def dispatch_record(path, value):
@@ -205,11 +283,11 @@ def execute(request, home=None, invoke=subprocess.run):
     guest_home = (home or Path.home()).resolve()
     if str(guest_home) != request.get("guest_home"):
         raise ValueError("guest home changed")
-    if request.get("operation") not in {"stage", "controller", "reconcile"}:
+    if request.get("operation") not in {"stage", "controller", "reconcile", "repository"}:
         raise ValueError("unsupported guest operation")
     if request["operation"] == "controller":
         controller_arguments(request["action"], request["options"])
-    if request["operation"] in {"controller", "reconcile"} and not re.fullmatch(
+    if request["operation"] in {"controller", "reconcile", "repository"} and not re.fullmatch(
         r"[0-9a-f]{32}", request.get("dispatch_id", "")
     ):
         raise ValueError("guest dispatch identity required")
@@ -291,7 +369,7 @@ def execute(request, home=None, invoke=subprocess.run):
             raise ValueError("guest source seal differs")
     verify_source(root, record)
     native = None
-    if request["operation"] in {"controller", "reconcile"}:
+    if request["operation"] in {"controller", "reconcile", "repository"}:
         # This is the unchanged accepted guard in the actual native Linux VM.
         guard = runpy.run_path(str(root / "source/deploy/standalone/podman-engine.py"))
 
@@ -304,6 +382,14 @@ def execute(request, home=None, invoke=subprocess.run):
         observation = guard["podman_configuration"](capture)
         if observation["engine_id"] != request["guest_engine"]:
             raise ValueError("guest store changed before lifecycle operation")
+        if request["operation"] == "repository":
+            if native_state(root, request["guest_engine"])["healthy"] is not True:
+                raise ValueError("initialize and recover the native instance before its repository")
+        elif request["operation"] == "controller" and (
+            request["action"] in {"backup", "upgrade"}
+            or (request["action"] == "recover" and repository_present(root))
+        ):
+            repository_binding(root, request["guest_engine"])
         receipt_path = root / ("dispatch-" + request["dispatch_id"] + ".json")
         dispatch_identity = {
             "allocation": record["allocation"],
@@ -319,7 +405,7 @@ def execute(request, home=None, invoke=subprocess.run):
                 or native["healthy"] is not True
             ):
                 raise ValueError("dispatch outcome uncertain; operator inspection required")
-        elif request["action"] == "status":
+        elif request["operation"] == "controller" and request["action"] == "status":
             native = native_state(root, request["guest_engine"])
         else:
             # A durable intent precedes invocation. Neither a timed-out request nor an intent
@@ -327,13 +413,17 @@ def execute(request, home=None, invoke=subprocess.run):
             if receipt_path.exists() or receipt_path.is_symlink():
                 raise ValueError("dispatch already exists; reconcile instead of replaying")
             dispatch_record(receipt_path, {**dispatch_identity, "state": "intent"})
+    if request["operation"] == "repository":
+        prepare_repository(root, request["repository_password"], request["guest_engine"])
+        native = native_state(root, request["guest_engine"])
+        dispatch_record(receipt_path, {**dispatch_identity, "state": "complete", "native": native})
     if request["operation"] == "controller" and request["action"] != "status":
         argv = [
             sys.executable,
             str(root / "source/deploy/standalone/docker.py"),
             "--state",
             str(root / "instance"),
-            *controller_arguments(request["action"], request["options"]),
+            *controller_arguments(request["action"], request["options"], storage=root),
         ]
         result = invoke(
             argv,
