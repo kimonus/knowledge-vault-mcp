@@ -12,7 +12,9 @@ from scripts.ci.release_candidate import assemble
 from scripts.ci.release_package import package, verify
 
 
-def native_export(path: Path, arch: str, *, case: str = "valid") -> None:
+def native_export(
+    path: Path, arch: str, *, case: str = "valid", labels: dict | None = None
+) -> None:
     blobs = {}
 
     def store(value):
@@ -21,7 +23,10 @@ def native_export(path: Path, arch: str, *, case: str = "valid") -> None:
         blobs[digest[7:]] = data
         return {"digest": digest, "size": len(data)}
 
-    config = store({"os": "linux", "architecture": "amd64" if case == "config" else arch})
+    configuration = {"os": "linux", "architecture": "amd64" if case == "config" else arch}
+    if labels is not None:
+        configuration["config"] = {"Labels": labels}
+    config = store(configuration)
     layer = store(f"synthetic layer {arch}".encode())
     runtime = store(
         {

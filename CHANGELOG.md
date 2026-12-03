@@ -10,6 +10,13 @@ stable release.
 
 ### Release preparation
 
+- Integrate authorized native multi-platform app/backup publication with authenticated exact-main
+  source context, original artifact ZIP verification, offline consumer trust, individual signed
+  residual decisions, scoped HTTPS registry copying/readback and immutable draft asset recovery.
+  Publication now requires separately provisioned operator trust/grant material and a fresh exact-main
+  rehearsal; no release or residual risk acceptance is performed by implementation or local tests.
+  Source distributions include the standalone verification modules and available Apple guides.
+
 - Add a local-only exact-byte candidate promotion rehearsal with private content-addressed storage,
   immutable version conflict refusal and durable interrupted-copy recovery. Production publishing
   and trust gates are unchanged; no upgrade action is required.

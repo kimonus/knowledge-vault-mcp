@@ -1,5 +1,11 @@
 # Releasing
 
+The standalone app/backup tag path now consumes an exact reviewed native multi-platform
+candidate rather than rebuilding amd64 images. See the [native publisher procedure](docs/runbooks/native-release-publisher.md)
+for the signed operator grant, individual residual decisions, authenticated exact-main context,
+digest-only transport, immutable asset recovery and consumer verification prerequisites. Absent
+authority fails closed. Preparing or testing this implementation does not authorize a release.
+
 The [local standalone Docker workflow](docs/runbooks/docker-standalone.md) also accepts complete
 local source-build image IDs. This permits offline functional verification without publishing a
 release or changing registry tags. Such IDs are not signed releases or evidence of multi-platform
@@ -25,8 +31,9 @@ and are produced by the tag-driven GitHub Actions workflow.
 
 Native amd64/arm64 app/backup preparation is in the
 [unpublished candidate runbook](docs/runbooks/release-candidate.md). A separate read-only workflow
-assembles OCI indexes and standalone packages without registry publication. Candidates are unsigned;
-multi-platform promotion awaits independent review. The tag publisher currently remains amd64.
+assembles OCI indexes and standalone packages without registry publication. Rehearsal candidates
+remain unsigned. The tag publisher consumes the approved native bytes through the separately
+authorized, fail-closed [native publisher](docs/runbooks/native-release-publisher.md).
 
 Run the release workflow manually before the first tag and after changing it:
 
@@ -74,7 +81,7 @@ hosting account so the tag shows as verified. Release 0.1.0 was tagged without a
 before that key existed; later tags are signed.
 
 The release workflow verifies the tag/version agreement, reruns quality and security gates, and
-then publishes:
+requires the signed operator grant and authenticated exact-main native rehearsal, then publishes:
 
 - `ghcr.io/kimonus/knowledge-vault-mcp`;
 - `ghcr.io/kimonus/knowledge-vault-mcp-backup`;
@@ -85,8 +92,9 @@ then publishes:
   Dashboard digest, alongside the existing core/backup SBOMs; and
 - the packaged Helm chart attached to the GitHub release.
 
-The workflow scans the pushed digests before signing them, and publishes version tags
-(`MAJOR.MINOR.PATCH` and `MAJOR.MINOR`) but no `latest` tag. Version tags are conveniences only.
+The workflow scans every original native child before copying and signs the verified remote
+index digests. Native app/backup and dashboard transport use digest-only references; no mutable
+image alias is created by this path. Older release workflows used version/minor conveniences.
 Kubernetes deployments must pin the reported `sha256` image digest.
 
 Release 0.1.0 is the exception: its workflow still let the metadata action add `latest`, so both
@@ -96,9 +104,10 @@ Release 0.1.0 is the exception: its workflow still let the metadata action add `
 
 The prepared [offline release trust policy](docs/reviews/task-0018-release-trust-policy.md)
 defines exact publisher, signed-tag, image/asset subjects and authenticated main-rehearsal context
-checks. Its context producer and production bundles are not implemented or available; missing
-evidence refuses. Mocked tests do not establish production trust or release readiness. The current
-publisher and its permissions remain unchanged.
+checks. The authenticated context producer, native publisher and consumer verification are now
+implemented; actual production bundles still require authorized tag execution. Missing evidence
+refuses. Real offline conformance cryptography verifies mechanics under a separate public test
+identity; it does not establish production trust or release readiness.
 
 Inspect the release and copy the digest from GHCR. Verify a signature with the expected workflow
 identity:
@@ -129,8 +138,10 @@ Confirm the SBOM/provenance attestations in GHCR, install the packaged chart int
 namespace by digest, run an authenticated MCP tools/list and search/fetch smoke test, and repeat the
 backup/restore exercise before promoting the release to the homelab.
 
-Download the chart, all four SBOMs, and `SHA256SUMS` into one directory, then run
-`sha256sum -c SHA256SUMS` there. Releases through v0.6.0 recorded CI runner paths in that file;
+For native releases, verify the expected-source Sigstore bundle for `RELEASE.SHA256SUMS`,
+download its complete inventory and run `sha256sum -c RELEASE.SHA256SUMS`. The original candidate
+`SHA256SUMS` is preserved separately inside that inventory. Historical releases used `SHA256SUMS`
+for the chart and four SBOMs. Releases through v0.6.0 recorded CI runner paths in that file;
 for those historical releases, compare each published hash with the downloaded file of the same
 basename instead.
 
@@ -153,7 +164,7 @@ SBOM, with no Node or core runtime. CI and release rehearsal build, scan and inv
 separately; release verification retains the PR2/PR3 browser, package and image regression tests.
 The tag workflow publishes it independently without enabling it in the chart. Core/API/worker
 images do not contain it. Its package/frontend versions are independently maintained; the release
-image tag follows the repository release version and the OCI metadata action labels that version.
+image metadata follows the repository release version; distribution uses the verified OCI digest.
 
 The runtime SBOM inventories Python and OS packages. The frontend inventory is extracted from
 the exact image being published; it inventories the full installed dependency graph restricted

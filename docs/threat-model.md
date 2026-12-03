@@ -1,5 +1,14 @@
 # Threat model
 
+Standalone release publication requires a separately pinned Ed25519 authorizer and a short-lived
+signed grant binding the exact policy/source/tag/native manifest, individual scan-bound decisions,
+approved repositories and supplemental exact-source release scope. Authenticated GitHub metadata
+and original ZIP SHA-256 checks bind native producer artifacts to the exact protected source.
+Offline verification authenticates both signed release/context statements and the maintainer tag
+before registry effects. Digest-addressed copying and full readback prevent mutable app/backup tag
+replacement; draft asset recovery never clobbers conflicting bytes. See the
+[publisher procedure](runbooks/native-release-publisher.md) for remaining production trust inputs.
+
 Temporal source metadata is untrusted, secret-checked input. Deterministic chronology and exact
 property identity do not verify a caller's classification. Conflicts/uncertainty remain explicit;
 transaction order and semantic similarity never establish authority. Source references are

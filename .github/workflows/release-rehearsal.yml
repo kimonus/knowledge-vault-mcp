@@ -60,6 +60,19 @@ jobs:
           IMAGE_KIND: ${{ matrix.kind }}
         run: |
           set -eu
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}']).decode().strip()
+          paths = ['.github/workflows/release-rehearsal.yml', '.dockerignore', 'pyproject.toml', 'uv.lock',
+              'Dockerfile.backup' if os.environ['IMAGE_KIND'] == 'backup' else 'Dockerfile']
+          value = {'source': source, 'tree': tree, 'kind': os.environ['IMAGE_KIND'], 'arch': os.environ['TARGET_ARCH'],
+              'inputs': {path: 'sha256:'+hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() for path in paths}}
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'source-receipt.json').write_text(
+              json.dumps(value, sort_keys=True, separators=(',', ':'))+'\n')
+          PY
           dockerfile=Dockerfile
           if [ "$IMAGE_KIND" = backup ]; then dockerfile=Dockerfile.backup; fi
           source_sha=$(git rev-parse HEAD)
@@ -156,6 +169,7 @@ jobs:
             ${{ runner.temp }}/backup-import.json
             ${{ runner.temp }}/native-layout.json
             ${{ runner.temp }}/job-outcomes.json
+            ${{ runner.temp }}/source-receipt.json
           retention-days: 1
           if-no-files-found: error
 

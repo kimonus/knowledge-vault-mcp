@@ -71,10 +71,11 @@ architecture and requires both BuildKit predicates for both children. It preserv
 reports the immutable index digest. Output directories must be new; failed output is never resumed.
 Limits include 32 GiB per export and the existing member/metadata bounds.
 
-The credentialed publisher now runs **only on tag pushes**. Manual dispatch, even on a tag ref,
-cannot enter that job. The existing publisher is still amd64; promotion of assembled multi-platform
-OCI bytes is not wired into publication before its trust and scan/signing gates are independently
-reviewed. This is a reviewable preparation candidate, not a signed multi-platform release.
+The credentialed publisher runs **only on tag pushes**. Manual dispatch, even on a tag ref,
+cannot enter that job. The [native publication integration](native-release-publisher.md) consumes
+the original reviewed multi-platform OCI bytes, explicit signed operator authority, exact-source
+context and fail-closed trust/security gates. The implementation is executable; a signed release
+still requires the maintainer's tag, actual production execution and independent acceptance.
 
 ## Reproduce offline
 
