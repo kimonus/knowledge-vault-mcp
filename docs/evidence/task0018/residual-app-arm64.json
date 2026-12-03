@@ -1,0 +1,272 @@
+{
+  "child_digest": "sha256:82309135e1465ff4c3c1c01524cbfbb46e57a28caf26c58a6e6fee0cd656d7d8",
+  "config_digest": "sha256:6b8dfe8521fba441d9a4009ae0b668cbf7b3f01894e8097c01b40d9024efc318",
+  "files": {
+    "app/.venv/lib/python3.12/site-packages/alembic/ddl/__pycache__/sqlite.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "ec590360a8fe938f593a0ce19c6962bb0d997f97ba30713c92e7652eac54d8ab",
+      "size": 7898
+    },
+    "app/.venv/lib/python3.12/site-packages/alembic/ddl/sqlite.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "88ccb511e6b106d9547b030aaab3caeef1e47211f4c87cbffb888ffb2e96a215",
+      "size": 7925
+    },
+    "app/.venv/lib/python3.12/site-packages/psycopg_binary.libs/libpq-074fb160.so.5.18": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "0611dc626e66890f46a064f20e62248476a7f8f06db5b0a162a2a9cb836c1eed",
+      "size": 661793
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite": {
+      "kind": "other",
+      "target": ""
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__init__.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "927614ac02cff7a259a4c79c028c66228ba826b45b190e0a3e48c65e5a73975e",
+      "size": 1182
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__": {
+      "kind": "other",
+      "target": ""
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/__init__.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "6d40fd7f71eeaddaf66aac96725bc9d58bf06b5da1e21282b7c3d3eeed29371c",
+      "size": 1035
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/aiosqlite.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "7538388176ca6879f07fa4792e68ee5b1049b2838be060d7c8a2030968e1c584",
+      "size": 23270
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/base.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "4344b4bd985f8c656edf333373b78b55db980dc80f2a42a588d87c3f297ed303",
+      "size": 109098
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/dml.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "a657e5d2c7803020d431aefb27ff920944a5dce04a27b4a9c5a903769d87e857",
+      "size": 10028
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/json.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "3efea3894c2177b7e335dd45e7a1af9d5eb46b435538f985e6c50fe4e2580b0d",
+      "size": 3752
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/provision.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "e72fb1f2f77a780dac0802be00989817ce3516e671aa556eb82125d847aca352",
+      "size": 8737
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/pysqlcipher.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "2a4f8192fbc07ba30fca2380d07d8cf387db0197956b5b9cb08dfca0df5ea401",
+      "size": 6473
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/__pycache__/pysqlite.cpython-312.pyc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "112d36a82cc0737597c29d6fabbfd0d8154f6bfa1964ff20fd205e3de8ba90e4",
+      "size": 34596
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "439711443eede2733ec7f4b2e6173e75cdae55d36364a3fc5ec28d79763aaac5",
+      "size": 17335
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/base.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "9fc927c58177c6f9afc869e9ef47df70f2180146e7f7df5a009158cbf7289978",
+      "size": 106547
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/dml.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "6f8a55ddfffb24c9b6671b96f74e98408ed87198b21ce631a9128f81ed1c31a3",
+      "size": 9138
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/json.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "3ee067a0e31c51c574314897802de65c20affe28a09518665f76544f7362531d",
+      "size": 2777
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/provision.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "d0310344618eae789ed3d51bd133d466337fe3dd167c12bf3d7bc788c7c9f1cc",
+      "size": 6710
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/pysqlcipher.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "78ce4c7d2ed27e357cc54e5afc7f6ee4160d4c93aca18eb6747e4dee6afdcbba",
+      "size": 5481
+    },
+    "app/.venv/lib/python3.12/site-packages/sqlalchemy/dialects/sqlite/pysqlite.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:ea461dcbbe2b46faac89dfd49c7b4bd30f970f27a9964088cd1dfc67c9bbf543",
+      "sha256": "e115237a6bda5982b04d23a3e33bbe2eab54c2c479255cef52abcb465f29b6b7",
+      "size": 31200
+    },
+    "usr/lib/aarch64-linux-gnu/libsqlite3.so.0": {
+      "kind": "link",
+      "target": "libsqlite3.so.0.8.6"
+    },
+    "usr/lib/aarch64-linux-gnu/libsqlite3.so.0.8.6": {
+      "byte_tokens": [
+        "sqlite3_prepare",
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "1da497e08d6343387879262c2be006e4801cb32d94f2868966747c1c5a6d1ede",
+      "size": 1458912
+    },
+    "usr/local/lib/python3.12/lib-dynload/_sqlite3.cpython-312-aarch64-linux-gnu.so": {
+      "byte_tokens": [
+        "sqlite3_prepare",
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "c2c8ad8f9b19a9efe2d0b6df304e48a2c968ba43966aa65793aaa4f7365bfb96",
+      "size": 139888
+    },
+    "usr/local/lib/python3.12/sqlite3": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/local/lib/python3.12/sqlite3/__init__.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "f7cc982617b68e147540ef352d38310fe4d25c2c9c2542b67d0590c871df09a8",
+      "size": 2501
+    },
+    "usr/local/lib/python3.12/sqlite3/__main__.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "495a939623e825a487cde07b62a68aeefdbb1704b53a8b5388af070dc3fac690",
+      "size": 3855
+    },
+    "usr/local/lib/python3.12/sqlite3/__pycache__": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/local/lib/python3.12/sqlite3/dbapi2.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "7c5c8d98df1f2c50c4062a3be2c0f0499190c179fa4fc281507a1ef763a98f28",
+      "size": 3631
+    },
+    "usr/local/lib/python3.12/sqlite3/dump.py": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "bbd9b9d14affcb013f8bd996e30e2cfd1b214d40a37916b9a67fce5b11820eff",
+      "size": 3538
+    },
+    "usr/share/doc/libsqlite3-0": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/share/doc/libsqlite3-0/copyright": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "78e9df8f8153c91c762ec970b82d224ac4d30f05aa7773e7e17e268141e53873",
+      "size": 1833
+    },
+    "var/lib/dpkg/info/libsqlite3-0:arm64.list": {
+      "byte_tokens": [
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "f325d16bcd56b2d55783a5ff75f1fc0c43e9ae8ff1cf30b89c43743f61077120",
+      "size": 403
+    },
+    "var/lib/dpkg/info/libsqlite3-0:arm64.md5sums": {
+      "byte_tokens": [
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "128a1f70f338878865523f8897cb3f93262110f70e4299c9d57ebce4ca50cdba",
+      "size": 460
+    },
+    "var/lib/dpkg/info/libsqlite3-0:arm64.shlibs": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "fe66e8b9ccf52628464177d47856b8923e3abb006230270525b725520f81ce10",
+      "size": 38
+    },
+    "var/lib/dpkg/info/libsqlite3-0:arm64.symbols": {
+      "byte_tokens": [
+        "sqlite3_prepare",
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "2f2ac73266a1a5c9c018a91f7b4a39d132ee2d806967d82640f939f369647eae",
+      "size": 48104
+    },
+    "var/lib/dpkg/info/libsqlite3-0:arm64.triggers": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:147b27d82adbb763d3c607d635efef4531ff4a61559dfa5d32f9996f48a7bca3",
+      "sha256": "0a19ada1c65348b986992096777df4232177012e2f12b3612cce1c4f675365de",
+      "size": 68
+    },
+    "var/lib/dpkg/status": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:8b48de5a8f9e1f97706628019f7aaac95f777ccbee9ba8b8d58a496304e3068a",
+      "packages": [
+        "Package: libsqlite3-0\nStatus: install ok installed\nPriority: optional\nSection: libs\nInstalled-Size: 1702\nMaintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>\nArchitecture: arm64\nMulti-Arch: same\nSource: sqlite3\nVersion: 3.40.1-2+deb12u2\nDepends: libc6 (>= 2.34)\nBreaks: crowdsec (<< 1.4), python-migrate (<< 0.11.0-4~), python3-migrate (<< 0.11.0-4~)\nDescription: SQLite 3 shared library\n SQLite is a C library that implements an SQL database engine.\n Programs that link with the SQLite library can have SQL database\n access without running a separate RDBMS process.\nHomepage: https://www.sqlite.org/",
+        "Package: zlib1g\nStatus: install ok installed\nPriority: required\nSection: libs\nInstalled-Size: 180\nMaintainer: Mark Brown <broonie@debian.org>\nArchitecture: arm64\nMulti-Arch: same\nSource: zlib\nVersion: 1:1.2.13.dfsg-1+deb12u1\nProvides: libz1\nDepends: libc6 (>= 2.17)\nBreaks: libxml2 (<< 2.7.6.dfsg-2), texlive-binaries (<< 2009-12)\nConflicts: zlib1 (<= 1:1.0.4-7)\nDescription: compression library - runtime\n zlib is a library implementing the deflate compression method found\n in gzip and PKZIP.  This package includes the shared library.\nHomepage: http://zlib.net/"
+      ],
+      "sha256": "a2bfb697ec778093a53829c703b0a999cf6c96717fb3c14f95204859a6201d28",
+      "size": 90488
+    }
+  },
+  "static_only": true
+}
