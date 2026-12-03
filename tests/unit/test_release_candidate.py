@@ -1,6 +1,8 @@
 import hashlib
 import io
 import json
+import posixpath
+import re
 import tarfile
 from pathlib import Path
 
@@ -136,6 +138,15 @@ def test_standalone_package_is_reproducible_and_inventory_is_exact(tmp_path):
     package(root, source, tmp_path / "one")
     package(root, source, tmp_path / "two")
     verify(tmp_path / "one")
+    with tarfile.open(tmp_path / "one/knowledge-vault-standalone.tar.gz") as archive:
+        guide = "knowledge-vault-standalone/docs/runbooks/release-candidate.md"
+        content = archive.extractfile(guide).read().decode()
+        members = set(archive.getnames())
+        for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", content):
+            target = target.split("#", 1)[0]
+            if target and "://" not in target:
+                resolved = posixpath.normpath(posixpath.join(posixpath.dirname(guide), target))
+                assert resolved in members, f"Packaged candidate guide has missing target: {target}"
     assert (tmp_path / "one/knowledge-vault-standalone.tar.gz").read_bytes() == (
         tmp_path / "two/knowledge-vault-standalone.tar.gz"
     ).read_bytes()

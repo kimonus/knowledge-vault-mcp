@@ -29,6 +29,8 @@ PACKAGE_PATHS = (
     "docs/runbooks/migrations.md",
     "docs/runbooks/release-candidate.md",
     "docs/runbooks/offline-release-manifest.md",
+    "docs/runbooks/offline-release-promotion.md",
+    "docs/runbooks/release-assessments.md",
     "RELEASING.md",
     "SECURITY.md",
     "LICENSE",
