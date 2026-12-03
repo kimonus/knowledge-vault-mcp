@@ -142,6 +142,10 @@ def test_standalone_package_is_reproducible_and_inventory_is_exact(tmp_path):
         guide = "knowledge-vault-standalone/docs/runbooks/release-candidate.md"
         content = archive.extractfile(guide).read().decode()
         members = set(archive.getnames())
+        releasing = "knowledge-vault-standalone/RELEASING.md"
+        trust_guide = "docs/reviews/task-0018-release-trust-policy.md"
+        assert f"]({trust_guide})" in archive.extractfile(releasing).read().decode()
+        assert f"knowledge-vault-standalone/{trust_guide}" in members
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", content):
             target = target.split("#", 1)[0]
             if target and "://" not in target:

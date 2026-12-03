@@ -31,6 +31,7 @@ PACKAGE_PATHS = (
     "docs/runbooks/offline-release-manifest.md",
     "docs/runbooks/offline-release-promotion.md",
     "docs/runbooks/release-assessments.md",
+    "docs/reviews/task-0018-release-trust-policy.md",
     "RELEASING.md",
     "SECURITY.md",
     "LICENSE",
