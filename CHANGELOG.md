@@ -32,6 +32,21 @@ stable release.
   Manual release dispatch skips the credentialed publisher. Multi-platform promotion and
   release readiness await independent review; no upgrade action yet.
 
+### Portability preparation
+
+- Extend experimental Machine orchestration with private existing-password repository staging and
+  fenced native backup/upgrade dispatch. Paths stay allocation-owned; no remote repository,
+  credential creation or Mac runtime acceptance is implied. No installed-instance upgrade action.
+
+- Add guarded named-Machine source staging/native lifecycle dispatch with durable lost-ack receipts,
+  and non-root Desktop credential-volume handoff/reconciliation/cleanup. The helper image is
+  separately prepared; native image/security/copy-up and physical Mac gates remain unverified.
+
+- Add separate experimental Apple Silicon Docker Desktop/Podman Machine identity preflight,
+  private transfer/mount/cleanup contracts and a physical acceptance evidence harness.
+  Native Linux guards are unchanged. Mac runtime acceptance and host orchestration remain
+  pending; do not use this preparation as a supported Mac installation path.
+
 ### Security
 
 - Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,
