@@ -1,8 +1,9 @@
 # Apple Silicon boundary preparation and physical acceptance
 
-Executable guarded staging/lifecycle verticals are documented in
-[experimental Apple orchestration](apple-orchestration.md). They preserve the physical acceptance
-boundary and do not yet implement a complete Mac installation path.
+Executable guarded staging/lifecycle adapters are documented in
+[experimental Apple orchestration](apple-orchestration.md). The
+[automated physical procedure](apple-physical-acceptance.md) runs setup, both engine lifecycles,
+failure/recovery/security probes and owned cleanup. Physical acceptance remains a separate gate.
 
 Status: experimental preparation; Docker Desktop and Podman Machine runtime acceptance is
 **NOT RUN**. The operator reported independent native Linux real-model acceptance for Docker
@@ -59,14 +60,15 @@ socket and subordinate mappings. That guest success alone is not host integratio
 
 ## Separate integration paths
 
-Docker Desktop: use a dedicated future host orchestration adapter around the explicit context.
+Docker Desktop: use the dedicated `apple-desktop.py` adapter around the explicit context.
 Do not invoke the native Linux controller on Darwin or monkeypatch its host check. Desktop's
 shared host files do not establish numeric container ownership. Stage newly generated private
 files into fixture-owned guest volumes using a bounded stdin transfer, assign only the required
 numeric service owner inside the guest, and mount each credential read-only. Verify modes and
 readability inside each service as UID/GID 10001, 999 and 101. Do not chmod host secrets to 0644.
-The current module prepares identity, transfer and observation contracts; it does not yet start
-the complete Desktop lifecycle. Host orchestration remains a follow-up implementation gate.
+The adapter starts the complete Desktop lifecycle and checks observed guest numeric credential
+ownership, cgroups, security controls and read-only model bytes. Those predicates still require
+physical execution on the intended engine version.
 
 Podman Machine: stage a complete checksum-verified source package in a new 0700 guest directory,
 with generated control files transferred through explicit named Machine SSH stdin. Use
@@ -91,6 +93,10 @@ from actual selected-engine inspection and independent in-container probes, not 
 success object. Keep model weights outside tool payloads and private control-file archives.
 
 ## Physical harness and required sequence
+
+Use the automated physical procedure linked above for new execution. The older `apple-acceptance.py`
+plan/verify commands below remain an offline receipt-format validator for historical evidence;
+they do not execute the test sequence or establish runtime acceptance.
 
 Pin the reviewed source SHA. Generate a plan using the identity returned by preflight:
 
