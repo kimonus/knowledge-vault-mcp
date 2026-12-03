@@ -56,3 +56,12 @@ Source approval is not physical Mac acceptance, authenticated production signing
 rehearsal, registry publication, a release, a merge or deployment authorization.
 
 Final complete regression and CI results are recorded in the consolidated completion handoff.
+
+The first complete regression exposed the shared environment's stale installed package version
+and an existing test that counted three tag-metadata producers. Verification now uses a fresh
+isolated installation; the invariant test enforces unpublished OCI exports and digest-qualified
+signing instead of the obsolete publisher count. CI ShellCheck also caught an unused release
+variable, which was removed. These maintenance deltas were independently accepted by security.
+GitGuardian reported filesystem metadata expressions and a fixed diagnostic as generic passwords;
+the individual noncredential classifications are retained in the adjacent evidence packet. Its
+external incident state remains pending operator classification; no rule or check was overridden.
