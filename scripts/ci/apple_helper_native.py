@@ -2,6 +2,7 @@
 
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import pathlib
@@ -201,6 +202,68 @@ try:
     assert image["Config"]["Labels"]["io.knowledge-vault.test-allocation"] == ALLOCATION
     assert image["Config"]["Labels"]["org.opencontainers.image.revision"] == args.source
     (OUT / "image.json").write_text(json.dumps(image, indent=2) + "\n")
+    stage = "security-evidence"
+    # Preserve exact layers before cleanup, even when a scanner subsequently refuses.
+    archive = OUT / "helper-image.tar"
+    fence()
+    run("image", "save", "--output", str(archive), IMAGE)
+    security_tools = pathlib.Path(os.environ["KV_SECURITY_TOOLS"]).resolve(strict=True)
+    subprocess.run(  # noqa: S603 -- operator-selected pinned CI tools, fixed arguments
+        [
+            str(security_tools / "trivy"),
+            "image",
+            "--input",
+            str(archive),
+            "--scanners",
+            "vuln",
+            "--format",
+            "json",
+            "--output",
+            str(OUT / "advisories.json"),
+        ],
+        check=True,
+        timeout=600,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    subprocess.run(  # noqa: S603 -- same exact exported image; never resolves a registry tag
+        [
+            str(security_tools / "syft"),
+            "docker-archive:" + str(archive),
+            "-o",
+            "cyclonedx-json=" + str(OUT / "sbom.cdx.json"),
+        ],
+        check=True,
+        timeout=600,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+    )
+    # Reuse the production zero-fixable HIGH/CRITICAL policy and config/arch binding.
+    from scripts.ci.release_evidence import _scan
+
+    _scan(json.loads((OUT / "advisories.json").read_text()), IMAGE, args.arch)
+    evidence = {}
+    for artifact in (archive, OUT / "advisories.json", OUT / "sbom.cdx.json"):
+        digest = hashlib.sha256()
+        with artifact.open("rb") as stream:
+            while chunk := stream.read(1024 * 1024):
+                digest.update(chunk)
+        evidence[artifact.name] = {"sha256": digest.hexdigest(), "size": artifact.stat().st_size}
+    (OUT / "security-binding.json").write_text(
+        json.dumps(
+            {
+                "source_commit": args.source,
+                "config_digest": IMAGE,
+                "architecture": args.arch,
+                "artifacts": evidence,
+                "registry_resolution": False,
+                "publication": False,
+                "fixable_high_critical": 0,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
     stage = "runtime-contracts"
     roles = {
         10001: ["database-url", "token-pepper", "bootstrap-tokens"],

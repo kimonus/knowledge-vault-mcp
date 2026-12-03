@@ -7,6 +7,8 @@ on:
       - deploy/standalone/Dockerfile.apple-handoff.dockerignore
       - deploy/standalone/apple-handoff.py
       - scripts/ci/apple_helper_native.py
+      - scripts/ci/install_security_tools.sh
+      - scripts/ci/release_evidence.py
       - .github/workflows/apple-helper-native.yml
   workflow_dispatch:
   workflow_call:
@@ -24,7 +26,7 @@ jobs:
       matrix:
         arch: [amd64, arm64]
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       TARGET_ARCH: ${{ matrix.arch }}
@@ -34,7 +36,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Install pinned native scanners
+        run: sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/security-tools"
       - name: Build locally and verify numeric private copy-up and kernel guards
+        env:
+          KV_SECURITY_TOOLS: ${{ runner.temp }}/security-tools
+          PYTHONPATH: .
         run: >-
           python3 scripts/ci/apple_helper_native.py
           --source "$SOURCE_SHA"
