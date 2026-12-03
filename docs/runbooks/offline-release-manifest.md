@@ -1,7 +1,9 @@
 # Offline release candidate statements
 
-This optional preparation preserves the reviewed d593688 history and packet and leaves the legacy
-publisher unchanged. The new rehearsal reuses existing pinned BuildKit and SBOM scanner images.
+This optional preparation preserves the reviewed d593688 history and packet. The rehearsal reuses
+existing pinned BuildKit and SBOM scanner images. The separate
+[authorized native publisher](native-release-publisher.md) consumes these manifests and exact bytes;
+this manifest command itself never publishes.
 It neither publishes a release nor signs anything automatically. Its
 candidate statement can bind operator-declared source and inspected bytes for independent review.
 It cannot establish that those bytes were built from that source.
@@ -57,14 +59,15 @@ identity, maintainer-signed source tags, trusted Sigstore roots, or authenticate
 
 The `plan` output is inert JSON with `executable: false` and `publication_authorized: false`.
 It records candidate index digests and outstanding review stages; it performs no registry or tag
-operations. A production promotion implementation still needs an authorized registry rehearsal,
+operations. The separate production promotion implementation requires authorized registry execution,
 exact-byte OCI copying and readback, per-child scan and residual advisory review, expected keyless
 signature/subject verification, immutable-version conflict refusal, and safe partial promotion
 recovery. A different existing version digest must never be overwritten; partial failures must
 stop with preserved evidence and no automatic tag deletion or database rollback.
 
-The current native BuildKit producer has not yet been observed by this candidate preparation
-path. Its precise source-revision provenance shape, independent builder authenticity, post-copy
-attachment preservation and production signing trust are concrete pending gates. Hashing an
-unsigned SLSA statement does not satisfy them. No source binding, macOS runtime acceptance,
-multi-platform publication or release readiness is claimed by this tool or its fixtures.
+Observed native local-context BuildKit provenance contains no Git material and has an empty
+builder ID. The publisher therefore establishes exact producer/source association through the
+authenticated GitHub run/artifact ZIP chain, verified original descriptors, reviewed manifest and
+signed release/context statements; it never upgrades an unsigned SLSA statement into a trusted
+builder identity. This local manifest tool and its fixtures make no source-authentication,
+macOS runtime, multi-platform publication or release-readiness claim by themselves.

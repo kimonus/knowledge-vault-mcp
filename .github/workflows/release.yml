@@ -176,15 +176,125 @@ jobs:
       contents: write
       packages: write
       id-token: write
+      actions: read
     env:
       REGISTRY: ghcr.io
       APP_IMAGE: ghcr.io/${{ github.repository }}
       BACKUP_IMAGE: ghcr.io/${{ github.repository }}-backup
       DASHBOARD_IMAGE: ghcr.io/${{ github.repository }}-dashboard
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_CONTEXT_TOKEN: ${{ secrets.RELEASE_CONTEXT_TOKEN }}
+      RELEASE_ALLOWED_SIGNERS_DIGEST: ${{ vars.RELEASE_ALLOWED_SIGNERS_DIGEST }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Materialize separately authorized exact native candidate inputs
+        id: native-policy
+        env:
+          RELEASE_TRUST_POLICY: ${{ secrets.RELEASE_TRUST_POLICY }}
+          RELEASE_ASSESSMENT: ${{ secrets.RELEASE_ASSESSMENT }}
+          RELEASE_AUTHORIZATION: ${{ secrets.RELEASE_AUTHORIZATION }}
+          RELEASE_AUTHORIZATION_SIGNATURE: ${{ secrets.RELEASE_AUTHORIZATION_SIGNATURE }}
+          RELEASE_ALLOWED_SIGNERS: ${{ secrets.RELEASE_ALLOWED_SIGNERS }}
+          RELEASE_TRUSTED_ROOT: ${{ secrets.RELEASE_TRUSTED_ROOT }}
+          RELEASE_PUBLIC_KEYRING_BASE64: ${{ secrets.RELEASE_PUBLIC_KEYRING_BASE64 }}
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib
+          from scripts.ci import release_promotion, release_trust
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'native-release'
+          root.mkdir(mode=0o700)
+          fields = {'RELEASE_TRUST_POLICY':'policy.json', 'RELEASE_ASSESSMENT':'assessment.json',
+              'RELEASE_AUTHORIZATION':'authorization.json', 'RELEASE_AUTHORIZATION_SIGNATURE':'authorization.sig',
+              'RELEASE_ALLOWED_SIGNERS':'allowed-signers', 'RELEASE_TRUSTED_ROOT':'trusted-root.json',
+              'RELEASE_PUBLIC_KEYRING_BASE64':'pubring.gpg'}
+          for field, name in fields.items():
+              value = os.environ.get(field, '')
+              if not value or len(value) > 1024*1024: raise SystemExit('required release authority unavailable')
+              raw = base64.b64decode(value, validate=True) if field.endswith('_BASE64') else value.encode()
+              path = root / name
+              with path.open('xb') as output: output.write(raw)
+              path.chmod(0o600)
+          policy = release_trust.policy_document(release_trust.read(root / 'policy.json'))
+          if policy['source'] != os.environ['GITHUB_SHA'] or 'refs/tags/'+policy['tag'] != os.environ['GITHUB_REF']:
+              raise SystemExit('release policy is not for this exact tag source')
+          release_promotion.LocalStore.create(root / 'journal')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('run_id='+policy['rehearsal']['run_id']+'\n')
+          PY
+      - name: Recover authenticated original assets from an earlier attempt of this run
+        id: recovery
+        run: |
+          python3 -m scripts.ci.release_recovery restore --directory "$RUNNER_TEMP/native-release"
+          if [ -d "$RUNNER_TEMP/native-release/recovery/sealed/release" ]; then
+            mkdir -m 700 "$RUNNER_TEMP/native-release/statements"
+            for role in release context; do
+              cp "$RUNNER_TEMP/native-release/recovery/sealed/release/$role.json" "$RUNNER_TEMP/native-release/statements/"
+              cp "$RUNNER_TEMP/native-release/recovery/sealed/release/$role.sigstore.json" "$RUNNER_TEMP/native-release/statements/"
+            done
+          fi
+      - name: Fetch and authenticate exact original native artifact ZIPs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -m scripts.ci.release_inputs "$RUNNER_TEMP/native-release/policy.json" \
+            "$RUNNER_TEMP/native-release/native"
+      - name: Reassemble original native OCI bytes and exact standalone assets
+        run: |
+          set -eu
+          root="$RUNNER_TEMP/native-release"
+          for kind in app backup; do
+            python3 -m scripts.ci.release_candidate \
+              "$root/native/native-$kind-amd64/$kind-amd64.tar" \
+              "$root/native/native-$kind-arm64/$kind-arm64.tar" "$root/$kind-layout"
+          done
+          python3 -m scripts.ci.release_package build . "$GITHUB_SHA" "$root/package"
+          python3 -m scripts.ci.release_evidence "$GITHUB_SHA" "$root/app-layout" "$root/backup-layout" \
+            "$root/native" "$root/package" "$root/release-assets"
+          python3 -m scripts.ci.release_manifest build "$GITHUB_SHA" "$root/app-layout" "$root/backup-layout" \
+            "$root/release-assets" "$root/release-candidate.manifest.json"
+      - name: Refresh every exact native child scan before publication authorization
+        run: |
+          set -eu
+          sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
+          root="$RUNNER_TEMP/native-release"
+          mkdir "$root/fresh-scans"
+          for kind in app backup; do
+            for arch in amd64 arm64; do
+              "$RUNNER_TEMP/bin/trivy" image --input "$root/$kind-layout" --platform "linux/$arch" \
+                --format json --output "$root/fresh-scans/$kind-$arch.json"
+            done
+          done
+      - name: Authenticate operator grant, residual decisions, source and protected-main context
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_CONTEXT_TOKEN: ${{ secrets.RELEASE_CONTEXT_TOKEN }}
+          RELEASE_ALLOWED_SIGNERS_DIGEST: ${{ vars.RELEASE_ALLOWED_SIGNERS_DIGEST }}
+        run: |
+          python3 -m scripts.ci.release_publish prepare --directory "$RUNNER_TEMP/native-release" \
+            --allowed-signers-digest "$RELEASE_ALLOWED_SIGNERS_DIGEST"
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.3
+      - name: Sign exact release subjects and authenticated source context
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        run: |
+          set -eu
+          for role in release context; do
+            cosign sign-blob --yes --bundle "$RUNNER_TEMP/native-release/statements/$role.sigstore.json" \
+              "$RUNNER_TEMP/native-release/statements/$role.json"
+          done
+      - name: Promote exact native graphs with offline consumer trust and remote byte readback
+        id: native-publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_CONTEXT_TOKEN: ${{ secrets.RELEASE_CONTEXT_TOKEN }}
+          RELEASE_ALLOWED_SIGNERS_DIGEST: ${{ vars.RELEASE_ALLOWED_SIGNERS_DIGEST }}
+        run: |
+          python3 -m scripts.ci.release_publish publish --directory "$RUNNER_TEMP/native-release" \
+            --allowed-signers-digest "$RELEASE_ALLOWED_SIGNERS_DIGEST"
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -193,24 +303,7 @@ jobs:
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
         with:
           version: v0.37.2
-      - id: app-meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: ${{ env.APP_IMAGE }}
-          # Without this the action adds `latest` to every semver release on its own.
-          flavor: latest=false
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-      - id: backup-meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: ${{ env.BACKUP_IMAGE }}
-          # Without this the action adds `latest` to every semver release on its own.
-          flavor: latest=false
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
       - id: dashboard-meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
@@ -219,40 +312,15 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-      - id: app-build
-        name: Publish application image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          push: ${{ github.event_name == 'push' }}
-          platforms: linux/amd64
-          tags: ${{ steps.app-meta.outputs.tags }}
-          labels: ${{ steps.app-meta.outputs.labels }}
-          cache-from: type=gha,scope=application
-          cache-to: type=gha,mode=max,scope=application
-          provenance: mode=max
-          sbom: true
-      - id: backup-build
-        name: Publish backup image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          file: Dockerfile.backup
-          push: ${{ github.event_name == 'push' }}
-          platforms: linux/amd64
-          tags: ${{ steps.backup-meta.outputs.tags }}
-          labels: ${{ steps.backup-meta.outputs.labels }}
-          cache-from: type=gha,scope=backup
-          cache-to: type=gha,mode=max,scope=backup
-          provenance: mode=max
-          sbom: true
-      - id: dashboard-build
-        name: Publish independent dashboard image
+      - id: dashboard-export
+        name: Export independent Dashboard original graph without publication
+        if: steps.recovery.outputs.dashboard_recovered != 'true'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
           file: dashboard/Dockerfile
-          push: ${{ github.event_name == 'push' }}
+          push: false
+          outputs: type=oci,dest=${{ runner.temp }}/dashboard.oci.tar
           platforms: linux/amd64
           tags: ${{ steps.dashboard-meta.outputs.tags }}
           labels: ${{ steps.dashboard-meta.outputs.labels }}
@@ -260,51 +328,98 @@ jobs:
           cache-to: type=gha,mode=max,scope=dashboard
           provenance: mode=max
           sbom: true
-      - name: Scan the published image digests
-        if: github.event_name == 'push'
+      - name: Validate exact original Dashboard source and scan before registry effects
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        id: dashboard-prepare
+        run: |
+          archive="$RUNNER_TEMP/native-release/recovery/dashboard.oci.tar"
+          if [ ! -f "$archive" ]; then archive="$RUNNER_TEMP/dashboard.oci.tar"; fi
+          python3 -m scripts.ci.release_dashboard prepare "$archive" \
+            "$RUNNER_TEMP/dashboard-candidate" --scanner "$RUNNER_TEMP/bin/trivy" \
+            --authority "$RUNNER_TEMP/native-release" --allowed-signers-digest "$RELEASE_ALLOWED_SIGNERS_DIGEST"
+      - name: Seal original prepared Dashboard graph BEFORE registry effects
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        env:
+          DASHBOARD_DIGEST: ${{ steps.dashboard-prepare.outputs.digest }}
+        run: |
+          archive="$RUNNER_TEMP/native-release/recovery/dashboard.oci.tar"
+          if [ ! -f "$archive" ]; then archive="$RUNNER_TEMP/dashboard.oci.tar"; fi
+          python3 -m scripts.ci.release_recovery capture --directory "$RUNNER_TEMP/native-release" \
+            --dashboard-digest "$DASHBOARD_DIGEST" --archive "$archive"
+      - name: Retain original Dashboard graph BEFORE registry effects
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-release-recovery-${{ github.run_id }}-${{ github.run_attempt }}-dashboard
+          path: |
+            ${{ runner.temp }}/native-release/recovery/recovery.json
+            ${{ runner.temp }}/native-release/recovery/dashboard.oci.tar
+          if-no-files-found: error
+          retention-days: 7
+      - name: Promote original approved Dashboard bytes
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        id: dashboard-publish
+        run: |
+          python3 -m scripts.ci.release_dashboard publish "$RUNNER_TEMP/native-release/recovery/dashboard.oci.tar" \
+            "$RUNNER_TEMP/dashboard-candidate" --authority "$RUNNER_TEMP/native-release" \
+            --allowed-signers-digest "$RELEASE_ALLOWED_SIGNERS_DIGEST"
+      - name: Verify immutable Dashboard identity for later stages
+        id: dashboard-identity
+        env:
+          DASHBOARD_DIGEST: ${{ steps.dashboard-publish.outputs.digest || steps.recovery.outputs.dashboard_digest }}
+        run: |
+          python3 - <<'PY'
+          import os, pathlib
+          from scripts.ci import release_recovery
+          root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'native-release'
+          record = release_recovery.check(root / 'recovery', release_recovery.identity(root, dict(os.environ)))
+          if record['dashboard_digest'] != os.environ['DASHBOARD_DIGEST']:
+              raise SystemExit('Dashboard original identity differs')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write('digest='+record['dashboard_digest']+'\n')
+          PY
+      - name: Verify exact Dashboard frontend inventory
+        if: steps.recovery.outputs.assets_recovered != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
-          # The digests that were pushed are the ones scanned, signed, and released.
-          "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL \
-            "${APP_IMAGE}@${{ steps.app-build.outputs.digest }}"
-          "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL \
-            "${BACKUP_IMAGE}@${{ steps.backup-build.outputs.digest }}"
-          "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL \
-            "${DASHBOARD_IMAGE}@${{ steps.dashboard-build.outputs.digest }}"
+          # Original native/Dashboard child bytes were scanned BEFORE registry effects.
+          # Remote readback proves those same bytes; avoid an unrelated second runtime scan.
           PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/dashboard_sbom.sh \
-            "${DASHBOARD_IMAGE}@${{ steps.dashboard-build.outputs.digest }}" "$RUNNER_TEMP/dashboard-sbom"
+            "${DASHBOARD_IMAGE}@${{ steps.dashboard-identity.outputs.digest }}" "$RUNNER_TEMP/dashboard-sbom"
           "$RUNNER_TEMP/bin/trivy" sbom --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL \
             "$RUNNER_TEMP/dashboard-sbom/frontend.sbom.cdx.json"
       - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
         with:
           cosign-release: v3.1.3
       - name: Sign immutable image digests
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.recovery.outputs.assets_recovered != 'true'
         shell: bash
         run: |
           set -euo pipefail
-          cosign sign --yes "${APP_IMAGE}@${{ steps.app-build.outputs.digest }}"
-          cosign sign --yes "${BACKUP_IMAGE}@${{ steps.backup-build.outputs.digest }}"
-          cosign sign --yes "${DASHBOARD_IMAGE}@${{ steps.dashboard-build.outputs.digest }}"
+          cosign sign --yes "${APP_IMAGE}@${{ steps.native-publish.outputs.app_digest }}"
+          cosign sign --yes "${BACKUP_IMAGE}@${{ steps.native-publish.outputs.backup_digest }}"
+          cosign sign --yes "${DASHBOARD_IMAGE}@${{ steps.dashboard-identity.outputs.digest }}"
       - name: Build release artifacts
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && steps.recovery.outputs.assets_recovered != 'true'
         shell: bash
         run: |
           set -euo pipefail
           release_version="${GITHUB_REF_NAME#v}"
-          artifact_dir="$RUNNER_TEMP/release"
-          mkdir -p "${artifact_dir}"
+          artifact_dir="$RUNNER_TEMP/release-build-${GITHUB_RUN_ATTEMPT}"
+          mkdir -m 700 "${artifact_dir}"
+          cp "$RUNNER_TEMP/native-release/release-assets/"* "${artifact_dir}/"
+          cp "$RUNNER_TEMP/native-release/release-candidate.manifest.json" "${artifact_dir}/"
+          cp "$RUNNER_TEMP/native-release/statements/"* "${artifact_dir}/"
           sh scripts/ci/install_kubernetes_tools.sh "$RUNNER_TEMP/bin"
           sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
           "$RUNNER_TEMP/bin/helm" package charts/knowledge-vault \
             --version "${release_version}" \
             --app-version "${release_version}" \
             --destination "${artifact_dir}"
-          "$RUNNER_TEMP/bin/syft" "registry:${APP_IMAGE}@${{ steps.app-build.outputs.digest }}" \
+          "$RUNNER_TEMP/bin/syft" "registry:${APP_IMAGE}@${{ steps.native-publish.outputs.app_digest }}" \
             -o "cyclonedx-json=${artifact_dir}/knowledge-vault-${release_version}.sbom.cdx.json"
-          "$RUNNER_TEMP/bin/syft" "registry:${BACKUP_IMAGE}@${{ steps.backup-build.outputs.digest }}" \
+          "$RUNNER_TEMP/bin/syft" "registry:${BACKUP_IMAGE}@${{ steps.native-publish.outputs.backup_digest }}" \
             -o "cyclonedx-json=${artifact_dir}/knowledge-vault-backup-${release_version}.sbom.cdx.json"
           mv "$RUNNER_TEMP/dashboard-sbom/runtime.sbom.cdx.json" \
             "${artifact_dir}/knowledge-vault-dashboard-${release_version}.sbom.cdx.json"
@@ -314,18 +429,34 @@ jobs:
           # dependencies cannot be inventoried reliably by an OS/Python scanner alone.
           cosign attest --yes --type cyclonedx \
             --predicate "${artifact_dir}/knowledge-vault-dashboard-${release_version}.sbom.cdx.json" \
-            "${DASHBOARD_IMAGE}@${{ steps.dashboard-build.outputs.digest }}"
+            "${DASHBOARD_IMAGE}@${{ steps.dashboard-identity.outputs.digest }}"
           cosign attest --yes --type cyclonedx \
             --predicate "${artifact_dir}/knowledge-vault-dashboard-frontend-${release_version}.sbom.cdx.json" \
-            "${DASHBOARD_IMAGE}@${{ steps.dashboard-build.outputs.digest }}"
+            "${DASHBOARD_IMAGE}@${{ steps.dashboard-identity.outputs.digest }}"
           cd "${artifact_dir}"
-          sha256sum \
-            "knowledge-vault-${release_version}.tgz" \
-            "knowledge-vault-${release_version}.sbom.cdx.json" \
-            "knowledge-vault-backup-${release_version}.sbom.cdx.json" \
-            "knowledge-vault-dashboard-${release_version}.sbom.cdx.json" \
-            "knowledge-vault-dashboard-frontend-${release_version}.sbom.cdx.json" \
-            > SHA256SUMS
+          # Keep the original candidate checksum bytes: its manifest authenticates that inventory.
+          # The outer inventory adds chart/dashboard and statement bundles without altering it.
+          python3 - <<'PY'
+          import hashlib, pathlib
+          files = sorted(pathlib.Path('.').iterdir())
+          raw = ''.join(hashlib.sha256(path.read_bytes()).hexdigest()+'  '+path.name+'\n' for path in files)
+          pathlib.Path('RELEASE.SHA256SUMS').write_text(raw)
+          PY
+          cosign sign-blob --yes --bundle RELEASE.SHA256SUMS.sigstore.json RELEASE.SHA256SUMS
+      - name: Atomically seal complete original release assets
+        if: steps.recovery.outputs.assets_recovered != 'true'
+        run: |
+          python3 -m scripts.ci.release_recovery seal --directory "$RUNNER_TEMP/native-release" \
+            --assets "$RUNNER_TEMP/release-build-${GITHUB_RUN_ATTEMPT}"
+      - name: Retain sealed original assets BEFORE GitHub release mutation
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-release-recovery-${{ github.run_id }}-${{ github.run_attempt }}-sealed
+          path: |
+            ${{ runner.temp }}/native-release/recovery/recovery.json
+            ${{ runner.temp }}/native-release/recovery/sealed/
+          if-no-files-found: error
+          retention-days: 7
       - name: Create GitHub release
         if: github.event_name == 'push'
         env:
@@ -334,13 +465,16 @@ jobs:
         run: |
           set -euo pipefail
           release_version="${GITHUB_REF_NAME#v}"
-          gh release create "${GITHUB_REF_NAME}" \
-            "$RUNNER_TEMP/release/knowledge-vault-${release_version}.tgz" \
-            "$RUNNER_TEMP/release/knowledge-vault-${release_version}.sbom.cdx.json" \
-            "$RUNNER_TEMP/release/knowledge-vault-backup-${release_version}.sbom.cdx.json" \
-            "$RUNNER_TEMP/release/knowledge-vault-dashboard-${release_version}.sbom.cdx.json" \
-            "$RUNNER_TEMP/release/knowledge-vault-dashboard-frontend-${release_version}.sbom.cdx.json" \
-            "$RUNNER_TEMP/release/SHA256SUMS" \
-            --verify-tag \
-            --generate-notes \
-            --title "Knowledge Vault ${GITHUB_REF_NAME}"
+          python3 -m scripts.ci.release_recovery check --directory "$RUNNER_TEMP/native-release"
+          python3 -m scripts.ci.release_assets "$GITHUB_REF_NAME" \
+            "$RUNNER_TEMP/native-release/recovery/sealed/release" \
+            --authority "$RUNNER_TEMP/native-release" --allowed-signers-digest "$RELEASE_ALLOWED_SIGNERS_DIGEST"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: native-publication-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/native-release/journal/journals/*
+            ${{ runner.temp }}/native-release/statements/*
+          retention-days: 7
+          if-no-files-found: warn

@@ -46,10 +46,11 @@ authenticated or immutable against its operator.
 
 The output always declares `mode: local-rehearsal`, `source_authenticated: false`,
 `production_authorized: false` and `registry_contacted: false`. A complete journal is local
-execution evidence only. The existing production publisher is unchanged and does not consume
-this store. No tag, release, registry publication or deployment is authorized by these commands.
+execution evidence only. The separate [authorized native publisher](native-release-publisher.md)
+uses its own authenticated trust and registry gates; this local command never invokes it.
+No tag, release, registry publication or deployment is authorized by these commands.
 
-A future production adapter must independently verify authenticated reviewed source and protected
+The production adapter must independently verify authenticated reviewed source and protected
 main ancestry, the exact successful workflow/rehearsal identity, trusted signed release tag,
 per-child scan and inventory binding, exact-child recovery, final-index/asset signatures and all
 existing quality/dashboard/chart gates. Every residual Critical requires a separate authorized

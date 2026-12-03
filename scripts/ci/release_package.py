@@ -20,6 +20,7 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 ASSET = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,199}\Z")
 PACKAGE_PATHS = (
     "deploy/standalone",
+    "scripts/ci",
     "src/knowledge_vault/embeddings/manifest.py",
     "docs/runbooks/docker-standalone.md",
     "docs/runbooks/podman-linux-standalone.md",
@@ -31,10 +32,19 @@ PACKAGE_PATHS = (
     "docs/runbooks/offline-release-manifest.md",
     "docs/runbooks/offline-release-promotion.md",
     "docs/runbooks/release-assessments.md",
+    "docs/runbooks/native-release-publisher.md",
     "docs/reviews/task-0018-release-trust-policy.md",
     "RELEASING.md",
     "SECURITY.md",
     "LICENSE",
+)
+APPLE_GUIDES = (
+    "docs/runbooks/apple-orchestration.md",
+    "docs/runbooks/apple-silicon-acceptance.md",
+    "docs/runbooks/apple-physical-acceptance.md",
+    "docs/runbooks/apple-machine-data.md",
+    "docs/runbooks/podman-macos-image-test.md",
+    "docs/runbooks/podman-macos-standalone-preflight.md",
 )
 
 
@@ -46,6 +56,29 @@ def checksum(path: Path) -> str:
 def package(root: Path, source: str, output: Path) -> None:
     if not SHA.fullmatch(source):
         raise ValueError("exact source SHA required")
+    # Historical Linux-only commits lack Apple guides. Include guides available in this
+    # exact immutable commit, never working files from another stacked candidate.
+    available = (
+        subprocess.run(  # noqa: S603 - fixed read-only command and SHA
+            [
+                "/usr/bin/git",
+                "--no-replace-objects",
+                "-C",
+                str(root),
+                "ls-tree",
+                "-r",
+                "--name-only",
+                source,
+                "--",
+                *APPLE_GUIDES,
+            ],
+            capture_output=True,
+            check=True,
+            timeout=30,
+        )
+        .stdout.decode()
+        .splitlines()
+    )
     # git archive reads the immutable commit, never untracked state, operator files or secrets.
     archive = subprocess.run(  # noqa: S603 - exact SHA and fixed path allowlist, no shell
         [
@@ -57,6 +90,7 @@ def package(root: Path, source: str, output: Path) -> None:
             "--format=tar",
             source,
             *PACKAGE_PATHS,
+            *available,
         ],
         capture_output=True,
         check=True,
