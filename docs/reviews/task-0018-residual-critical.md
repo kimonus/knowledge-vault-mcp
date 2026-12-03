@@ -39,8 +39,9 @@ contain the implicated parser token. The backup script uses `pg_dump --format=cu
 restic and fixed SQL through psql; source review found no XML parsing request. Indirect
 library consumers and future invocation remain residual uncertainty, not proven absence.
 
-The single owner decision is whether to approve the ten exact-bound individual dispositions
-or require replacement images. For any acceptance, record actual owner identity, rationale,
+The consolidated owner package contains ten individually selectable decisions: approve a
+specific exact-bound disposition or require replacement images. For any acceptance, record
+actual owner identity, rationale,
 review date, expiry of at most 30 days, and recheck triggers in the existing review format;
 do not copy proposals into an approved state automatically. Recheck on child/config/scan
 changes, vendor fixes, new SQL/XML/MiniZip consumers and expiry. A source change requiring
