@@ -105,6 +105,8 @@ cryptographic behavior only, never trusted release identity or a persistent rele
 For a separate canonical inventory binding the declared source, both OCI graphs, individual
 SBOM/provenance statements and release assets, see [offline candidate statements](offline-release-manifest.md).
 Its optional local operator signature verification does not replace production workflow trust.
+For exact-byte copying, immutable local version conflicts and interrupted-copy recovery without
+publication, see [offline promotion rehearsal](offline-release-promotion.md).
 
 ## Installation, upgrade, rollback and recovery
 

@@ -10,6 +10,10 @@ stable release.
 
 ### Release preparation
 
+- Add a local-only exact-byte candidate promotion rehearsal with private content-addressed storage,
+  immutable version conflict refusal and durable interrupted-copy recovery. Production publishing
+  and trust gates are unchanged; no upgrade action is required.
+
 - Integrate exact exported-child native backup recovery, per-child scan/recovery receipt binding,
   residual Critical inventories and complete canonical release asset checksums into publication-free
   rehearsal. Native execution and producer authentication still require independently reviewed CI
