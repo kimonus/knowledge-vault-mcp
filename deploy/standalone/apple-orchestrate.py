@@ -53,9 +53,11 @@ def call(argv, *, data=None, timeout=60):
     return result.stdout
 
 
-def source_package(repository, source, run=call):
+def source_package(repository, source, run=call, expected_manifest=None):
     """Read only immutable allowlisted Git blobs; no credentials, model or working files."""
     require(SHA.fullmatch(source) is not None, "Pin a full source commit")
+    if not (Path(repository) / ".git").exists() and (Path(repository) / "SOURCE.json").exists():
+        return installed_source_package(Path(repository), source, expected_manifest)
     rows = run(
         [
             "git",
@@ -94,6 +96,75 @@ def source_package(repository, source, run=call):
         <= set(contents),
         "Native source package is incomplete",
     )
+    return pack_source(contents, inventory, source)
+
+
+def installed_source_package(repository, source, expected_manifest):
+    """Use exact verified installed package bytes, never fall back after Git failure.
+
+    SOURCE.json records bytes and declared source; outer release trust verification is separate.
+    """
+    require(repository.resolve() == repository.absolute(), "Installed source root contains links")
+    manifest_path = repository / "SOURCE.json"
+    require(
+        not manifest_path.is_symlink() and manifest_path.stat().st_size <= 1024 * 1024,
+        "Unsafe installed source inventory",
+    )
+    raw_manifest = manifest_path.read_bytes()
+    require(
+        isinstance(expected_manifest, str)
+        and HEX.fullmatch(expected_manifest)
+        and hashlib.sha256(raw_manifest).hexdigest() == expected_manifest,
+        "Pin the installed SOURCE.json digest from the verified distribution",
+    )
+    manifest = json.loads(raw_manifest)
+    require(
+        manifest.get("source") == source
+        and manifest.get("kind") == "standalone-source"
+        and manifest.get("signed_release") is False
+        and isinstance(manifest.get("files"), dict)
+        and 1 <= len(manifest["files"]) <= 512,
+        "Installed source identity differs",
+    )
+    actual, contents, inventory, total = set(), {}, {}, 0
+    for path in repository.rglob("*"):
+        require(
+            not path.is_symlink() and not path.is_mount(),
+            "Installed source contains links or mounts",
+        )
+        if path.is_dir():
+            continue
+        name = path.relative_to(repository).as_posix()
+        require(
+            path.is_file() and path.stat().st_nlink == 1, "Installed source contains special files"
+        )
+        actual.add(name)
+        if name == "SOURCE.json":
+            continue
+        total += path.stat().st_size
+        require(
+            total <= LIMIT and name in manifest["files"], "Installed source exceeds exact inventory"
+        )
+        raw = path.read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        require(digest == manifest["files"][name], "Installed source bytes differ")
+        if GUEST["relative"](name):
+            contents[name], inventory[name] = raw, digest
+    require(
+        actual == set(manifest["files"]) | {"SOURCE.json"}
+        and {
+            "deploy/standalone/docker.py",
+            "deploy/standalone/podman-engine.py",
+            "src/knowledge_vault/embeddings/manifest.py",
+        }
+        <= set(contents),
+        "Installed source is incomplete or has extra files",
+    )
+    return pack_source(contents, inventory, source)
+
+
+def pack_source(contents, inventory, source):
+    require(1 <= len(contents) <= 256, "Source inventory exceeds guest limit")
     output = io.BytesIO()
     with tarfile.open(fileobj=output, mode="w") as archive:
         for name, raw in sorted(contents.items()):
@@ -303,6 +374,13 @@ class Session:
     def machine(self, operation, *, archive=None, action=None, options=None, password=None):
         require(isinstance(self.adapter, BOUNDARY["PodmanMachine"]), "Named Machine required")
         if operation == "controller":
+            extra = self.directory / "machine-extra.json"
+            if extra.exists() or extra.is_symlink():
+                document = json.loads(BOUNDARY["private_path"](extra).read_bytes())
+                require(
+                    action == "status" or document.get("phase") == "complete",
+                    "Recover the pending Machine data operation first",
+                )
             GUEST["controller_arguments"](action, options)
             require(
                 action == "status" or self.record["phase"] == "ready",
@@ -645,6 +723,10 @@ def main():
     stage = commands.add_parser("stage-source")
     stage.add_argument("repository", type=Path)
     stage.add_argument("source")
+    stage.add_argument(
+        "--source-manifest-sha256",
+        help="Verified distribution SOURCE.json digest for installed packages",
+    )
     credentials = commands.add_parser("stage-desktop-credentials")
     credentials.add_argument("--helper-image", required=True)
     credentials.add_argument("--credentials", type=Path, required=True)
@@ -675,6 +757,7 @@ def main():
     lifecycle.add_argument("--port", type=int)
     lifecycle.add_argument("--retire-previous", action="store_true")
     lifecycle.add_argument("--init-repository", action="store_true")
+    lifecycle.add_argument("--full-profile", action="store_true")
     args = parser.parse_args()
     try:
         with locked(args.state):
@@ -685,7 +768,9 @@ def main():
             )
             session = Session(args.state, adapter, execute=args.execute)
             if args.command == "stage-source":
-                raw, record = source_package(args.repository, args.source)
+                raw, record = source_package(
+                    args.repository, args.source, expected_manifest=args.source_manifest_sha256
+                )
                 if session.path.exists():
                     session.load()
                     require(
@@ -723,6 +808,8 @@ def main():
                         options["retire-previous"] = True
                     if args.init_repository:
                         options["init-repository"] = True
+                    if args.full_profile:
+                        options["full-profile"] = True
                     result = session.machine("controller", action=args.action, options=options)
                 elif args.command == "machine-reconcile":
                     result = session.machine("reconcile")

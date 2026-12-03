@@ -67,6 +67,7 @@ def private_record(path, maximum):
 
 
 def repository_snapshot(root, expected_engine):
+    root = repository_storage(root)
     directory = root / "repository"
     password = root / "repository-password"
     private(directory)
@@ -86,6 +87,7 @@ def repository_snapshot(root, expected_engine):
 
 
 def repository_present(root):
+    root = repository_storage(root)
     return any(
         (root / name).exists() or (root / name).is_symlink()
         for name in ("repository", "repository-password", "repository.json")
@@ -93,6 +95,7 @@ def repository_present(root):
 
 
 def repository_binding(root, expected_engine):
+    root = repository_storage(root)
     snapshot = repository_snapshot(root, expected_engine)
     if private_record(root / "repository.json", 4096) != snapshot:
         raise ValueError("guest repository ownership or password changed")
@@ -100,6 +103,14 @@ def repository_binding(root, expected_engine):
     # remains only inside the private guest seal, never in host journals or output.
     identity = {key: value for key, value in snapshot.items() if key != "password_sha256"}
     return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def repository_storage(root):
+    imported = root / "import"
+    if imported.exists() or imported.is_symlink():
+        private(imported)
+        return imported
+    return root
 
 
 def prepare_repository(root, encoded_password, expected_engine):
@@ -179,7 +190,7 @@ def verify_source(root, record):
 
 def controller_arguments(action, options, storage=None):
     allowed = {
-        "init": {"app-image", "backup-image", "gateway-image", "port"},
+        "init": {"app-image", "backup-image", "gateway-image", "port", "full-profile"},
         "start": set(),
         "stop": set(),
         "status": set(),
@@ -212,14 +223,36 @@ def controller_arguments(action, options, storage=None):
             if value is not True:
                 raise ValueError("retirement is explicit")
             result.append("--" + key)
+        elif key == "full-profile":
+            if value is not True:
+                raise ValueError("full profile must be explicit")
+            if storage is not None:
+                manifest = storage / "offline-model/model-manifest.json"
+                transfer = private_record(storage / "offline-model/transfer.json", 16 * 1024**2)
+                digest = hashlib.sha256(private_bytes(manifest, 131072)).hexdigest()
+                if (
+                    transfer.get("metadata", {}).get("manifest_sha256") != digest
+                    or transfer.get("files", {}).get("model-manifest.json", {}).get("sha256")
+                    != digest
+                ):
+                    raise ValueError("staged model manifest no longer matches trusted transfer")
+                result += [
+                    "--model-dir",
+                    str(storage / "offline-model/model"),
+                    "--model-manifest",
+                    str(manifest),
+                    "--model-manifest-sha256",
+                    digest,
+                ]
     if storage is not None and (
         action in {"backup", "upgrade"} or (action == "recover" and repository_present(storage))
     ):
+        repository_root = repository_storage(storage)
         result += [
             "--repository",
-            str(storage / "repository"),
+            str(repository_root / "repository"),
             "--password-file",
-            str(storage / "repository-password"),
+            str(repository_root / "repository-password"),
         ]
     return result
 
