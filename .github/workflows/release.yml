@@ -464,7 +464,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          release_version="${GITHUB_REF_NAME#v}"
           python3 -m scripts.ci.release_recovery check --directory "$RUNNER_TEMP/native-release"
           python3 -m scripts.ci.release_assets "$GITHUB_REF_NAME" \
             "$RUNNER_TEMP/native-release/recovery/sealed/release" \

@@ -5,6 +5,8 @@ import re
 import tomllib
 from pathlib import Path
 
+import yaml
+
 from knowledge_vault.config import Settings
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -60,11 +62,26 @@ def test_version_is_identical_everywhere() -> None:
 
 
 def test_release_workflow_publishes_no_latest_tag() -> None:
-    """docker/metadata-action adds `latest` to semver releases unless told not to."""
+    """Metadata must not add latest; image builds export OCI without mutable publication."""
     workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     steps = re.split(r"\n      - ", workflow)
     metadata_steps = [step for step in steps if "docker/metadata-action@" in step]
-    assert len(metadata_steps) == 3, "expected one metadata step per published image"
+    assert metadata_steps, "Dashboard source labels must retain explicit metadata policy"
     for step in metadata_steps:
         assert "flavor: latest=false" in step, step
         assert "type=raw" not in step and "latest=true" not in step, step
+    publish = yaml.safe_load(workflow)["jobs"]["publish"]["steps"]
+    builds = [
+        step for step in publish if step.get("uses", "").startswith("docker/build-push-action@")
+    ]
+    assert builds, "expected an unpublished Dashboard OCI export"
+    for step in builds:
+        assert step["with"]["push"] is False, (
+            "registry writes require the exact-byte gated transport"
+        )
+        assert step["with"]["outputs"].startswith("type=oci,"), step
+    for image in ("APP_IMAGE", "BACKUP_IMAGE", "DASHBOARD_IMAGE"):
+        assert re.search(
+            r'cosign sign --yes "\$\{' + image + r'\}@\$\{\{ steps\.[\w-]+\.outputs\.[\w]+ \}\}"',
+            workflow,
+        ), f"{image} must be signed by immutable digest"
