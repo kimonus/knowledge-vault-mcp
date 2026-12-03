@@ -16,6 +16,9 @@ stable release.
 - Add offline pinned Syft declared-child metadata checks and exact-image/scan-bound residual
   Critical assessment templates and structural validation. Owner approval, inventory completeness
   and production trust remain independently required; no upgrade action is needed.
+- Prepare an offline exact-subject publisher and signed-tag verification policy. Authenticated
+  rehearsal-context production and real cryptographic acceptance remain pending; missing evidence
+  refuses. No publishing permission, signing identity or upgrade action changes.
 
 - Integrate exact exported-child native backup recovery, per-child scan/recovery receipt binding,
   residual Critical inventories and complete canonical release asset checksums into publication-free

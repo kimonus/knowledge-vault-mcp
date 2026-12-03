@@ -94,6 +94,12 @@ Release 0.1.0 is the exception: its workflow still let the metadata action add `
 
 ## Verify
 
+The prepared [offline release trust policy](docs/reviews/task-0018-release-trust-policy.md)
+defines exact publisher, signed-tag, image/asset subjects and authenticated main-rehearsal context
+checks. Its context producer and production bundles are not implemented or available; missing
+evidence refuses. Mocked tests do not establish production trust or release readiness. The current
+publisher and its permissions remain unchanged.
+
 Inspect the release and copy the digest from GHCR. Verify a signature with the expected workflow
 identity:
 
