@@ -149,6 +149,9 @@ No suppression, VEX clearance or scanner policy change is introduced. Refresh vu
 assess every residual Critical against each exact final image child, and record package/trigger,
 reachability evidence, vendor status, owner decision and recheck condition. Newly fixable findings
 must pass the existing gate. These historical IDs are not an exhaustive future release assessment.
+For reproducible pinned Syft declared-child checks and a consumable, initially PENDING per-finding
+assessment structure, see [offline release assessments](release-assessments.md). Structural review
+success does not authenticate the owner or clear a production gate.
 
 Before release readiness: independently review native builds and all child scans/residual decisions;
 implement and review promotion preserving these exact OCI bytes; sign the final index and asset

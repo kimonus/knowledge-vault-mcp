@@ -13,6 +13,9 @@ stable release.
 - Add a local-only exact-byte candidate promotion rehearsal with private content-addressed storage,
   immutable version conflict refusal and durable interrupted-copy recovery. Production publishing
   and trust gates are unchanged; no upgrade action is required.
+- Add offline pinned Syft declared-child metadata checks and exact-image/scan-bound residual
+  Critical assessment templates and structural validation. Owner approval, inventory completeness
+  and production trust remain independently required; no upgrade action is needed.
 
 - Integrate exact exported-child native backup recovery, per-child scan/recovery receipt binding,
   residual Critical inventories and complete canonical release asset checksums into publication-free
