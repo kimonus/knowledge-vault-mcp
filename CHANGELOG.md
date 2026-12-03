@@ -34,6 +34,13 @@ stable release.
 
 ### Portability preparation
 
+- Add a separate fenced Docker Desktop service/TLS/full-model adapter, durable credential generations,
+  shared native migration/forward recovery, encrypted fresh restore/retention, restartable owned
+  resource cleanup and private host-control cleanup. Add one physical execution runner for both
+  Apple engines with real TLS/MCP, model/security/network, interruption/recovery and cleanup probes.
+  No physical Mac execution or support acceptance is claimed; execution still requires separately
+  authorized personal hardware and already provisioned pinned images/model weights.
+
 - Extend experimental Machine orchestration with private existing-password repository staging and
   fenced native backup/upgrade dispatch. Paths stay allocation-owned; no remote repository,
   credential creation or Mac runtime acceptance is implied. No installed-instance upgrade action.

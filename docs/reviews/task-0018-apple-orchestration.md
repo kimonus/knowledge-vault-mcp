@@ -72,3 +72,39 @@ coordination remain required before publication.
 
 Next: parent obtains independent review of the frozen source, records exact candidate identity
 and runs authorized native helper contracts; physical Mac testing needs separate operator scope.
+# Executable completion review (TASK-0018 continuation)
+
+Source review of the complete Desktop adapter and physical runner was performed independently by
+the release workstream and supervisor. Verdict: **no remaining blocking source findings**. This is
+source approval; physical macOS execution remains **NOT RUN** and neither engine is accepted on Mac.
+
+The candidate implements selected Desktop service/model/TLS lifecycle, separate numeric credential
+generations, shared native migration/forward recovery, encrypted fresh restore/retention, restartable
+resource deletion and strict private host-control cleanup. The single physical runner exercises both
+engine adapters, actual TLS/MCP negative/positive controls, source/artifact/correction-retry parity,
+concurrent offline queries, observed kernel/cgroup/model controls, unrelated-bridge/interface/LAN
+denial, exact VM reconnection, real process interruption, acknowledged-write migration failure and
+fresh-target recovery. Machine transport/cleanup implementation is independently reviewed separately.
+
+Material review findings were remediated together: persist exact cleanup fingerprints and
+per-resource removal intentions before effects; resume lost deletion acknowledgments; clean partial
+initialization without absent-field assumptions; preserve unrelated private host paths; render every
+Compose profile so migration is present; refuse old staged source with new unsealed executable files;
+check invalid bearers and both token overlap/retirement outcomes; verify stored artifact/source/
+supersession/correction retry parity after restore; require an independently reachable positive control
+on the actual Mac interface before peer denial and record effective peer/control socket observations.
+Guest/native fault scripts remain confined to the acceptance process, without production fault flags.
+
+Targeted validation: **127 passed** across `test_apple_desktop.py`, `test_apple_physical.py`,
+`test_apple_boundary.py`, and `test_apple_orchestration.py`, including **30 new tests**. Ruff checks and
+format validation pass for the new code/tests. Two tests execute the actual standalone Docker Compose
+v5.8.1 parser over base and full-profile input and the generated Desktop JSON; no daemon or Mac is
+involved. Verified parser SHA-256:
+`cf2713394ca63900da5d00e0be12045634cea93a504e1ab2f2ae24eed7f2d359`.
+
+The accepted Linux controller, helper source/Dockerfile, application domain, database and model bytes
+are unchanged. Their accepted runtime evidence is reused only for those byte-identical inputs.
+Synthetic transport contracts and parser tests establish no macOS runtime behavior. The final
+combined candidate must pass the mandatory repository gates; physical procedure and authorizations
+are in `docs/runbooks/apple-physical-acceptance.md`.
+

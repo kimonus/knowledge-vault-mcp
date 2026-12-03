@@ -1,10 +1,11 @@
-# Experimental Apple orchestration verticals
+# Executable experimental Apple orchestration
 
-This extends [boundary preparation](apple-silicon-acceptance.md) with executable source/credential
-staging and a restricted named-Machine lifecycle dispatcher. It is not a supported Mac installer,
-full Desktop orchestration, runtime acceptance or release readiness. No physical Mac or VM was
-accessed during implementation; Linux tests use fake command runners and synthetic private files.
-The accepted Linux controller and its guard predicates are unchanged.
+The separate Desktop adapter now implements full service/model/TLS orchestration over the shared
+durable lifecycle. Machine data transport, fresh restore, VM restart and owned cleanup are described
+in [Machine data operations](apple-machine-data.md). The [single physical execution procedure](apple-physical-acceptance.md)
+runs both engines and collects evidence. Physical Mac runtime acceptance remains **NOT RUN**.
+The accepted Linux controller and its host predicates are unchanged; actual native helper execution
+is retained separately, and Linux synthetic contracts confer no Mac acceptance.
 
 ## Common requirements and private journal
 
@@ -92,11 +93,11 @@ acknowledgment is reconciled from the exact durable dispatch receipt rather than
 upgrade. `recover` supplies the sealed repository paths when present, preserving the native
 controller's existing pre-migration versus post-migration recovery rules.
 
-This repository is inside the same Machine. It is **not an off-host backup**, export mechanism or
-fresh-target disaster recovery test. The source increment does not transfer model weights, a backup
-repository to another host, snapshots out of the Machine, or create a fresh restore target. Physical
-SSH transport and native backup/upgrade execution remain NOT RUN here; synthetic tests establish
-only fixed-path dispatch, private storage and uncertainty contracts.
+The repository above is inside the same Machine and remains vulnerable to VM loss until it is
+exported. `apple-machine.py` supplies verified streaming repository export/import, separately framed
+existing passwords, existing verified model transfer, fresh-target restore and resumable restart and
+cleanup. Exported repositories do not contain their passwords. See the Machine data runbook for
+the exact CLI and recovery rules. Actual physical SSH/VM/native lifecycle execution remains NOT RUN.
 
 ## Docker Desktop non-root credential volumes
 
@@ -142,16 +143,30 @@ is not stopped/removed by name; inspect its exact ID/image/labels under the phys
 
 ## Remaining gates
 
-This increment does not implement full Desktop Compose/service/TLS/model orchestration, model-weight
-transfer, Machine repository export/fresh-restore transport, VM stop/start automation, full owned guest
-cleanup, host credential export or the sixteen-gate physical runner. The receipt plan is not execution
-proof. VM restart/reconnection must still prove the same store/data; it is not physical power-loss proof.
+`apple-desktop.py --state PRIVATE_STATE --execute init` requires digest-pinned application, backup and
+gateway references and a present native helper image. It creates private host credentials/TLS and
+separate numeric-role guest volumes. `start`, `verify`, `recreate`, `rotate-token`, `upgrade`, `backup`,
+`restore`, `recover`, `retention`, `cleanup` and `cleanup-host` use explicit Desktop selection and fresh
+identity fences. Full mode verifies existing host model bytes and actual read-only guest mounts/bytes;
+no model/image pull is allowed. Compose renders with every profile before selecting migration/runtime
+actions. The adapter reuses the native migration marker, worker heartbeat and TLS client verification.
 
-Helper build/native execution/security scans and non-root copy-up/UID behavior are NOT RUN by mock
-tests. Require native Linux helper contracts, then separately authorized physical Mac tests, actual
+Cleanup records exact validated resource fingerprints before deletion and durable per-resource
+intent/completion. It resumes after lost removal acknowledgments, supports partial initialization,
+and refuses replacement resources or unrelated consumers. `cleanup-host` deletes only inventoried
+private control inodes after engine cleanup; binding and cleanup receipts remain. Interrupted source
+or credential transfers retain partial allocations and refuse unsafe adoption; use owned cleanup and
+a fresh fixture where an incomplete credential volume cannot replay.
+
+The executable physical runner performs actual commands/probes, including injected native lifecycle
+failures, encrypted fresh-target restore, retention and peer/network denial. Its source must match
+the staged exact commit. Completion remains pending independent review; receipts are not independent
+physical proof. VM restart tests the same store/data and makes no physical power-loss claim.
+
+Helper builds/scans/native execution use their separate exact-source evidence; mock
+tests establish none of them. Require separately authorized physical Mac tests, actual
 host/guest/LAN denial, CA/hostname/authenticated TLS/MCP, concurrent real-model lifecycle and interrupted
 recovery/cleanup. Do not equate guest CLI success, TCP checks, Linux ARM64 or mock receipts with Mac
 runtime acceptance. No model download is authorized here.
 
-Next: independently review this source and run authorized helper-image contracts; physical Mac tests
-require separate operator authorization for the environment and exact operations.
+Physical Mac tests require separate operator authorization for the environment and exact operations.
