@@ -41,6 +41,9 @@ chmod 0755 "${work_dir}/secrets"
 chmod 0777 "${work_dir}/repository" "${work_dir}/restore"
 printf '%s\n' 'disposable-backup-password' >"${work_dir}/secrets/password"
 chmod 0444 "${work_dir}/secrets/password"
+printf '%s\n' 'local all all trust' 'hostssl all all 127.0.0.1/32 scram-sha-256' \
+  'hostssl all all ::1/128 scram-sha-256' >"${work_dir}/secrets/pg_hba.conf"
+chmod 0644 "${work_dir}/secrets/pg_hba.conf"
 
 # Generate test-only identities inside the exact image under test. The server certificate
 # names the loopback IP used below; the second certificate is deliberately untrusted.
@@ -63,6 +66,7 @@ database_container=$(engine run --detach --name "${database_container_name}" \
   --volume "${work_dir}/secrets:/tls:ro" \
   pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf \
   -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tls/server.key \
+  -c hba_file=/tls/pg_hba.conf \
   )
 
 sh "${script_dir}/wait_for_postgres_database.sh" \
