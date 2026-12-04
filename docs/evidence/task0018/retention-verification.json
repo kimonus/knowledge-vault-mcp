@@ -1,0 +1,164 @@
+{
+  "413": {
+    "413": {
+      "bytes": 3767372802,
+      "files": 150
+    },
+    "413-zips": {
+      "bytes": 1231713598,
+      "files": 5
+    },
+    "candidate_manifest": "sha256:f9638ac66eae168ce25cb5943e363a9164df541f37a148086b138a47ce9251a1",
+    "images": {
+      "app": {
+        "index": {
+          "digest": "sha256:057445022f81a69543a1fdf84ec51df3e1bda63c139bd4b4073a13bc4578e2e6",
+          "size": 1247
+        },
+        "platforms": {
+          "linux/amd64": {
+            "config": "sha256:2f4e4d6a1a782255614a410e361a7dd5a8720b2f303e21dd03219437245d577e",
+            "manifest": "sha256:7a2cde3447ffde2f0754eb95b2b8ca2bee34fa8f47149a508871c729017ec192",
+            "provenance": {
+              "digest": "sha256:7306949e5cf6c46d73b732ea3b5fbf61e9bd9cf44f65fc2e715ca89a2b639b3d",
+              "size": 24289
+            },
+            "sbom": {
+              "digest": "sha256:15dd1c6b4cb5fd19b9cdd1c50dce463b852974f66e3b27cb5dc7b2f87b5dc4a6",
+              "size": 3164317
+            }
+          },
+          "linux/arm64": {
+            "config": "sha256:6b8dfe8521fba441d9a4009ae0b668cbf7b3f01894e8097c01b40d9024efc318",
+            "manifest": "sha256:82309135e1465ff4c3c1c01524cbfbb46e57a28caf26c58a6e6fee0cd656d7d8",
+            "provenance": {
+              "digest": "sha256:faf4b7b59f61877b464d169461ab6a32f799c998ab612c447bdad62881709569",
+              "size": 24289
+            },
+            "sbom": {
+              "digest": "sha256:317da07a11a13fadb515c6b0e9458a24b127f295e44f4ff3002704cb87195b68",
+              "size": 3167116
+            }
+          }
+        }
+      },
+      "backup": {
+        "index": {
+          "digest": "sha256:8a2736b694ceef34f4309b0e9fd6c8125148d1067987b0f77de9df1245a27956",
+          "size": 1245
+        },
+        "platforms": {
+          "linux/amd64": {
+            "config": "sha256:33f9f0a423d6d7390ddf7cbd164f0e67c6d38530104804ab6968f0f7f540e709",
+            "manifest": "sha256:e558934d5a52d7fee2f6b6df5fad20be8dfc23623bdb42db5038a8edc782ff48",
+            "provenance": {
+              "digest": "sha256:3c3861f0ee7249b8c7f67c31b93313321d97e1ee26cf8e7a87929cdc03feea59",
+              "size": 16030
+            },
+            "sbom": {
+              "digest": "sha256:f9654e17da2c7cc0cdae4d939f21fafdc5f9d58b59d886ac2e8bbcbc7b8540ab",
+              "size": 5702746
+            }
+          },
+          "linux/arm64": {
+            "config": "sha256:767e62744837be10dc86184f421f0f79eb47be8e138421bb13eb514e4f8d3899",
+            "manifest": "sha256:b9e6920c7942c9a60015105c7ee5edcb7808be1a0035c310158accb08d6e8be5",
+            "provenance": {
+              "digest": "sha256:156a14c43fc5eb7d5e93cb583d2631a5a3cd3784cf6d2cc997d7590e565bc185",
+              "size": 16030
+            },
+            "sbom": {
+              "digest": "sha256:b6ca84890508c0d912f75e5b7f222c182c3e355b22d0457e7a79a31377ab0db4",
+              "size": 5707076
+            }
+          }
+        }
+      }
+    },
+    "original_zip_crc_and_hashes_verified": true,
+    "source": "413e984a8f090a9fee9e036b7c85161e3eff130e"
+  },
+  "ad16": {
+    "ad16": {
+      "bytes": 3767429003,
+      "files": 150
+    },
+    "ad16-zips": {
+      "bytes": 1228646558,
+      "files": 4
+    },
+    "candidate_manifest": "sha256:a7a5a79d9741454e7d851faf48712d3dacf20862125420cd141c085cf1b88d49",
+    "images": {
+      "app": {
+        "index": {
+          "digest": "sha256:4f1c377362663bc1588c6db532bb3b7c103d0da2125028d7586ea5f1fbe6b52c",
+          "size": 1247
+        },
+        "platforms": {
+          "linux/amd64": {
+            "config": "sha256:357efb79a3f5814cb6e9f2a3d09313183fa4e1c4401c7f1bb4053dff5e95d44f",
+            "manifest": "sha256:8a0e808d86a20bdd806208f4a035b9da11f85fe4ae26e5633727009154a583ee",
+            "provenance": {
+              "digest": "sha256:4410a735e9d076ef2e57493b4943902041c05d6a7e61f72e1ac812a1c0f74cc9",
+              "size": 24289
+            },
+            "sbom": {
+              "digest": "sha256:dc03595801fdb67f90016b7ca8c1fbf72e8736d0581baca178b00cddd0ff2c92",
+              "size": 3164317
+            }
+          },
+          "linux/arm64": {
+            "config": "sha256:4cea5e196bffdb2e3f71b73fcd3737ed1e69294ec8ab4200b6e89ffca891cb59",
+            "manifest": "sha256:6f95b631d1d5ce4b11cde7a3d436898b9decbf56752f111f5e839fb9470952eb",
+            "provenance": {
+              "digest": "sha256:7ee482905cab7b4f4495328fda551b484def865d2afbcfd6e51f1b2d63a29a8f",
+              "size": 24289
+            },
+            "sbom": {
+              "digest": "sha256:19458b9987d07ad5d025a02698af8b40582dc8eb3f4b0877fc7840b8a6518207",
+              "size": 3167116
+            }
+          }
+        }
+      },
+      "backup": {
+        "index": {
+          "digest": "sha256:ca7376dd4d1efd1ee5d8a326f347f671f350ffa852b6db0ce6d705fea2cfe574",
+          "size": 1245
+        },
+        "platforms": {
+          "linux/amd64": {
+            "config": "sha256:cf6cf9134b836eee736bd42067dafe850df9ce9d4b846bbe97f76a4633fca632",
+            "manifest": "sha256:b2cc236facabc28926cb71733cce8c69e7eeea3efd46591ffcb5074b3380e97b",
+            "provenance": {
+              "digest": "sha256:5e5dcb7e0f0575ae96469fe74c8d95a00ddd6ecdeacd811355e6a4ae4687c668",
+              "size": 16030
+            },
+            "sbom": {
+              "digest": "sha256:acfa7cb5d2b9c4207d17c94e3a8c254449de0a6597298a3649bd37beb1b9faf2",
+              "size": 5702746
+            }
+          },
+          "linux/arm64": {
+            "config": "sha256:cf10370f688a5b75f05722efb77a5e006fbdfec75b749940d7434e4f34ed9ba2",
+            "manifest": "sha256:4834aae409bb67ee7eb02bb54b288c22044b9a7fb0445f8821211ead687fbfff",
+            "provenance": {
+              "digest": "sha256:c7beef2c261f7005d61f139a72241febf857f7354de6e70c6efae30c6830b2cf",
+              "size": 16029
+            },
+            "sbom": {
+              "digest": "sha256:9c8c0cc279f34c0e68a90e3ead36cb8eb9748b14f3139cfaba74862c69513bba",
+              "size": 5707076
+            }
+          }
+        }
+      }
+    },
+    "original_zip_crc_and_hashes_verified": true,
+    "source": "ad16ab7487cb7883449a46afff87b9d17d7f886e"
+  },
+  "helper": {
+    "historical_image_layers_exported": false,
+    "original_zip_hashes_and_crc_verified": true
+  }
+}

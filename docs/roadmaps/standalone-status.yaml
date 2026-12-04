@@ -1,7 +1,22 @@
 schema_version: 1
 initiative: standalone-container-deployment
-state: linux_docker_amd64_arm64_accepted_podman_in_progress
+state: native_linux_accepted_release_and_apple_completion
 initiative_complete: false
+current_task:
+  id: TASK-0018
+  instruction_date: '2026-12-03'
+  accepted_baseline: native_linux_docker_and_rootless_podman_amd64_arm64_real_model
+  acceptance_provenance: explicit_operator_task_instruction_and_retained_acceptance_records
+  accepted_native_release_rehearsal: true
+  accepted_linux_apple_helper_execution: true
+  physical_mac_runtime_accepted: false
+  R-021: closed_artifact_expiration_risk_original_bytes_verified_persistent_local_retention
+  retention_record: docs/runbooks/standalone-evidence-retention.md
+  frozen_inputs:
+    PR143: ad16ab7487cb7883449a46afff87b9d17d7f886e
+    PR145: 413e984a8f090a9fee9e036b7c85161e3eff130e
+    PR142: a1b552e1556969964b5c2b26b418f651967fd5d5
+    PR144: c262018f2a443b99519b82a30e82d276243886d0
 ci_verification:
   native_docker_lifecycle:
     state: independently_accepted_amd64_arm64_operator_reported
@@ -23,7 +38,7 @@ ci_verification:
     coordination_merge: b25afc3e249f3ab967d6df0e8af046c7ff950cf5
     acceptance_record: docs/reviews/native-linux-podman.md
   native_rootless_podman_lifecycle:
-    state: native_synthetic_lifecycle_passed_independent_review_pending
+    state: independently_accepted_amd64_arm64_real_model_operator_reported
     baseline: 35b9fec36e6619508ac1b4c0d2569913789a754b
     workflow: .github/workflows/standalone-podman.yml
     public_runner_architectures: [amd64, arm64]
@@ -37,7 +52,7 @@ ci_verification:
     native_jobs: {amd64: 142213945033, arm64: 142213944982}
     docker_parity_workflow_run: 46522276688
     coordination_evidence_pr: https://github.com/kimonus/knowledge-vault-coordination/pull/56
-    independent_platform_acceptance: pending
+    independent_platform_acceptance: accepted_operator_task_instruction_2026_12_03
 review:
   task: TASK-0018
   previous_verdict: CHANGES_REQUESTED
@@ -116,11 +131,12 @@ evidence:
 verified_platforms:
   - {os: Linux, architecture: amd64, engine: Docker, engine_version: 29.1.3, compose_version: 5.8.1}
   - {os: Linux, architecture: arm64, engine: Docker, acceptance: independently_accepted_operator_reported, evidence_manifest: native-arm64-real-model-2026-11-29.json}
+  - {os: Linux, architecture: amd64, engine: rootless_Podman, acceptance: independently_accepted_real_model_operator_reported}
+  - {os: Linux, architecture: arm64, engine: rootless_Podman, acceptance: independently_accepted_real_model_operator_reported}
 deferred:
   - "Docker Desktop on macOS Apple Silicon: full managed lifecycle and recovery verification."
   - "Multi-platform release, signatures and provenance requirements; remaining applicable acceptance criteria."
   - "Physical power-loss rehearsal: not performed; fsync/storage assumptions remain limitations."
-  - "Native Linux rootless Podman amd64/arm64: synthetic lifecycle CI passed; independent platform review and provisioned real-model verification remain pending."
   - "Podman Machine/macOS: Compose provider, UID mappings, forwarding, complete E2E and recovery."
   - "Rootless Docker and Docker Desktop/macOS: independent runtime and forwarding verification."
   - "Multi-platform release publication/trust verification; other native arm64 environments remain unverified."

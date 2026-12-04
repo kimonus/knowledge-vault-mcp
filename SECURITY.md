@@ -1,5 +1,11 @@
 # Security policy
 
+The standalone tag publisher now refuses absent signed operator authorization, complete individual
+residual dispositions, authenticated exact-main context, original ZIP/graph identity and offline
+consumer trust. App/backup publication uses content digests with exact remote byte readback; existing
+release asset name/content conflicts refuse rather than overwrite. Supplemental dashboard/chart
+effects need explicit grant scope. See [native release publication](docs/runbooks/native-release-publisher.md).
+
 Temporal evidence preserves atomic claims and bounded source references, never transcripts.
 Nested temporal/provenance fields pass secret detection. Scopes, shared rate limits and hard-delete
 confirmation remain server-enforced. Temporal history is untrusted data: source dates and semantic

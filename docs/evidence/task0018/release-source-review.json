@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "reviewer": "independent-security-agent",
+  "review_date": "2026-12-03",
+  "verdict": "ACCEPT_SOURCE_NO_BLOCKING_FINDINGS",
+  "file_sha256": {
+    "scripts/ci/release_assets.py": "674708cb15faf28189b69913725f0fdf73dac5bbf601775d24802edcb045f4e6",
+    "scripts/ci/release_context.py": "fbe7374f4797367830c004fd22930a3ec9c4c25d3b07f70e19b4c9696f9ce436",
+    "scripts/ci/release_dashboard.py": "0ff213e2a256c48e8220b46d483e34431aa4f5340934ebc1402c646453f0d296",
+    "scripts/ci/release_inputs.py": "a8429d5b912654544ca5fc5876735ae7c6f6377dbc2cbaf2e259592bf5e2fbb5",
+    "scripts/ci/release_package.py": "c61a5badeeb31852c80f5b2ae8cd21c42d2bf574bab1e1aa28f05fee185fcd4c",
+    "scripts/ci/release_publish.py": "4feaabff714319f2fb89556d49df29a3b184b22e79bc72c3cc2ad5241dfb1961",
+    "scripts/ci/release_registry.py": "9f74603fe0d5ec1eddd9dea79e629867f29b6e485232c0b1550509fc65eeb8ab"
+  },
+  "scope": [
+    "exact-source authenticated release context",
+    "short-lived signed operator grant and explicit destination/supplemental scope",
+    "authenticated original ZIP to local native graph and report association",
+    "offline consumer verification gate",
+    "digest-only OCI transport and integrity readback",
+    "exact authorized release asset verification",
+    "dashboard source/config/original-index binding and prepublication runtime/frontend vulnerability gates"
+  ],
+  "closed_findings": [
+    "original signed asset recovery must preserve exact original bytes (root recovery workflow separately reviewed by Apple)",
+    "authorization scope omitted dashboard publication",
+    "local producer receipts lacked authenticated original archive linkage",
+    "manifest HEAD lacked explicit OCI Accept negotiation",
+    "producer archive validation omitted required members",
+    "producer inventory validation shadowed API artifact entries",
+    "dashboard archive lacked exact source/config subject checks",
+    "dashboard published index lacked original archive descriptor linkage"
+  ],
+  "limitations": [
+    "source review only, no production registry publication or GitHub release creation",
+    "exact final protected-main release execution and tag OIDC/Sigstore publication signatures NOT RUN",
+    "root recovery workflow/helper reviewed independently by Apple agent",
+    "no residual security risk accepted"
+  ],
+  "accepted_evidence_reuse": "Unchanged baseline OCI/domain/trust verifiers and four accepted native Linux real-model runtime targets were not rerun by reviewer."
+}

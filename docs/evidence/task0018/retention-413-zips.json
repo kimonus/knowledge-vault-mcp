@@ -1,0 +1,26 @@
+{
+  "files": {
+    "native-app-amd64.zip": {
+      "sha256": "38bf08e034b11e902f2258c998049105a8ac7838cf2cfdec7fb382ffb5abc22a",
+      "size": 468021116
+    },
+    "native-app-arm64.zip": {
+      "sha256": "48a4217eb9fff29569842652367c45462f0bb50f776605c020fea6722d2f1e26",
+      "size": 428934004
+    },
+    "native-backup-amd64.zip": {
+      "sha256": "4d7033b659ff51b7cb8afd3ff7ea95bd5731260c7d52ec5953ff5e6a710fe49a",
+      "size": 167297302
+    },
+    "native-backup-arm64.zip": {
+      "sha256": "cfe14756f3d04a8d2814fae00e061af95d1288342f1eeb0d4d8e12cd080a27e5",
+      "size": 164356205
+    },
+    "unpublished-release-candidate.zip": {
+      "sha256": "b267566ccafb32c073130e08879cdb6840f3929b5f1476f0462c5b186fc4ad28",
+      "size": 3104971
+    }
+  },
+  "schema_version": 1,
+  "total_bytes": 1231713598
+}

@@ -1,0 +1,488 @@
+{
+  "child_digest": "sha256:e558934d5a52d7fee2f6b6df5fad20be8dfc23623bdb42db5038a8edc782ff48",
+  "config_digest": "sha256:33f9f0a423d6d7390ddf7cbd164f0e67c6d38530104804ab6968f0f7f540e709",
+  "files": {
+    "usr/bin/pg_dump": {
+      "kind": "link",
+      "target": "../share/postgresql-common/pg_wrapper"
+    },
+    "usr/bin/psql": {
+      "kind": "link",
+      "target": "../share/postgresql-common/pg_wrapper"
+    },
+    "usr/lib/postgresql/17/bin/pg_dump": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "78bdf0ac1a5578243101f4a4b9cae016db2298d4634141a0e634a53da8171e64",
+      "size": 471648
+    },
+    "usr/lib/postgresql/17/bin/psql": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "92479a999b7227713c648475b20b2b870cc7b06ccd4fde429fc696045dd4f146",
+      "size": 814624
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/auth-sasl.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "cc20499ab10163e29d44363253d6cdcae5ff6a3fdb1fef2687088bd455345d80",
+      "size": 5896
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/auth-scram.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "3fc8c17e1174b96cff79eb2b5f45c381b3de24ee2f18160575227299891f2b5f",
+      "size": 25492
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/auth.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "f6eeece74a7234e22220dadb751b933e1cf3c2ed48832e87a805fe556fff3a0d",
+      "size": 55300
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-fsstubs.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "358febe47dea6f6161fbb7964e94d43d2db6dc7ca8c4c6f8870104ff0f893352",
+      "size": 19508
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-gssapi-common.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "867e405e033b9bb6aced801bf9313486838fce4eb30aebd9e9b40958f715f6ef",
+      "size": 6672
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-secure-common.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "cbeeb756fbfb5fc7239fc9193793396a7a54a1c322569a67af397c23557965d4",
+      "size": 8820
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-secure-gssapi.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "76eda5ea9126e6639c2f76c206d75c4e02a1a256dbb459551636c8681ea86c65",
+      "size": 14712
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-secure-openssl.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "9f267e189cb952b7cc1ce267860e2cf02debd3550c668488c61f1073fcb487bc",
+      "size": 41304
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/be-secure.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "272e18e752fd2625e0a52ca9080c65e3ba01f5ce0fab37d926049e6c7655c5ed",
+      "size": 10676
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/crypt.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "073e121fc41c1a5908200a1f1e265bc12768ffab6b0f09beae7aa51ea4f22e8c",
+      "size": 9444
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/hba.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "fa9655b96edeae0cc28583ce5c97db0cbf05a5fb3fbc2bfb0bbc2ddc6067dbb9",
+      "size": 60988
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/ifaddr.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "4370b24fb40767b261109f09c2581eef34a30908f4e3bc18aab86d5dcfdad253",
+      "size": 6700
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/pqcomm.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "82c21adf455fe0c9e0de6aad14c4ad0da5274c948c1b039d373d5aa72f35b41a",
+      "size": 34392
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/pqformat.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "17fc395f2dbab7aa50352d360872f6bc7f2963b5c41b3373cd56d2d3fb604514",
+      "size": 13804
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/pqmq.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "834a70f84274990ac7cb7f6f48cd4d54f3d05937fcbd3bc88cc657232a337358",
+      "size": 11084
+    },
+    "usr/lib/postgresql/17/lib/bitcode/postgres/libpq/pqsignal.bc": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "28273ec1abc9cda15e56df74d70e2b23d4b824855115a50716c89f5aa794b1dd",
+      "size": 3348
+    },
+    "usr/lib/postgresql/17/lib/libpqwalreceiver.so": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "f32a8428e96f3187efe20cb8efede1c9e515c90b5dc1c554b739979af1ff3b99",
+      "size": 30880
+    },
+    "usr/lib/x86_64-linux-gnu/libpq.so.5": {
+      "kind": "link",
+      "target": "libpq.so.5.18"
+    },
+    "usr/lib/x86_64-linux-gnu/libpq.so.5.18": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "9d4cc38691c249a7a32017a03bfafeee93b3a67759df8a7e55c09470085302b1",
+      "size": 391584
+    },
+    "usr/lib/x86_64-linux-gnu/libsqlite3.so.0": {
+      "kind": "link",
+      "target": "libsqlite3.so.0.8.6"
+    },
+    "usr/lib/x86_64-linux-gnu/libsqlite3.so.0.8.6": {
+      "byte_tokens": [
+        "sqlite3_prepare",
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "2e6eef9a727f081f0d453b4e5e6cbd8b9ef8b6f86cbf7681cbad444d3b0b55c8",
+      "size": 1437848
+    },
+    "usr/lib/x86_64-linux-gnu/libxml2.so.2": {
+      "kind": "link",
+      "target": "libxml2.so.2.9.14"
+    },
+    "usr/lib/x86_64-linux-gnu/libxml2.so.2.9.14": {
+      "byte_tokens": [
+        "xmlParseInternalSubset",
+        "xmlParseMemory",
+        "xmlReadMemory",
+        "libxml2.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "c05750a6f1c9a90c254df313a9dda9b4c958c0a768b0faf4c15e04b3515c7d93",
+      "size": 1750104
+    },
+    "usr/share/doc/libpq5": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/share/doc/libpq5/copyright": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "afcc052a946b4117667527211b4ca303f07044f5585222f4c8f577e0764b2123",
+      "size": 12934
+    },
+    "usr/share/doc/libsqlite3-0": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/share/doc/libsqlite3-0/copyright": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "78e9df8f8153c91c762ec970b82d224ac4d30f05aa7773e7e17e268141e53873",
+      "size": 1833
+    },
+    "usr/share/doc/libxml2": {
+      "kind": "other",
+      "target": ""
+    },
+    "usr/share/doc/libxml2/NEWS.gz": {
+      "kind": "link",
+      "target": "changelog.gz"
+    },
+    "usr/share/doc/libxml2/copyright": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "ee746b96cfa5be73c3ea3e4cfb1285e9b315d4c9267f99b2ee9c5d911d9fe3f4",
+      "size": 3067
+    },
+    "usr/share/locale/cs/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "e7515d143c146c035d88e40f4b6c0a3cfbd582bb7a8c162c2a58a092337bfc1d",
+      "size": 31369
+    },
+    "usr/share/locale/de/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "b4bbc26f16d3b46bd46447f0d4b726b55521356932cb36794215ade41a7a7256",
+      "size": 50367
+    },
+    "usr/share/locale/el/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "90a97ab05cb13f0e3fb95f7823ecf3c4b4d77f88e38da651167bb263cc094404",
+      "size": 48291
+    },
+    "usr/share/locale/es/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "da19f700ccf2e31df2c8e515919deb42a31737cee14e99ddb73fa7c398ca8709",
+      "size": 51264
+    },
+    "usr/share/locale/fr/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "e124c5ef2e0bc60b697aadbbffca9e42608fcf52088da69f46a2c038a1cd618f",
+      "size": 51633
+    },
+    "usr/share/locale/he/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "edccabaf90cb810c9c722ceea918beacd9ebe76b4af7c4f92e6ac7950e4c576f",
+      "size": 28000
+    },
+    "usr/share/locale/it/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "94073cd90f4378b644f23450bf26724ca5ec12378a45b46726f785391cd7724d",
+      "size": 28431
+    },
+    "usr/share/locale/ja/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "ad02e53ac0bc382c92665a9ffa1117237f8dc9cbc0a86ea037e6d48e0f0268bd",
+      "size": 56087
+    },
+    "usr/share/locale/ka/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "397d041aa4fe2df70d5382771a0cd2082118d20b89aa8b2857794ad21244a245",
+      "size": 80705
+    },
+    "usr/share/locale/ko/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "8c3d438a8457f725d0fcaf9897aa4e592ca60657df0f02ca8ef3f5ec70268343",
+      "size": 47576
+    },
+    "usr/share/locale/pl/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "dca34b3c2dfa1c8c001398e0888a601470e449c386e19d9989b4d268436214c0",
+      "size": 25111
+    },
+    "usr/share/locale/pt_BR/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "63259c9a117ce94bc9db7b72115d1ae546da476b4e75a59da84711b8a8b6e843",
+      "size": 35687
+    },
+    "usr/share/locale/ru/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "07cd28727bc56d4a149352a2b2c1768d9c4002eae92e5837163ddc9fc36abf3d",
+      "size": 64916
+    },
+    "usr/share/locale/sv/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "9ecdf9fc13f390db4796a296f21bb659c9b51d59d2c4d36aed674a3bba07b02b",
+      "size": 47951
+    },
+    "usr/share/locale/tr/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "883045c14388e1475e23aa7da13c5d635fb5101a3003e12fb0eb7dcc3d3f7994",
+      "size": 28472
+    },
+    "usr/share/locale/uk/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "27952ab81aea0ce1c70f2357c127a37ebe4033509b075d11b43fb95e2546e229",
+      "size": 64364
+    },
+    "usr/share/locale/zh_CN/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "3ad3d8c62d0e9cc145ee6add63b5c2cd8372b6ca505e968e1a8d3b7ace3f75ee",
+      "size": 27044
+    },
+    "usr/share/locale/zh_TW/LC_MESSAGES/libpq5-18.mo": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "ae428c695dd091e459bd25741e879d4908c4d80e6c3b942c8a3801e9184f58ca",
+      "size": 30529
+    },
+    "var/lib/dpkg/info/libpq5:amd64.list": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "96f12463dd3574e0e6035b7a35bddbbc2cd0ee5e53e622045849c710f5230de9",
+      "size": 2122
+    },
+    "var/lib/dpkg/info/libpq5:amd64.md5sums": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "fcf8a81541a97d635905cb5202b73caadbc395e3af8fbbf5d6431ef80d944470",
+      "size": 1712
+    },
+    "var/lib/dpkg/info/libpq5:amd64.shlibs": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "28f3777077ea647854906865c7041466f439de6f109600dd591f4fa58e96b199",
+      "size": 25
+    },
+    "var/lib/dpkg/info/libpq5:amd64.symbols": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "50ff8ade690d6e08761841737e525b37b3a595d0e0facf35e888209efd9bd05c",
+      "size": 5113
+    },
+    "var/lib/dpkg/info/libpq5:amd64.triggers": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "a22f6d07e555c433305b3e01ca883f9c12558b49637745a7c488c20ee420f066",
+      "size": 74
+    },
+    "var/lib/dpkg/info/libsqlite3-0:amd64.list": {
+      "byte_tokens": [
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "6084cc5ee1e7a942f201dad6f05baa54ed28975d8be57c40473471fa25f26e46",
+      "size": 400
+    },
+    "var/lib/dpkg/info/libsqlite3-0:amd64.md5sums": {
+      "byte_tokens": [
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "e24fdd9ef47aae3ea73ff7986fe8862fa74992da6d28e97a10a4bf9a6f34ef5b",
+      "size": 459
+    },
+    "var/lib/dpkg/info/libsqlite3-0:amd64.shlibs": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "fe66e8b9ccf52628464177d47856b8923e3abb006230270525b725520f81ce10",
+      "size": 38
+    },
+    "var/lib/dpkg/info/libsqlite3-0:amd64.symbols": {
+      "byte_tokens": [
+        "sqlite3_prepare",
+        "libsqlite3.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "2f2ac73266a1a5c9c018a91f7b4a39d132ee2d806967d82640f939f369647eae",
+      "size": 48104
+    },
+    "var/lib/dpkg/info/libsqlite3-0:amd64.triggers": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "0a19ada1c65348b986992096777df4232177012e2f12b3612cce1c4f675365de",
+      "size": 68
+    },
+    "var/lib/dpkg/info/libxml2:amd64.list": {
+      "byte_tokens": [
+        "libxml2.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "bbfc7ec0983f1f58e9dec29da4999d32df2443b530be1bd75e9fbffda2b76431",
+      "size": 473
+    },
+    "var/lib/dpkg/info/libxml2:amd64.md5sums": {
+      "byte_tokens": [
+        "libxml2.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "b38e1168eedc2daa2d820d81babe683fd71ee9df2d520f94759b7f3f1ed1f0d4",
+      "size": 494
+    },
+    "var/lib/dpkg/info/libxml2:amd64.shlibs": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "006c8729bdac9fe39cf2f3af4ab685c94302d4f16b936412c0bc157449fb1327",
+      "size": 30
+    },
+    "var/lib/dpkg/info/libxml2:amd64.symbols": {
+      "byte_tokens": [
+        "xmlParseMemory",
+        "xmlReadMemory",
+        "libxml2.so"
+      ],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "a6bc4801e8bfe1d59ea0450fb19802fa231af4d2a9eec426aee2f1ec986353f2",
+      "size": 74306
+    },
+    "var/lib/dpkg/info/libxml2:amd64.triggers": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "sha256": "0a19ada1c65348b986992096777df4232177012e2f12b3612cce1c4f675365de",
+      "size": 68
+    },
+    "var/lib/dpkg/status": {
+      "byte_tokens": [],
+      "kind": "file",
+      "layer": "sha256:88ab876f67ef0fd1ed62a085e4a369e70315ee6abba0af10e0e3d7ff2c701c8c",
+      "packages": [
+        "Package: libsqlite3-0\nStatus: install ok installed\nPriority: optional\nSection: libs\nInstalled-Size: 1682\nMaintainer: Laszlo Boszormenyi (GCS) <gcs@debian.org>\nArchitecture: amd64\nMulti-Arch: same\nSource: sqlite3\nVersion: 3.40.1-2+deb12u2\nDepends: libc6 (>= 2.34)\nBreaks: crowdsec (<< 1.4), python-migrate (<< 0.11.0-4~), python3-migrate (<< 0.11.0-4~)\nDescription: SQLite 3 shared library\n SQLite is a C library that implements an SQL database engine.\n Programs that link with the SQLite library can have SQL database\n access without running a separate RDBMS process.\nHomepage: https://www.sqlite.org/",
+        "Package: libxml2\nStatus: install ok installed\nPriority: optional\nSection: libs\nInstalled-Size: 1867\nMaintainer: Debian XML/SGML Group <debian-xml-sgml-pkgs@lists.alioth.debian.org>\nArchitecture: amd64\nMulti-Arch: same\nVersion: 2.9.14+dfsg-1.3~deb12u6\nDepends: libc6 (>= 2.34), libicu72 (>= 72.1~rc-1~), liblzma5 (>= 5.1.1alpha+20120614), zlib1g (>= 1:1.2.3.3)\nConflicts: w3c-dtd-xhtml\nDescription: GNOME XML library\n XML is a metalanguage to let you design your own markup language.\n A regular markup language defines a way to describe information in\n a certain class of documents (eg HTML). XML lets you define your\n own customized markup languages for many classes of document. It\n can do this because it's written in SGML, the international standard\n metalanguage for markup languages.\n .\n This package provides a library providing an extensive API to handle\n such XML data files.\nHomepage: http://xmlsoft.org",
+        "Package: zlib1g\nStatus: install ok installed\nPriority: required\nSection: libs\nInstalled-Size: 168\nMaintainer: Mark Brown <broonie@debian.org>\nArchitecture: amd64\nMulti-Arch: same\nSource: zlib\nVersion: 1:1.2.13.dfsg-1+deb12u1\nProvides: libz1\nDepends: libc6 (>= 2.14)\nBreaks: libxml2 (<< 2.7.6.dfsg-2), texlive-binaries (<< 2009-12)\nConflicts: zlib1 (<= 1:1.0.4-7)\nDescription: compression library - runtime\n zlib is a library implementing the deflate compression method found\n in gzip and PKZIP.  This package includes the shared library.\nHomepage: http://zlib.net/"
+      ],
+      "sha256": "4ff5861c5da03dd100f6c84b2e962c4650d3dfcc3b04bde799fb67a2947f24f4",
+      "size": 137608
+    }
+  },
+  "static_only": true
+}

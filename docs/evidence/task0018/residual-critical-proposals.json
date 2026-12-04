@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+  "manifest_digest": "sha256:f9638ac66eae168ce25cb5943e363a9164df541f37a148086b138a47ce9251a1",
+  "publication_authorized": false,
+  "risk_accepted": false,
+  "rows": [
+    {
+      "binding": {
+        "child_digest": "sha256:7a2cde3447ffde2f0754eb95b2b8ca2bee34fa8f47149a508871c729017ec192",
+        "config_digest": "sha256:2f4e4d6a1a782255614a410e361a7dd5a8720b2f303e21dd03219437245d577e",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:fcd2e3a443bc5779be719951882ca141838657d8f348aaf56afe500b76a245b7"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2025-7458",
+      "vendor_status": "Bookworm affected, no-dsa minor issue; inspected version remains 3.40.1-2+deb12u2.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement children.",
+      "reason": "SQLite library exists on each child; app includes Python _sqlite3. No first-party SQLite connection or arbitrary SQLite SQL entrypoint found. PostgreSQL is the service persistence backend. Library presence precludes claiming code absent; dependency reachability is not proven impossible.",
+      "recheck": "Any child/scan change, new SQLite consumer, SQL execution path, vendor fix, or 30-day expiry.",
+      "static_evidence": "residual-app-amd64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:7a2cde3447ffde2f0754eb95b2b8ca2bee34fa8f47149a508871c729017ec192",
+        "config_digest": "sha256:2f4e4d6a1a782255614a410e361a7dd5a8720b2f303e21dd03219437245d577e",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:fcd2e3a443bc5779be719951882ca141838657d8f348aaf56afe500b76a245b7"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2023-45853",
+      "vendor_status": "Debian Bookworm ignores source:zlib finding because contrib/minizip is not built into its binary packages.",
+      "proposal": "Propose non-applicable package attribution, subject to owner approval in the existing residual gate; preserve scanner finding.",
+      "reason": "Affected entrypoint is MiniZip zipOpenNewFileInZip4_64, not ordinary zlib deflate. Exact layer inventories have no minizip or pyminizip paths. No first-party ZIP creation path using MiniZip found. Vendor binary-package rationale is primary evidence; filename absence is supporting evidence, not a universal proof against static vendoring.",
+      "recheck": "New package set, bundled MiniZip/pyminizip, changed vendor determination, changed child/scan, or 30-day expiry.",
+      "static_evidence": "residual-app-amd64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:82309135e1465ff4c3c1c01524cbfbb46e57a28caf26c58a6e6fee0cd656d7d8",
+        "config_digest": "sha256:6b8dfe8521fba441d9a4009ae0b668cbf7b3f01894e8097c01b40d9024efc318",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:03824aab079feb6e1ad52ad5c1714ef143fa33426e5c90957215ad6f5e1c4285"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2025-7458",
+      "vendor_status": "Bookworm affected, no-dsa minor issue; inspected version remains 3.40.1-2+deb12u2.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement children.",
+      "reason": "SQLite library exists on each child; app includes Python _sqlite3. No first-party SQLite connection or arbitrary SQLite SQL entrypoint found. PostgreSQL is the service persistence backend. Library presence precludes claiming code absent; dependency reachability is not proven impossible.",
+      "recheck": "Any child/scan change, new SQLite consumer, SQL execution path, vendor fix, or 30-day expiry.",
+      "static_evidence": "residual-app-arm64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:82309135e1465ff4c3c1c01524cbfbb46e57a28caf26c58a6e6fee0cd656d7d8",
+        "config_digest": "sha256:6b8dfe8521fba441d9a4009ae0b668cbf7b3f01894e8097c01b40d9024efc318",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:03824aab079feb6e1ad52ad5c1714ef143fa33426e5c90957215ad6f5e1c4285"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2023-45853",
+      "vendor_status": "Debian Bookworm ignores source:zlib finding because contrib/minizip is not built into its binary packages.",
+      "proposal": "Propose non-applicable package attribution, subject to owner approval in the existing residual gate; preserve scanner finding.",
+      "reason": "Affected entrypoint is MiniZip zipOpenNewFileInZip4_64, not ordinary zlib deflate. Exact layer inventories have no minizip or pyminizip paths. No first-party ZIP creation path using MiniZip found. Vendor binary-package rationale is primary evidence; filename absence is supporting evidence, not a universal proof against static vendoring.",
+      "recheck": "New package set, bundled MiniZip/pyminizip, changed vendor determination, changed child/scan, or 30-day expiry.",
+      "static_evidence": "residual-app-arm64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e558934d5a52d7fee2f6b6df5fad20be8dfc23623bdb42db5038a8edc782ff48",
+        "config_digest": "sha256:33f9f0a423d6d7390ddf7cbd164f0e67c6d38530104804ab6968f0f7f540e709",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:ac84e3e319402b23ffd929bcd81a233be4c145245ffe97561cb2bf2d85a3b605"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2025-7458",
+      "vendor_status": "Bookworm affected, no-dsa minor issue; inspected version remains 3.40.1-2+deb12u2.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement children.",
+      "reason": "SQLite library exists on each child; app includes Python _sqlite3. No first-party SQLite connection or arbitrary SQLite SQL entrypoint found. PostgreSQL is the service persistence backend. Library presence precludes claiming code absent; dependency reachability is not proven impossible.",
+      "recheck": "Any child/scan change, new SQLite consumer, SQL execution path, vendor fix, or 30-day expiry.",
+      "static_evidence": "residual-backup-amd64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e558934d5a52d7fee2f6b6df5fad20be8dfc23623bdb42db5038a8edc782ff48",
+        "config_digest": "sha256:33f9f0a423d6d7390ddf7cbd164f0e67c6d38530104804ab6968f0f7f540e709",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "2.9.14+dfsg-1.3~deb12u6",
+          "PkgName": "libxml2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-6653",
+          "SeveritySource": "nvd",
+          "Status": "fix_deferred",
+          "VulnerabilityID": "CVE-2026-6653"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:ac84e3e319402b23ffd929bcd81a233be4c145245ffe97561cb2bf2d85a3b605"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2026-6653",
+      "vendor_status": "Bookworm libxml2 2.9.14+dfsg-1.3~deb12u6 remains vulnerable; fix postponed as minor issue.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement backup children.",
+      "reason": "Both backup children contain libxml2 with xmlParseInternalSubset byte token. Backup first-party script invokes pg_dump custom-format and restic, then fixed SQL through psql; no first-party XML parser call found. Presence and potential indirect consumers prevent asserting unreachability. Malicious XML parsing remains a residual condition.",
+      "recheck": "Backup/libpq/psql behavior change, XML parsing path, vendor fix, new child/scan, or 30-day expiry.",
+      "static_evidence": "residual-backup-amd64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e558934d5a52d7fee2f6b6df5fad20be8dfc23623bdb42db5038a8edc782ff48",
+        "config_digest": "sha256:33f9f0a423d6d7390ddf7cbd164f0e67c6d38530104804ab6968f0f7f540e709",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:ac84e3e319402b23ffd929bcd81a233be4c145245ffe97561cb2bf2d85a3b605"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2023-45853",
+      "vendor_status": "Debian Bookworm ignores source:zlib finding because contrib/minizip is not built into its binary packages.",
+      "proposal": "Propose non-applicable package attribution, subject to owner approval in the existing residual gate; preserve scanner finding.",
+      "reason": "Affected entrypoint is MiniZip zipOpenNewFileInZip4_64, not ordinary zlib deflate. Exact layer inventories have no minizip or pyminizip paths. No first-party ZIP creation path using MiniZip found. Vendor binary-package rationale is primary evidence; filename absence is supporting evidence, not a universal proof against static vendoring.",
+      "recheck": "New package set, bundled MiniZip/pyminizip, changed vendor determination, changed child/scan, or 30-day expiry.",
+      "static_evidence": "residual-backup-amd64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:b9e6920c7942c9a60015105c7ee5edcb7808be1a0035c310158accb08d6e8be5",
+        "config_digest": "sha256:767e62744837be10dc86184f421f0f79eb47be8e138421bb13eb514e4f8d3899",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:6e557befc2c754b8d6eefd22e067291ce49f55c8c6c1ce9efb102a8f28c78456"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2025-7458",
+      "vendor_status": "Bookworm affected, no-dsa minor issue; inspected version remains 3.40.1-2+deb12u2.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement children.",
+      "reason": "SQLite library exists on each child; app includes Python _sqlite3. No first-party SQLite connection or arbitrary SQLite SQL entrypoint found. PostgreSQL is the service persistence backend. Library presence precludes claiming code absent; dependency reachability is not proven impossible.",
+      "recheck": "Any child/scan change, new SQLite consumer, SQL execution path, vendor fix, or 30-day expiry.",
+      "static_evidence": "residual-backup-arm64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:b9e6920c7942c9a60015105c7ee5edcb7808be1a0035c310158accb08d6e8be5",
+        "config_digest": "sha256:767e62744837be10dc86184f421f0f79eb47be8e138421bb13eb514e4f8d3899",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "2.9.14+dfsg-1.3~deb12u6",
+          "PkgName": "libxml2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-6653",
+          "SeveritySource": "nvd",
+          "Status": "fix_deferred",
+          "VulnerabilityID": "CVE-2026-6653"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:6e557befc2c754b8d6eefd22e067291ce49f55c8c6c1ce9efb102a8f28c78456"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2026-6653",
+      "vendor_status": "Bookworm libxml2 2.9.14+dfsg-1.3~deb12u6 remains vulnerable; fix postponed as minor issue.",
+      "proposal": "Consider bounded residual acceptance only after owner review; otherwise block publication and produce fixed replacement backup children.",
+      "reason": "Both backup children contain libxml2 with xmlParseInternalSubset byte token. Backup first-party script invokes pg_dump custom-format and restic, then fixed SQL through psql; no first-party XML parser call found. Presence and potential indirect consumers prevent asserting unreachability. Malicious XML parsing remains a residual condition.",
+      "recheck": "Backup/libpq/psql behavior change, XML parsing path, vendor fix, new child/scan, or 30-day expiry.",
+      "static_evidence": "residual-backup-arm64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:b9e6920c7942c9a60015105c7ee5edcb7808be1a0035c310158accb08d6e8be5",
+        "config_digest": "sha256:767e62744837be10dc86184f421f0f79eb47be8e138421bb13eb514e4f8d3899",
+        "declared_source": "413e984a8f090a9fee9e036b7c85161e3eff130e",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:6e557befc2c754b8d6eefd22e067291ce49f55c8c6c1ce9efb102a8f28c78456"
+      },
+      "owner_decision": "PENDING",
+      "assessment_date": "2026-12-03",
+      "vendor_url": "https://security-tracker.debian.org/tracker/CVE-2023-45853",
+      "vendor_status": "Debian Bookworm ignores source:zlib finding because contrib/minizip is not built into its binary packages.",
+      "proposal": "Propose non-applicable package attribution, subject to owner approval in the existing residual gate; preserve scanner finding.",
+      "reason": "Affected entrypoint is MiniZip zipOpenNewFileInZip4_64, not ordinary zlib deflate. Exact layer inventories have no minizip or pyminizip paths. No first-party ZIP creation path using MiniZip found. Vendor binary-package rationale is primary evidence; filename absence is supporting evidence, not a universal proof against static vendoring.",
+      "recheck": "New package set, bundled MiniZip/pyminizip, changed vendor determination, changed child/scan, or 30-day expiry.",
+      "static_evidence": "residual-backup-arm64.json",
+      "evidence_limit": "Static inventory and source review only; not exploit execution, dynamic call coverage, or risk acceptance."
+    }
+  ]
+}

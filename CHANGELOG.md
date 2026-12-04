@@ -8,6 +8,59 @@ stable release.
 
 ## [Unreleased]
 
+### Release preparation
+
+- Integrate authorized native multi-platform app/backup publication with authenticated exact-main
+  source context, original artifact ZIP verification, offline consumer trust, individual signed
+  residual decisions, scoped HTTPS registry copying/readback and immutable draft asset recovery.
+  Publication now requires separately provisioned operator trust/grant material and a fresh exact-main
+  rehearsal; no release or residual risk acceptance is performed by implementation or local tests.
+  Source distributions include the standalone verification modules and available Apple guides.
+
+- Add a local-only exact-byte candidate promotion rehearsal with private content-addressed storage,
+  immutable version conflict refusal and durable interrupted-copy recovery. Production publishing
+  and trust gates are unchanged; no upgrade action is required.
+- Add offline pinned Syft declared-child metadata checks and exact-image/scan-bound residual
+  Critical assessment templates and structural validation. Owner approval, inventory completeness
+  and production trust remain independently required; no upgrade action is needed.
+- Prepare an offline exact-subject publisher and signed-tag verification policy. Authenticated
+  rehearsal-context production and real cryptographic acceptance remain pending; missing evidence
+  refuses. No publishing permission, signing identity or upgrade action changes.
+
+- Integrate exact exported-child native backup recovery, per-child scan/recovery receipt binding,
+  residual Critical inventories and complete canonical release asset checksums into publication-free
+  rehearsal. Native execution and producer authentication still require independently reviewed CI
+  evidence; no release, upgrade or deployment action is performed by this preparation.
+
+- Add optional offline candidate inventories and operator statement verification, with pinned
+  rehearsal producers. Production release trust is unchanged; no upgrade action is required.
+- Add native amd64/arm64 app/backup OCI candidate assembly, bounded byte/subject checks,
+  deterministic standalone source packaging and a read-only publication-free rehearsal.
+  Manual release dispatch skips the credentialed publisher. Multi-platform promotion and
+  release readiness await independent review; no upgrade action yet.
+
+### Portability preparation
+
+- Add a separate fenced Docker Desktop service/TLS/full-model adapter, durable credential generations,
+  shared native migration/forward recovery, encrypted fresh restore/retention, restartable owned
+  resource cleanup and private host-control cleanup. Add one physical execution runner for both
+  Apple engines with real TLS/MCP, model/security/network, interruption/recovery and cleanup probes.
+  No physical Mac execution or support acceptance is claimed; execution still requires separately
+  authorized personal hardware and already provisioned pinned images/model weights.
+
+- Extend experimental Machine orchestration with private existing-password repository staging and
+  fenced native backup/upgrade dispatch. Paths stay allocation-owned; no remote repository,
+  credential creation or Mac runtime acceptance is implied. No installed-instance upgrade action.
+
+- Add guarded named-Machine source staging/native lifecycle dispatch with durable lost-ack receipts,
+  and non-root Desktop credential-volume handoff/reconciliation/cleanup. The helper image is
+  separately prepared; native image/security/copy-up and physical Mac gates remain unverified.
+
+- Add separate experimental Apple Silicon Docker Desktop/Podman Machine identity preflight,
+  private transfer/mount/cleanup contracts and a physical acceptance evidence harness.
+  Native Linux guards are unchanged. Mac runtime acceptance and host orchestration remain
+  pending; do not use this preparation as a supported Mac installation path.
+
 ### Security
 
 - Update the frontend development dependency cross-spawn to 7.1.2 for CVE-2026-137199,

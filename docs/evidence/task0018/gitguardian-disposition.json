@@ -1,0 +1,36 @@
+{
+  "recorded_on": "2026-12-03",
+  "reviewers": ["supervisor", "independent-security-agent"],
+  "classification": "FALSE_POSITIVE_CODE_EXPRESSIONS_AND_DIAGNOSTIC_TEXT",
+  "credential_values_present": false,
+  "credential_rotation_required": false,
+  "scanner_rules_changed": false,
+  "external_status_overridden": false,
+  "external_operator_classification_pending": true,
+  "source_check_run": 144620599742,
+  "reviewed_head": "43a0b29ac1b80dbadb1c0ef05627374c71634a13",
+  "findings": [
+    {
+      "incident_id": 42577568,
+      "path": "deploy/standalone/apple-guest.py",
+      "expression": "secret.st_dev",
+      "meaning": "Integer filesystem device identity returned by lstat, not a credential value.",
+      "reported_commits": ["11bce14905dd3d1b6c539307f0838a9345746dc1", "dca9a9f456531d42caa1971230e1332d4894c634"]
+    },
+    {
+      "incident_id": 42577567,
+      "path": "deploy/standalone/apple-guest.py",
+      "expression": "secret.st_ino",
+      "meaning": "Integer filesystem inode identity returned by lstat, not password bytes.",
+      "reported_commits": ["11bce14905dd3d1b6c539307f0838a9345746dc1", "dca9a9f456531d42caa1971230e1332d4894c634"]
+    },
+    {
+      "incident_id": 42625106,
+      "path": "deploy/standalone/apple-machine.py",
+      "expression": "Private import password bounds",
+      "meaning": "Fixed validation diagnostic for the input length guard; no password is embedded.",
+      "reported_commits": ["da0fd092c08cfce9e59f9c8f179bebc32f9e3c7e", "d76884c80c55e719db194e8ce7893fbdbb1ef5c4"]
+    }
+  ],
+  "limits": "Six reported occurrences refer to three distinct incidents, including merge-history duplicates. No secret value is retained here. The external GitGuardian UI remains the authority for its incident status; source review does not forge a successful check or suppress a scanner rule."
+}

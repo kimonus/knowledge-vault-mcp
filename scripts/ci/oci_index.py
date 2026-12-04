@@ -45,7 +45,16 @@ def _digest(value: object) -> str:
     return value
 
 
-def _resolve_descriptors(index: object) -> dict[str, tuple[str, int]]:
+def _resolve_descriptors(
+    index: object, *, expected_platforms: frozenset[str] | None = None
+) -> dict[str, tuple[str, int]]:
+    required = (
+        expected_platforms
+        if expected_platforms is not None
+        else frozenset({"linux/amd64", "linux/arm64"})
+    )
+    if not required or not required <= {"linux/amd64", "linux/arm64"}:
+        raise IndexError("unsupported required platform set")
     if not isinstance(index, dict) or type(index.get("schemaVersion")) is not int:
         raise IndexError("invalid index schema version")
     if index["schemaVersion"] != 2:
@@ -103,7 +112,7 @@ def _resolve_descriptors(index: object) -> dict[str, tuple[str, int]]:
         if key in images:
             raise IndexError("duplicate platform")
         images[key] = (digest, size)
-    if set(images) != {"linux/amd64", "linux/arm64"}:
+    if set(images) != required:
         raise IndexError("missing required platform")
     if any(reference not in {digest for digest, _ in images.values()} for reference in references):
         raise IndexError("attestation references an unknown image")
@@ -146,14 +155,20 @@ def _sha256(content: bytes) -> str:
     return "sha256:" + hashlib.sha256(content).hexdigest()
 
 
-def verify_integrity(index_path: str, expected_digest: str, blob_directory: str) -> dict[str, str]:
+def verify_integrity(
+    index_path: str,
+    expected_digest: str,
+    blob_directory: str,
+    *,
+    expected_platforms: frozenset[str] | None = None,
+) -> dict[str, str]:
     """Verify explicitly selected local bytes; this does not authenticate their origin."""
     expected_digest = _digest(expected_digest)
     content = _read_regular(index_path, MAX_BYTES)
     if _sha256(content) != expected_digest:
         raise IndexError("index digest mismatch")
     index = json.loads(content, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
-    descriptors = _resolve_descriptors(index)
+    descriptors = _resolve_descriptors(index, expected_platforms=expected_platforms)
     directory_fd = os.open(blob_directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         for digest, size in descriptors.values():
@@ -215,14 +230,18 @@ def _validate_statement(content: bytes, target: str, annotation: object) -> str:
 
 
 def verify_attestation_bindings(
-    index_path: str, expected_digest: str, blob_directory: str
+    index_path: str,
+    expected_digest: str,
+    blob_directory: str,
+    *,
+    expected_platforms: frozenset[str] | None = None,
 ) -> dict[str, list[str]]:
     """Check BuildKit byte/subject consistency; do not authenticate any content or source."""
     content = _read_regular(index_path, MAX_BYTES)
     if _sha256(content) != _digest(expected_digest):
         raise IndexError("index digest mismatch")
     index = _parse_json(content)
-    descriptors = _resolve_descriptors(index)
+    descriptors = _resolve_descriptors(index, expected_platforms=expected_platforms)
     assert isinstance(index, dict)
     entries = index["manifests"]
     assert isinstance(entries, list)
