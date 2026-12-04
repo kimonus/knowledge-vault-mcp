@@ -22,8 +22,8 @@ RUN apt-get update \
       libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
       libzstd1=1.5.7+dfsg-1+deb13u1 \
     && apt-get purge --yes postgresql-17 libxml2 \
-    && dpkg-query -W -f='${Status}' postgresql-client-17 | grep -q '^install ok installed$' \
-    && ! dpkg-query -W -f='${Status}' libxml2 2>/dev/null | grep -q '^install ok installed$' \
+    && test "$(dpkg-query -W -f='${Status}' postgresql-client-17)" = 'install ok installed' \
+    && test "$(dpkg-query -W -f='${Status}' libxml2 2>/dev/null || true)" != 'install ok installed' \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu /etc/ssl/private/ssl-cert-snakeoil.key
 

@@ -11,8 +11,9 @@ stable release.
 ### Security
 
 - Refresh the application and Apple credential-handoff helper to a pinned Debian Trixie Python
-  base and pinned security updates. Operators upgrading must replace both images together and
-  run the normal offline-model and backup recovery checks before using the new images.
+  base and pinned security updates. The backup image uses the PostgreSQL 17 client on Trixie
+  without the server or libxml2. Operators upgrading must replace all three images and run the
+  normal offline-model and backup recovery checks before using the new images.
 
 ### Release preparation
 
