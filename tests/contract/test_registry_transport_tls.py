@@ -12,11 +12,21 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
-from scripts.ci.release_registry import Registry, RegistryError
+
+
+@pytest.fixture(scope="module")
+def release_registry_module():
+    # The pytest console entrypoint does not add the checkout root to sys.path.
+    # Keep repository-script imports scoped, as other contract probes do.
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2]))
+        from scripts.ci import release_registry
+
+        yield release_registry
 
 
 @pytest.fixture
-def registry(tmp_path: Path):
+def registry(tmp_path: Path, release_registry_module):
     certificate, key = tmp_path / "ca.pem", tmp_path / "key.pem"
     subprocess.run(  # noqa: S603 - fixed executable, synthetic test-only certificate paths
         [
@@ -107,7 +117,7 @@ def registry(tmp_path: Path):
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     trusted = ssl.create_default_context(cafile=str(certificate))
-    transport = Registry(
+    transport = release_registry_module.Registry(
         "kimonus/knowledge-vault-mcp",
         "synthetic-only",
         _connection=lambda: http.client.HTTPSConnection(
@@ -139,42 +149,46 @@ def test_real_tls_exact_upload_readback_and_replay(registry, tmp_path: Path, kin
     assert len(effects) == 1
 
 
-def test_real_tls_interrupted_commit_retry_and_corrupt_readback(registry, tmp_path: Path):
+def test_real_tls_interrupted_commit_retry_and_corrupt_readback(
+    registry, tmp_path: Path, release_registry_module
+):
     transport, _, effects, state = registry
     raw = b"synthetic committed bytes"
     path = tmp_path / "object"
     path.write_bytes(raw)
     digest = "sha256:" + hashlib.sha256(raw).hexdigest()
     state["fail_after_persist"] = True
-    with pytest.raises(RegistryError, match="refused"):
+    with pytest.raises(release_registry_module.RegistryError, match="refused"):
         transport.put("blobs", digest, len(raw), path, "application/octet-stream")
     transport.put("blobs", digest, len(raw), path, "application/octet-stream")
     assert len(effects) == 1
     state["corrupt_readback"] = True
-    with pytest.raises(RegistryError, match="readback differs"):
+    with pytest.raises(release_registry_module.RegistryError, match="readback differs"):
         transport.verify("blobs", digest, len(raw))
 
 
-def test_real_tls_refuses_upload_credential_escape(registry, tmp_path: Path):
+def test_real_tls_refuses_upload_credential_escape(
+    registry, tmp_path: Path, release_registry_module
+):
     transport, _, effects, state = registry
     path = tmp_path / "object"
     path.write_bytes(b"synthetic")
     digest = "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
     state["escape_upload"] = True
-    with pytest.raises(RegistryError, match="redirect refused"):
+    with pytest.raises(release_registry_module.RegistryError, match="redirect refused"):
         transport.put("blobs", digest, path.stat().st_size, path, "application/octet-stream")
     assert not effects
 
 
-def test_real_tls_refuses_untrusted_server_certificate(registry):
+def test_real_tls_refuses_untrusted_server_certificate(registry, release_registry_module):
     transport, _, effects, _ = registry
     target = transport.connection()
-    untrusted = Registry(
+    untrusted = release_registry_module.Registry(
         transport.repository,
         "synthetic-only",
         _connection=lambda: http.client.HTTPSConnection(target.host, target.port, timeout=5),
     )
-    with pytest.raises(RegistryError, match="connection unavailable"):
+    with pytest.raises(release_registry_module.RegistryError, match="connection unavailable"):
         untrusted.verify("blobs", "sha256:" + "a" * 64, 1)
     assert not effects
 
