@@ -94,9 +94,19 @@ def test_native_scan_uses_verified_oci_directory_and_retains_failed_gate_artifac
     scan = next(step for step in steps if step.get("id") == "scan")
     assert steps.index(export) < steps.index(layout) < steps.index(scan)
     assert "scripts.ci.native_oci_layout" in layout["run"]
-    assert scan["run"].count('--input "$RUNNER_TEMP/native-layout"') == 2
+    assert scan["if"] == "always() && steps.layout.outcome == 'success'"
+    assert scan["run"].count('--input "$RUNNER_TEMP/native-layout"') == 1
     assert '"oci-dir:$RUNNER_TEMP/native-layout"' in scan["run"]
-    assert "--exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL" in scan["run"]
+    critical = next(step for step in steps if step.get("id") == "critical")
+    assert critical["if"] == "always() && steps.scan.outcome == 'success'"
+    assert "scripts.ci.release_zero_critical" in critical["run"]
+    fixable = next(
+        step
+        for step in steps
+        if step.get("name") == "Preserve the existing fixable HIGH and CRITICAL gate"
+    )
+    assert fixable["if"] == critical["if"]
+    assert "--exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL" in fixable["run"]
     upload = next(step for step in steps if "actions/upload-artifact@" in step.get("uses", ""))
     assert upload["if"] == "always() && steps.export.outcome == 'success'"
     assert upload["with"]["retention-days"] == "1"
