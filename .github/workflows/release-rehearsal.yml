@@ -3,6 +3,8 @@ name: Native release rehearsal (no publication)
 on:
   pull_request:
     paths:
+      - 'Dockerfile'
+      - 'Dockerfile.backup'
       - '.github/workflows/release*.yml'
       - 'scripts/ci/release_*.py'
       - 'scripts/ci/native_backup_archive.py'
@@ -138,6 +140,8 @@ jobs:
             --platform "linux/$TARGET_ARCH" --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL
           "$RUNNER_TEMP/bin/syft" "oci-dir:$RUNNER_TEMP/native-layout" \
             -o "cyclonedx-json=$RUNNER_TEMP/sbom.cdx.json"
+          python3 -m scripts.ci.release_zero_critical "$RUNNER_TEMP/advisories.json" \
+            "$RUNNER_TEMP/native-layout.json" "$TARGET_ARCH"
       - name: Record native step outcomes even after a gate fails
         if: always() && steps.export.outcome == 'success'
         env:

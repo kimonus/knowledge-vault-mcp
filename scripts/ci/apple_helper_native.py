@@ -242,6 +242,9 @@ try:
     from scripts.ci.release_evidence import _scan
 
     _scan(json.loads((OUT / "advisories.json").read_text()), IMAGE, args.arch)
+    from scripts.ci.release_zero_critical import require_zero_critical
+
+    require_zero_critical(json.loads((OUT / "advisories.json").read_text()), IMAGE, args.arch)
     evidence = {}
     for artifact in (archive, OUT / "advisories.json", OUT / "sbom.cdx.json"):
         digest = hashlib.sha256()
