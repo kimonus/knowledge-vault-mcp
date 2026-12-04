@@ -1,17 +1,7 @@
 # syntax=docker/dockerfile:1.11
 FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
 
-FROM python:3.12.16-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS python-base
-# The refreshed base fixes Perl and PCRE2 but still predates the OpenSSL CVE-2026-84782 fix.
-RUN apt-get update \
-    && apt-get install --yes --no-install-recommends --only-upgrade \
-      apt=2.6.2 libapt-pkg6.0=2.6.2 \
-      libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
-      libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
-      libzstd1=1.5.4+dfsg2-5+deb12u1 \
-      zlib1g=1:1.2.13.dfsg-1+deb12u1 \
-      libssl3=3.0.22-1~deb12u2 openssl=3.0.22-1~deb12u2 \
-    && rm -rf /var/lib/apt/lists/*
+FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
 
 FROM python-base AS builder
 COPY --from=uv /uv /usr/local/bin/uv
