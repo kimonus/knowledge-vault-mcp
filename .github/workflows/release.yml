@@ -265,6 +265,8 @@ jobs:
             for arch in amd64 arm64; do
               "$RUNNER_TEMP/bin/trivy" image --input "$root/$kind-layout" --platform "linux/$arch" \
                 --format json --output "$root/fresh-scans/$kind-$arch.json"
+              python3 -m scripts.ci.release_zero_critical "$root/fresh-scans/$kind-$arch.json" \
+                "$root/native/native-$kind-$arch/native-layout.json" "$arch"
             done
           done
       - name: Authenticate operator grant, residual decisions, source and protected-main context
