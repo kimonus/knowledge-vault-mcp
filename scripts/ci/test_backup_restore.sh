@@ -41,16 +41,58 @@ chmod 0755 "${work_dir}/secrets"
 chmod 0777 "${work_dir}/repository" "${work_dir}/restore"
 printf '%s\n' 'disposable-backup-password' >"${work_dir}/secrets/password"
 chmod 0444 "${work_dir}/secrets/password"
+printf '%s\n' 'local all all trust' 'hostssl all all 127.0.0.1/32 scram-sha-256' \
+  'hostssl all all ::1/128 scram-sha-256' >"${work_dir}/secrets/pg_hba.conf"
+chmod 0644 "${work_dir}/secrets/pg_hba.conf"
+
+# Generate test-only identities inside the exact image under test. The server certificate
+# names the loopback IP used below; the second certificate is deliberately untrusted.
+engine run --rm --user 0:0 --volume "${work_dir}/secrets:/secrets" \
+  --entrypoint sh "${image}" -ec '
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=127.0.0.1 \
+      -addext subjectAltName=IP:127.0.0.1 -keyout /secrets/server.key \
+      -out /secrets/server.crt >/dev/null 2>&1
+    openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=untrusted \
+      -keyout /secrets/untrusted.key -out /secrets/untrusted.crt >/dev/null 2>&1
+    chown 999:999 /secrets/server.key
+    chmod 0600 /secrets/server.key
+    chmod 0644 /secrets/server.crt /secrets/untrusted.crt
+  '
 
 database_container=$(engine run --detach --name "${database_container_name}" \
   --env POSTGRES_USER=knowledge_vault \
   --env POSTGRES_PASSWORD=disposable-database-password \
   --env POSTGRES_DB=knowledge_vault \
+  --volume "${work_dir}/secrets:/tls:ro" \
   pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf \
+  -c ssl=on -c ssl_cert_file=/tls/server.crt -c ssl_key_file=/tls/server.key \
+  -c hba_file=/tls/pg_hba.conf \
   )
 
 sh "${script_dir}/wait_for_postgres_database.sh" \
   "${database_container}" knowledge_vault knowledge_vault "${container_engine}"
+
+# Exercise the exact client against verified TLS, including rejection of an untrusted
+# CA and of incorrect database credentials. Do not rely on a successful TCP handshake.
+tls_connection='postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault?sslmode=verify-full&sslrootcert=/secrets/server.crt'
+tls_active="$(engine run --rm --network "container:${database_container}" \
+  --volume "${work_dir}/secrets:/secrets:ro" --entrypoint psql "${image}" \
+  "${tls_connection}" -At -c 'SELECT ssl FROM pg_stat_ssl WHERE pid = pg_backend_pid()')"
+test "${tls_active}" = t
+if engine run --rm --network "container:${database_container}" \
+  --volume "${work_dir}/secrets:/secrets:ro" --entrypoint psql "${image}" \
+  'postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault?sslmode=verify-full&sslrootcert=/secrets/untrusted.crt' \
+  -c 'SELECT 1' >/dev/null 2>&1; then
+  echo 'untrusted database certificate was accepted' >&2
+  exit 1
+fi
+if engine run --rm --network "container:${database_container}" \
+  --volume "${work_dir}/secrets:/secrets:ro" --entrypoint psql "${image}" \
+  'postgresql://knowledge_vault:wrong-password@127.0.0.1:5432/knowledge_vault?sslmode=verify-full&sslrootcert=/secrets/server.crt' \
+  -c 'SELECT 1' >/dev/null 2>&1; then
+  echo 'incorrect database credentials were accepted' >&2
+  exit 1
+fi
 
 engine exec "${database_container}" psql -v ON_ERROR_STOP=1 \
   -U knowledge_vault -d knowledge_vault \
@@ -75,7 +117,7 @@ while [ "${run}" -lt 3 ]; do
     --network "container:${database_container}" \
     --volume "${work_dir}/repository:/repository" \
     --volume "${work_dir}/secrets:/secrets:ro" \
-    --env DATABASE_URL=postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault \
+    --env "DATABASE_URL=${tls_connection}" \
     --env RESTIC_REPOSITORY=/repository \
     --env RESTIC_PASSWORD_FILE=/secrets/password \
     --env BACKUP_KEEP_DAILY=1 \
@@ -123,9 +165,10 @@ engine exec "${database_container}" createdb \
 engine run --rm \
   --network "container:${database_container}" \
   --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
   --entrypoint pg_restore \
   "${image}" --no-owner --no-privileges \
-  --dbname=postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault_restored \
+  --dbname='postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault_restored?sslmode=verify-full&sslrootcert=/secrets/server.crt' \
   /restore/knowledge-vault.dump
 
 row_count="$(engine exec "${database_container}" psql -At \

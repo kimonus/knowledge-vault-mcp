@@ -13,16 +13,17 @@ RUN git clone --filter=blob:none https://github.com/restic/restic.git . \
     && go run build.go \
     && ./restic version
 
-FROM postgres:17-bookworm@sha256:858bb5e98eed02eb8cafbcdc007f9a65d1b613972028944a8ec2133ccaf80d27 AS postgres-runtime
-# Keep the OpenSSL fix until the pinned base contains it; gosu is unused by this image.
+FROM postgres:17-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 AS postgres-runtime
+# Only the PostgreSQL client is needed. The server and its libxml2 dependency are
+# removed before flattening, while libpq, TLS roots and the complete client remain.
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends --only-upgrade \
-      apt=2.6.2 libapt-pkg6.0=2.6.2 \
-      libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
-      libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \
-      libzstd1=1.5.4+dfsg2-5+deb12u1 \
-      zlib1g=1:1.2.13.dfsg-1+deb12u1 \
-      libssl3=3.0.22-1~deb12u2 openssl=3.0.22-1~deb12u2 \
+      libsqlite3-0=3.46.1-7+deb13u2 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
+      libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
+      libzstd1=1.5.7+dfsg-1+deb13u1 \
+    && apt-get purge --yes postgresql-17 libxml2 \
+    && test "$(dpkg-query -W -f='${Status}' postgresql-client-17)" = 'install ok installed' \
+    && test "$(dpkg-query -W -f='${Status}' libxml2 2>/dev/null || true)" != 'install ok installed' \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu /etc/ssl/private/ssl-cert-snakeoil.key
 

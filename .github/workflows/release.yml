@@ -267,6 +267,12 @@ jobs:
                 --format json --output "$root/fresh-scans/$kind-$arch.json"
             done
           done
+          for kind in app backup; do
+            for arch in amd64 arm64; do
+              python3 -m scripts.ci.release_zero_critical "$root/fresh-scans/$kind-$arch.json" \
+                "$root/native/native-$kind-$arch/native-layout.json" "$arch"
+            done
+          done
       - name: Authenticate operator grant, residual decisions, source and protected-main context
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

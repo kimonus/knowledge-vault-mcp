@@ -3,6 +3,8 @@ name: Native release rehearsal (no publication)
 on:
   pull_request:
     paths:
+      - 'Dockerfile'
+      - 'Dockerfile.backup'
       - '.github/workflows/release*.yml'
       - 'scripts/ci/release_*.py'
       - 'scripts/ci/native_backup_archive.py'
@@ -126,6 +128,7 @@ jobs:
           python3 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"backup-import.json"; d=json.loads(p.read_bytes()); d.update(backup_restore_retention="passed", exact_config_image_id_verified=True); p.write_text(json.dumps(d,sort_keys=True)+"\n")'
       - name: Scan native export and record complete residual advisories
         id: scan
+        if: always() && steps.layout.outcome == 'success'
         env:
           TARGET_ARCH: ${{ matrix.arch }}
           IMAGE_KIND: ${{ matrix.kind }}
@@ -134,10 +137,23 @@ jobs:
           sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
           "$RUNNER_TEMP/bin/trivy" image --input "$RUNNER_TEMP/native-layout" \
             --platform "linux/$TARGET_ARCH" --format json --output "$RUNNER_TEMP/advisories.json"
-          "$RUNNER_TEMP/bin/trivy" image --input "$RUNNER_TEMP/native-layout" \
-            --platform "linux/$TARGET_ARCH" --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL
           "$RUNNER_TEMP/bin/syft" "oci-dir:$RUNNER_TEMP/native-layout" \
             -o "cyclonedx-json=$RUNNER_TEMP/sbom.cdx.json"
+      - name: Reject all Critical findings in the complete report
+        id: critical
+        if: always() && steps.scan.outcome == 'success'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          python3 -m scripts.ci.release_zero_critical "$RUNNER_TEMP/advisories.json" \
+            "$RUNNER_TEMP/native-layout.json" "$TARGET_ARCH"
+      - name: Preserve the existing fixable HIGH and CRITICAL gate
+        if: always() && steps.scan.outcome == 'success'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          "$RUNNER_TEMP/bin/trivy" image --input "$RUNNER_TEMP/native-layout" \
+            --platform "linux/$TARGET_ARCH" --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL
       - name: Record native step outcomes even after a gate fails
         if: always() && steps.export.outcome == 'success'
         env:
@@ -148,12 +164,13 @@ jobs:
           LAYOUT_OUTCOME: ${{ steps.layout.outcome }}
           RECOVERY_OUTCOME: ${{ steps.recovery.outcome }}
           SCAN_OUTCOME: ${{ steps.scan.outcome }}
+          CRITICAL_OUTCOME: ${{ steps.critical.outcome }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib
           record = {key.lower(): os.environ[key] for key in (
               "SOURCE_COMMIT", "TARGET_ARCH", "IMAGE_KIND", "EXPORT_OUTCOME",
-              "LAYOUT_OUTCOME", "RECOVERY_OUTCOME", "SCAN_OUTCOME")}
+              "LAYOUT_OUTCOME", "RECOVERY_OUTCOME", "SCAN_OUTCOME", "CRITICAL_OUTCOME")}
           record.update(published=False, source_authenticated=False)
           path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "job-outcomes.json"
           path.write_text(json.dumps(record, sort_keys=True) + "\n")

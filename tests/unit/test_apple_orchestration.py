@@ -518,6 +518,10 @@ def test_source_package_uses_only_exact_committed_allowlist():
 def test_helper_build_preserves_existing_base_security_floors():
     helper = (ROOT / "deploy/standalone/Dockerfile.apple-handoff").read_text()
     main = (ROOT / "Dockerfile").read_text()
+    base = next(line for line in main.splitlines() if line.startswith("FROM python:")).removesuffix(
+        " AS python-base"
+    )
+    assert helper.splitlines()[0] == base
     patched = main.split("FROM python-base AS builder", 1)[0].split("RUN apt-get update", 1)[1]
     assert "RUN apt-get update" + patched.rstrip() in helper
     assert "USER 10001:10001" in helper and "chown 999:999 /handoff/999" in helper

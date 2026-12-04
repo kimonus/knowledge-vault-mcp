@@ -9,6 +9,7 @@ on:
       - scripts/ci/apple_helper_native.py
       - scripts/ci/install_security_tools.sh
       - scripts/ci/release_evidence.py
+      - scripts/ci/release_zero_critical.py
       - .github/workflows/apple-helper-native.yml
   workflow_dispatch:
   workflow_call:

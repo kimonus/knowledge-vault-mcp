@@ -1,0 +1,444 @@
+{
+  "authentication_status": "pending",
+  "decision_date": "2026-12-04",
+  "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+  "kind": "operator-blocking-decision-record-pending-authentication",
+  "native_candidate_manifest_digest": "sha256:f75a810709bce80fa5f7ff7741f71bb7a1051c9892a493dd49ebd3a774f91c0c",
+  "not_affected_exceptions": false,
+  "owner_approval_authenticated": false,
+  "owner_identity": null,
+  "publication_authorized": false,
+  "risk_accepted": false,
+  "rows": [
+    {
+      "binding": {
+        "child_digest": "sha256:e6373b2ee307a21090765a30b9cbb74ea3a457de45417874145c51e1f56e1c59",
+        "config_digest": "sha256:94938c9b89290f37ff65c3b304ff88d9c227bd7d6f147935b76fe48d43ad704f",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:769465dbab9e6cbbb74f048f312a4e315484fa3b57f52ab1e6e81858f66b4c39"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "c92c50cf8ccd038394b8",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e6373b2ee307a21090765a30b9cbb74ea3a457de45417874145c51e1f56e1c59",
+        "config_digest": "sha256:94938c9b89290f37ff65c3b304ff88d9c227bd7d6f147935b76fe48d43ad704f",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:769465dbab9e6cbbb74f048f312a4e315484fa3b57f52ab1e6e81858f66b4c39"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "7ba79f9ad01ca35f7ebf",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e90888da541d7a8107c47d9cf708f6f8a01290f9da11afac7ed42b287af54b36",
+        "config_digest": "sha256:4408817ad6cd30157949c2d174b9d06ac61ae61b30cd5c7779fa32f173e4da74",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:f0debfcaee4c86b2d886a7e0e3de8497bff7a5649da96037693df1129454a815"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "315886a65145dcfe536b",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:e90888da541d7a8107c47d9cf708f6f8a01290f9da11afac7ed42b287af54b36",
+        "config_digest": "sha256:4408817ad6cd30157949c2d174b9d06ac61ae61b30cd5c7779fa32f173e4da74",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "app-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:f0debfcaee4c86b2d886a7e0e3de8497bff7a5649da96037693df1129454a815"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "7c6b0441250d49d7bcea",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:232a53a4cecf21f8bd92300ce02ee96e1208dc665db5a812a0f0ee52917e252f",
+        "config_digest": "sha256:0481f89bd2de94ebb634a18244ee46cb3c16f956c24622445ecd552021e6607a",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:6dbe96e162a737f58028290304a2bbf136b81f436c0e4da347baaca49ad29e9e"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "6e2e27dfd4436fc5fb89",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:232a53a4cecf21f8bd92300ce02ee96e1208dc665db5a812a0f0ee52917e252f",
+        "config_digest": "sha256:0481f89bd2de94ebb634a18244ee46cb3c16f956c24622445ecd552021e6607a",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "2.9.14+dfsg-1.3~deb12u6",
+          "PkgName": "libxml2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-6653",
+          "SeveritySource": "nvd",
+          "Status": "fix_deferred",
+          "VulnerabilityID": "CVE-2026-6653"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:6dbe96e162a737f58028290304a2bbf136b81f436c0e4da347baaca49ad29e9e"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "87faa4b4b7cb24d86219",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:232a53a4cecf21f8bd92300ce02ee96e1208dc665db5a812a0f0ee52917e252f",
+        "config_digest": "sha256:0481f89bd2de94ebb634a18244ee46cb3c16f956c24622445ecd552021e6607a",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-amd64",
+        "platform": "linux/amd64",
+        "scan_digest": "sha256:6dbe96e162a737f58028290304a2bbf136b81f436c0e4da347baaca49ad29e9e"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "e258b62d73179aa6e303",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:bd9f4e600bb76786849d1e425f14a2123cd3141ebc77d854f53c4a56a6535038",
+        "config_digest": "sha256:45d25d4e168c59d516ae0c123b4b52bd27980dd6712106aee04bc0e29361079b",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:bc94fcd482a464127af67a60f2c38e9389d4ddb183bee9607845c0b66ee1f322"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "c1ecbcdbe8a84c916179",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:bd9f4e600bb76786849d1e425f14a2123cd3141ebc77d854f53c4a56a6535038",
+        "config_digest": "sha256:45d25d4e168c59d516ae0c123b4b52bd27980dd6712106aee04bc0e29361079b",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "2.9.14+dfsg-1.3~deb12u6",
+          "PkgName": "libxml2",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-6653",
+          "SeveritySource": "nvd",
+          "Status": "fix_deferred",
+          "VulnerabilityID": "CVE-2026-6653"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:bc94fcd482a464127af67a60f2c38e9389d4ddb183bee9607845c0b66ee1f322"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "87a5516fac0dd8de2d0c",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "child_digest": "sha256:bd9f4e600bb76786849d1e425f14a2123cd3141ebc77d854f53c4a56a6535038",
+        "config_digest": "sha256:45d25d4e168c59d516ae0c123b4b52bd27980dd6712106aee04bc0e29361079b",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/native-layout (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "backup-arm64",
+        "platform": "linux/arm64",
+        "scan_digest": "sha256:bc94fcd482a464127af67a60f2c38e9389d4ddb183bee9607845c0b66ee1f322"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "766552391a2c2a9755f1",
+      "expires_on": null,
+      "proposal_packet": "native-head/pending-residual-critical-proposals.json",
+      "proposal_packet_digest": "sha256:e22726d6def56b0a4a3c63077e6e9baf8d8e9cdeef9e1359e7cd51521759a6d7"
+    },
+    {
+      "binding": {
+        "config_digest": "sha256:60728b62d8d61e4a6602e2b9b2bb0797d9ad160263db14bbed029128ccccfd5b",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "image_archive_digest": "sha256:ae87913a332b13cf51a4b86fd2966ce3a5378cfb0b48b16b9a8226427f33117f",
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/apple-helper-evidence/helper-image.tar (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "apple-helper-amd64",
+        "platform": "linux/amd64",
+        "producer_zip_digest": "sha256:ad6394a961d03ee4da73dba59a46b83c40f75dd257b2774c784a45b337024f4e",
+        "scan_digest": "sha256:97b95d2d8ea4994d0e073698aa2ac8e1d8e432aa04b7d91029591a6813a8d3ab"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "cc59884a8fe055b45551",
+      "expires_on": null,
+      "proposal_packet": "helper-head/supplemental-helper-critical-proposals.json",
+      "proposal_packet_digest": "sha256:ab8d373022335658401acf3db0bbffba589a4aa81d9d242213a9bbf1ea1bf096"
+    },
+    {
+      "binding": {
+        "config_digest": "sha256:60728b62d8d61e4a6602e2b9b2bb0797d9ad160263db14bbed029128ccccfd5b",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "image_archive_digest": "sha256:ae87913a332b13cf51a4b86fd2966ce3a5378cfb0b48b16b9a8226427f33117f",
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/apple-helper-evidence/helper-image.tar (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "apple-helper-amd64",
+        "platform": "linux/amd64",
+        "producer_zip_digest": "sha256:ad6394a961d03ee4da73dba59a46b83c40f75dd257b2774c784a45b337024f4e",
+        "scan_digest": "sha256:97b95d2d8ea4994d0e073698aa2ac8e1d8e432aa04b7d91029591a6813a8d3ab"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "cbd1db7a809bba2d60c2",
+      "expires_on": null,
+      "proposal_packet": "helper-head/supplemental-helper-critical-proposals.json",
+      "proposal_packet_digest": "sha256:ab8d373022335658401acf3db0bbffba589a4aa81d9d242213a9bbf1ea1bf096"
+    },
+    {
+      "binding": {
+        "config_digest": "sha256:673119a65b880821effef88bd5e66cb8c5f1afec2f3ae456688fba152bd2514e",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "3.40.1-2+deb12u2",
+          "PkgName": "libsqlite3-0",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-7458",
+          "SeveritySource": "nvd",
+          "Status": "affected",
+          "VulnerabilityID": "CVE-2025-7458"
+        },
+        "image_archive_digest": "sha256:24a8f0f2d7f90ca24ab843e8dfe331a7a314ec00f58d6bc08c80b94fc4e1d8ae",
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/apple-helper-evidence/helper-image.tar (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "apple-helper-arm64",
+        "platform": "linux/arm64",
+        "producer_zip_digest": "sha256:1ee325e88310cc1239690c30cdd4eedec294c16392dd81e7ff7f06e57e41cb27",
+        "scan_digest": "sha256:7929fc900840144e226d6e06c9c74a82bab1ca1cca20332694b0e56344565b5d"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "3b97b2e89625fc205d58",
+      "expires_on": null,
+      "proposal_packet": "helper-head/supplemental-helper-critical-proposals.json",
+      "proposal_packet_digest": "sha256:ab8d373022335658401acf3db0bbffba589a4aa81d9d242213a9bbf1ea1bf096"
+    },
+    {
+      "binding": {
+        "config_digest": "sha256:673119a65b880821effef88bd5e66cb8c5f1afec2f3ae456688fba152bd2514e",
+        "declared_source": "80da8e1d75d6feb03945eec7ff713504a2a8aadf",
+        "finding": {
+          "FixedVersion": "",
+          "InstalledVersion": "1:1.2.13.dfsg-1+deb12u1",
+          "PkgName": "zlib1g",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2023-45853",
+          "SeveritySource": "nvd",
+          "Status": "will_not_fix",
+          "VulnerabilityID": "CVE-2023-45853"
+        },
+        "image_archive_digest": "sha256:24a8f0f2d7f90ca24ab843e8dfe331a7a314ec00f58d6bc08c80b94fc4e1d8ae",
+        "location": {
+          "Class": "os-pkgs",
+          "Target": "/home/runner/work/_temp/apple-helper-evidence/helper-image.tar (debian 12.15)",
+          "Type": "debian"
+        },
+        "native_child": "apple-helper-arm64",
+        "platform": "linux/arm64",
+        "producer_zip_digest": "sha256:1ee325e88310cc1239690c30cdd4eedec294c16392dd81e7ff7f06e57e41cb27",
+        "scan_digest": "sha256:7929fc900840144e226d6e06c9c74a82bab1ca1cca20332694b0e56344565b5d"
+      },
+      "decision": "require-patched-replacement",
+      "decision_date": "2026-12-04",
+      "decision_id": "c2d653b68781730cd7dd",
+      "expires_on": null,
+      "proposal_packet": "helper-head/supplemental-helper-critical-proposals.json",
+      "proposal_packet_digest": "sha256:ab8d373022335658401acf3db0bbffba589a4aa81d9d242213a9bbf1ea1bf096"
+    }
+  ],
+  "schema_version": 1,
+  "total_individual_decisions": 14,
+  "workbook_commit": "e5b260aeeebe8dacdd6f6fae692853da424ba21c",
+  "workbook_path": "reviews/task0018-final-closure-2026-12-04/individual-owner-decision-workbook.json",
+  "workbook_repository": "kimonus/knowledge-vault-coordination",
+  "workbook_sha256": "sha256:21b809210102438edd374aeefb5263fd6e2d9ed6bdeefbaf0001ca51901a0edc"
+}
