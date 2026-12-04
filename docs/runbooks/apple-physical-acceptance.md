@@ -8,6 +8,18 @@ encrypted backup repositories and fresh restore targets, injects process failure
 owned fixtures. Other workloads on either VM must be accounted for before authorization. It never
 installs engines, resets a VM/store, pulls images or downloads a model.
 
+Before authorizing execution, inspect both existing engines without enrollment or fixture creation:
+
+```sh
+python3 deploy/standalone/apple-preflight.py --machine MACHINE_NAME --connection ROOTLESS_CONNECTION
+```
+
+Substitute the existing named running Machine and its matching rootless connection. A successful
+JSON result confirms only the existing host and engine identity predicates. It explicitly reports
+that image/model inputs, identity enrollment and physical acceptance were not checked. The probe
+uses the existing engine inspection and Machine SSH guard; it does not start or stop VMs, enroll
+state, pull images or run the physical suite. A refusal is not an acceptance result.
+
 Use a reviewed exact source candidate, or a separately verified extracted standalone distribution.
 For an extracted distribution, supply `source-manifest-sha256` in the configuration: obtain the
 `SOURCE.json` digest from the authenticated distribution inventory, rather than trusting a digest

@@ -48,6 +48,9 @@ stable release.
 
 ### Portability preparation
 
+- Add a read-only Apple host and engine preflight that does not enroll fixture state. It does not
+  check images or models or establish physical acceptance, and requires already running engines.
+
 - Add a separate fenced Docker Desktop service/TLS/full-model adapter, durable credential generations,
   shared native migration/forward recovery, encrypted fresh restore/retention, restartable owned
   resource cleanup and private host-control cleanup. Add one physical execution runner for both

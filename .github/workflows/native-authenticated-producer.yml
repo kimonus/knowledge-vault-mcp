@@ -1,0 +1,228 @@
+name: Native authenticated producer draft (no release publication)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-authenticated-producer-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native:
+    permissions:
+      contents: read
+      id-token: write
+    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        kind: [app, backup]
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          version: v0.37.2
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - name: Require native runner and adequate capacity
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          case "$TARGET_ARCH" in amd64) test "$(uname -m)" = x86_64;; arm64) test "$(uname -m)" = aarch64;; esac
+          test -z "${DOCKER_HOST:-}"
+          test -z "${DOCKER_CONTEXT:-}"
+          test -z "${DOCKER_DEFAULT_PLATFORM:-}"
+          daemon_arch=$(docker info --format '{{.Architecture}}')
+          case "$TARGET_ARCH:$daemon_arch" in amd64:x86_64|amd64:amd64|arm64:aarch64|arm64:arm64) ;; *) exit 1;; esac
+          docker_root=$(docker info --format '{{.DockerRootDir}}')
+          df -h "$docker_root" "$RUNNER_TEMP"
+          test "$(df -Pk "$docker_root" | awk 'NR==2 {print $4}')" -ge 12000000
+      - name: Export native image with SBOM and provenance, without pushing
+        id: export
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          IMAGE_KIND: ${{ matrix.kind }}
+        run: |
+          set -eu
+          git diff --exit-code
+          git diff --cached --exit-code
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, subprocess
+          source = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
+          tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}']).decode().strip()
+          paths = ['.github/workflows/release-rehearsal.yml', '.dockerignore', 'pyproject.toml', 'uv.lock',
+              'Dockerfile.backup' if os.environ['IMAGE_KIND'] == 'backup' else 'Dockerfile']
+          value = {'source': source, 'tree': tree, 'kind': os.environ['IMAGE_KIND'], 'arch': os.environ['TARGET_ARCH'],
+              'inputs': {path: 'sha256:'+hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() for path in paths}}
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'source-receipt.json').write_text(
+              json.dumps(value, sort_keys=True, separators=(',', ':'))+'\n')
+          PY
+          dockerfile=Dockerfile
+          if [ "$IMAGE_KIND" = backup ]; then dockerfile=Dockerfile.backup; fi
+          source_sha=$(git rev-parse HEAD)
+          # A local export name makes BuildKit populate in-toto subjects. The OCI exporter
+          # still writes only a local file; neither naming nor tagging pushes an image.
+          docker buildx build --platform "linux/$TARGET_ARCH" --file "$dockerfile" \
+            --tag "kv-native-$IMAGE_KIND:rehearsal-$source_sha" \
+            --provenance=mode=max \
+            --attest type=sbom,generator=docker.io/docker/buildkit-syft-scanner@sha256:ae4f3b554449e7e25548e7d8ccc029d17357348e30c6e3df01b92bc93654d6a9 \
+            --output "type=oci,dest=$RUNNER_TEMP/$IMAGE_KIND-$TARGET_ARCH.tar" .
+      - name: Materialize verified native OCI layout for scanners
+        id: layout
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          IMAGE_KIND: ${{ matrix.kind }}
+        run: |
+          set -eu
+          python3 -m scripts.ci.native_oci_layout "$RUNNER_TEMP/$IMAGE_KIND-$TARGET_ARCH.tar" \
+            "$TARGET_ARCH" "$RUNNER_TEMP/native-layout" "$RUNNER_TEMP/native-layout.json"
+      - name: Recover with the exact native backup child
+        id: recovery
+        if: matrix.kind == 'backup'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          # Stage, expand and load only the exported backup child. The converter never contacts
+          # the daemon or a registry and preserves config bytes and every rootfs diff_id.
+          python3 -m scripts.ci.native_backup_archive "$RUNNER_TEMP/backup-$TARGET_ARCH.tar" \
+            "$TARGET_ARCH" "$RUNNER_TEMP/backup-load.tar" "$RUNNER_TEMP/backup-import.json"
+          image_id=$(python3 -c 'import json,os; print(json.load(open(os.environ["RUNNER_TEMP"]+"/backup-import.json"))["expected_docker_image_id"])')
+          # A daemon error is not evidence that an image was absent. Only remove the exact
+          # image ID if a successful pre-load inventory established that this job introduced it.
+          known_images=$(docker image ls --quiet --no-trunc)
+          existed=false
+          if printf '%s\n' "$known_images" | grep -Fxq "$image_id"; then existed=true; fi
+          cleanup() {
+            status=$?
+            trap - EXIT INT TERM
+            if [ "$existed" = false ]; then docker image rm "$image_id" > /dev/null 2>&1 || true; fi
+            rm -f "$RUNNER_TEMP/backup-load.tar"
+            exit "$status"
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          docker load --input "$RUNNER_TEMP/backup-load.tar"
+          test "$(docker image inspect --format '{{.Id}}' "$image_id")" = "$image_id"
+          test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image_id")" = "linux/$TARGET_ARCH"
+          timeout 300 sh scripts/ci/test_backup_restore.sh "$image_id"
+          python3 -c 'import json,os,pathlib; p=pathlib.Path(os.environ["RUNNER_TEMP"])/"backup-import.json"; d=json.loads(p.read_bytes()); d.update(backup_restore_retention="passed", exact_config_image_id_verified=True); p.write_text(json.dumps(d,sort_keys=True)+"\n")'
+      - name: Scan native export and record complete residual advisories
+        id: scan
+        if: always() && steps.layout.outcome == 'success'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          IMAGE_KIND: ${{ matrix.kind }}
+        run: |
+          set -eu
+          sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
+          "$RUNNER_TEMP/bin/trivy" image --input "$RUNNER_TEMP/native-layout" \
+            --platform "linux/$TARGET_ARCH" --format json --output "$RUNNER_TEMP/advisories.json"
+          "$RUNNER_TEMP/bin/syft" "oci-dir:$RUNNER_TEMP/native-layout" \
+            -o "cyclonedx-json=$RUNNER_TEMP/sbom.cdx.json"
+      - name: Reject all Critical findings in the complete report
+        id: critical
+        if: always() && steps.scan.outcome == 'success'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          python3 -m scripts.ci.release_zero_critical "$RUNNER_TEMP/advisories.json" \
+            "$RUNNER_TEMP/native-layout.json" "$TARGET_ARCH"
+      - name: Preserve the existing fixable HIGH and CRITICAL gate
+        if: always() && steps.scan.outcome == 'success'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          "$RUNNER_TEMP/bin/trivy" image --input "$RUNNER_TEMP/native-layout" \
+            --platform "linux/$TARGET_ARCH" --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL
+      - name: Record native step outcomes even after a gate fails
+        if: always() && steps.export.outcome == 'success'
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+          TARGET_ARCH: ${{ matrix.arch }}
+          IMAGE_KIND: ${{ matrix.kind }}
+          EXPORT_OUTCOME: ${{ steps.export.outcome }}
+          LAYOUT_OUTCOME: ${{ steps.layout.outcome }}
+          RECOVERY_OUTCOME: ${{ steps.recovery.outcome }}
+          SCAN_OUTCOME: ${{ steps.scan.outcome }}
+          CRITICAL_OUTCOME: ${{ steps.critical.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          record = {key.lower(): os.environ[key] for key in (
+              "SOURCE_COMMIT", "TARGET_ARCH", "IMAGE_KIND", "EXPORT_OUTCOME",
+              "LAYOUT_OUTCOME", "RECOVERY_OUTCOME", "SCAN_OUTCOME", "CRITICAL_OUTCOME")}
+          record.update(published=False, source_authenticated=False)
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "job-outcomes.json"
+          path.write_text(json.dumps(record, sort_keys=True) + "\n")
+          PY
+      - uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        with:
+          cosign-release: v3.1.3
+      - name: Bind exact native build and evidence to this producer run
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+          IMAGE_KIND: ${{ matrix.kind }}
+        run: |
+          set -eu
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib
+          root = pathlib.Path(os.environ["RUNNER_TEMP"])
+          kind, arch = os.environ["IMAGE_KIND"], os.environ["TARGET_ARCH"]
+          names = [f"{kind}-{arch}.tar", "source-receipt.json", "native-layout.json",
+                   "job-outcomes.json", "advisories.json", "sbom.cdx.json"]
+          if kind == "backup":
+              names.append("backup-import.json")
+          def digest(path):
+              h = hashlib.sha256()
+              with path.open("rb") as stream:
+                  for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                      h.update(chunk)
+              return "sha256:" + h.hexdigest()
+          value = {"schema": "knowledge-vault-native-producer-v1",
+                   "repository": os.environ["GITHUB_REPOSITORY"],
+                   "source": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF"],
+                   "run_id": os.environ["GITHUB_RUN_ID"],
+                   "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+                   "kind": kind, "arch": arch,
+                   "subjects": {name: digest(root / name) for name in sorted(names)}}
+          (root / "producer-statement.json").write_text(
+              json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n")
+          PY
+          cosign sign-blob --yes --bundle "$RUNNER_TEMP/producer.sigstore.json" \
+            "$RUNNER_TEMP/producer-statement.json"
+      - name: Retain producer signature bundle
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-producer-${{ matrix.kind }}-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/producer-statement.json
+            ${{ runner.temp }}/producer.sigstore.json
+          retention-days: 1
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.export.outcome == 'success'
+        with:
+          name: native-${{ matrix.kind }}-${{ matrix.arch }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.kind }}-${{ matrix.arch }}.tar
+            ${{ runner.temp }}/advisories.json
+            ${{ runner.temp }}/sbom.cdx.json
+            ${{ runner.temp }}/backup-import.json
+            ${{ runner.temp }}/native-layout.json
+            ${{ runner.temp }}/job-outcomes.json
+            ${{ runner.temp }}/source-receipt.json
+          retention-days: 1
+          if-no-files-found: error
+
