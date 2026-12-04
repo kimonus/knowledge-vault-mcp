@@ -522,6 +522,8 @@ def test_helper_build_preserves_existing_base_security_floors():
         " AS python-base"
     )
     assert helper.splitlines()[0] == base
+    patched = main.split("FROM python-base AS builder", 1)[0].split("RUN apt-get update", 1)[1]
+    assert "RUN apt-get update" + patched.rstrip() in helper
     assert "USER 10001:10001" in helper and "chown 999:999 /handoff/999" in helper
     ignore = (ROOT / "deploy/standalone/Dockerfile.apple-handoff.dockerignore").read_text()
     assert ignore.splitlines() == ["**", "!Dockerfile.apple-handoff", "!apple-handoff.py"]

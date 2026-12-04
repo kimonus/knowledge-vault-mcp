@@ -2,6 +2,11 @@
 FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
 
 FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends --only-upgrade \
+      libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
+      openssl-provider-legacy=3.5.10-1~deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM python-base AS builder
 COPY --from=uv /uv /usr/local/bin/uv
