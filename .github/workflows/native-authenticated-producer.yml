@@ -60,7 +60,7 @@ jobs:
           import hashlib, json, os, pathlib, subprocess
           source = subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip()
           tree = subprocess.check_output(['git', 'rev-parse', 'HEAD^{tree}']).decode().strip()
-          paths = ['.github/workflows/release-rehearsal.yml', '.dockerignore', 'pyproject.toml', 'uv.lock',
+          paths = ['.github/workflows/native-authenticated-producer.yml', '.dockerignore', 'pyproject.toml', 'uv.lock',
               'Dockerfile.backup' if os.environ['IMAGE_KIND'] == 'backup' else 'Dockerfile']
           value = {'source': source, 'tree': tree, 'kind': os.environ['IMAGE_KIND'], 'arch': os.environ['TARGET_ARCH'],
               'inputs': {path: 'sha256:'+hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest() for path in paths}}

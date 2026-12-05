@@ -1,6 +1,7 @@
 """The read-only wrapper uses the existing fail-closed engine guards."""
 
 import runpy
+import sys
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -44,3 +45,17 @@ def test_host_guard_failure_prevents_all_engine_access(preflight):
     with pytest.raises(RuntimeError):
         inspect("test-machine", "test-connection")
     desktop.assert_not_called()
+
+
+def test_cli_refusal_does_not_expose_exception_details(monkeypatch, capsys):
+    script = Path(__file__).resolve().parents[2] / "deploy/standalone/apple-preflight.py"
+    module = runpy.run_path(str(script))
+    main = module["main"]
+    monkeypatch.setitem(
+        main.__globals__, "inspect", Mock(side_effect=RuntimeError("private detail"))
+    )
+    monkeypatch.setattr(sys, "argv", [str(script), "--machine", "m", "--connection", "c"])
+    assert main() == 1
+    output = capsys.readouterr()
+    assert output.out == "Apple read-only preflight refused (RuntimeError)\n"
+    assert "private detail" not in output.out + output.err

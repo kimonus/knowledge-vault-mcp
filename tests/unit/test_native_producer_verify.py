@@ -26,6 +26,8 @@ def test_workflow_fences_the_oidc_producer_to_manual_main():
     assert set(job["strategy"]["matrix"]["kind"]) == {"app", "backup"}
     commands = "\n".join(step.get("run", "") for step in job["steps"])
     assert "cosign sign-blob" in commands
+    assert ".github/workflows/native-authenticated-producer.yml" in commands
+    assert ".github/workflows/release-rehearsal.yml" not in commands
     assert "docker push" not in commands
     assert "gh release" not in commands
 
