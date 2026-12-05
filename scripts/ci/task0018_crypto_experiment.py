@@ -1,4 +1,5 @@
 """Synthetic experiment only; no project candidate, signing key, or trust anchor."""
+import base64
 import hashlib
 import json
 import os
@@ -47,9 +48,16 @@ with tempfile.TemporaryDirectory() as directory:
     print("PASS: signature positive", flush=True)
     verify("wrong.pub", expected=1)
     print("PASS: wrong signer rejected", flush=True)
-    statement.write_bytes(statement.read_bytes() + b" ")
+    bundle_path = pathlib.Path("bundle.json")
+    original_bundle = bundle_path.read_bytes()
+    bundle = json.loads(original_bundle)
+    signature = bytearray(base64.b64decode(bundle["messageSignature"]["signature"]))
+    signature[-1] ^= 1
+    bundle["messageSignature"]["signature"] = base64.b64encode(signature).decode()
+    bundle_path.write_text(json.dumps(bundle))
     verify(expected=1)
     print("PASS: signature tampering rejected", flush=True)
+    bundle_path.write_bytes(original_bundle)
     write()
     verify()
     payload["source"] = "b" * 40
