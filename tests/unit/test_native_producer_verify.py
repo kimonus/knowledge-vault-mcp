@@ -1,5 +1,7 @@
 """Producer verification refuses mismatched source, run and subject bytes."""
 
+import json
+
 import pytest
 import yaml
 from scripts.ci import native_producer_verify as producer
@@ -56,6 +58,32 @@ def evidence(tmp_path, monkeypatch):
     ]
     for name in names:
         (files / name).write_bytes(name.encode())
+    (files / "source-receipt.json").write_text(
+        json.dumps(
+            {
+                "source": "b" * 40,
+                "tree": "c" * 40,
+                "kind": "app",
+                "arch": "amd64",
+                "inputs": {producer.WORKFLOW: "sha256:" + "d" * 64},
+            }
+        )
+    )
+    (files / "job-outcomes.json").write_text(
+        json.dumps(
+            {
+                "source_commit": "b" * 40,
+                "image_kind": "app",
+                "target_arch": "amd64",
+                "published": False,
+                "export_outcome": "success",
+                "layout_outcome": "success",
+                "scan_outcome": "success",
+                "critical_outcome": "success",
+                "recovery_outcome": "skipped",
+            }
+        )
+    )
     record = {
         "schema": "knowledge-vault-native-producer-v1",
         "repository": trust.REPOSITORY,
@@ -115,5 +143,24 @@ def test_refuses_substitution(evidence, mutation, tmp_path):
         target = args[3] / "app-amd64.tar"
         target.unlink()
         target.symlink_to(tmp_path / "other")
+    with pytest.raises(trust.TrustError):
+        producer.verify(*args)
+
+
+@pytest.mark.parametrize(
+    "name,field",
+    [
+        ("source-receipt.json", "source"),
+        ("job-outcomes.json", "critical_outcome"),
+    ],
+)
+def test_refuses_signed_but_contradictory_receipt(evidence, name, field):
+    args, record = evidence
+    path = args[3] / name
+    value = json.loads(path.read_bytes())
+    value[field] = "different"
+    path.write_text(json.dumps(value))
+    record["subjects"][name] = producer.file_digest(path)
+    args[0].write_bytes(release_manifest.canonical(record))
     with pytest.raises(trust.TrustError):
         producer.verify(*args)

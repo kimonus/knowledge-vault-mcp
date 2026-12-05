@@ -137,6 +137,44 @@ def verify(
             and file_digest(subjects / name) == inventory[name],
             "producer subject differs",
         )
+
+    # Validate semantic claims against the authenticated bytes, not an editable sidecar.
+    # Read each small JSON document again and bind that exact snapshot to the signed digest.
+    def authenticated_json(name):
+        value = trust.read(subjects / name)
+        trust.require(trust.digest(value) == inventory[name], "producer document changed")
+        try:
+            parsed = trust.oci_index._parse_json(value)
+        except (ValueError, UnicodeError, RecursionError) as exc:
+            raise trust.TrustError("invalid producer document") from exc
+        trust.require(isinstance(parsed, dict), "invalid producer document")
+        return parsed
+
+    receipt = authenticated_json("source-receipt.json")
+    trust.require(
+        receipt.get("source") == source
+        and receipt.get("kind") == kind
+        and receipt.get("arch") == arch
+        and isinstance(receipt.get("tree"), str)
+        and bool(trust.SHA.fullmatch(receipt["tree"]))
+        and isinstance(receipt.get("inputs"), dict)
+        and isinstance(receipt["inputs"].get(WORKFLOW), str)
+        and bool(trust.DIGEST.fullmatch(receipt["inputs"][WORKFLOW])),
+        "producer source receipt differs",
+    )
+    outcome = authenticated_json("job-outcomes.json")
+    trust.require(
+        outcome.get("source_commit") == source
+        and outcome.get("image_kind") == kind
+        and outcome.get("target_arch") == arch
+        and outcome.get("published") is False
+        and all(
+            outcome.get(key) == "success"
+            for key in ("export_outcome", "layout_outcome", "scan_outcome", "critical_outcome")
+        )
+        and outcome.get("recovery_outcome") == ("success" if kind == "backup" else "skipped"),
+        "producer job outcome differs",
+    )
     return {
         "producer_signature_verified": True,
         "release_authorized": False,
