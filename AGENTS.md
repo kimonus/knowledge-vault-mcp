@@ -122,6 +122,15 @@ prohibition on publicly exposing the device-bearer endpoint.
 - Never work on `main`. Start every task on its own branch and merge through a pull request;
   `main` is protected and requires the `quality`, `supply-chain`, `kubernetes`, and `inspector`
   checks.
+- Treat a feature as complete only after its intended changes have been reviewed, required checks
+  have passed, the pull request has been merged, and obsolete working branches have been removed.
+  Continue through review, fixes, checks, and merge within the user's authorized scope; an open
+  pull request or an idle branch is not completion. Close superseded or abandoned pull requests
+  and delete their obsolete remote branches after preserving any needed evidence. Keep branches
+  only for work currently in progress; do not retain archive branches as substitutes for durable
+  commit and evidence references. If a necessary external decision or check blocks completion,
+  report the blocker and exact next action rather than claiming the task is complete. Never bypass
+  required reviews, security checks, or explicit authorization boundaries to satisfy this rule.
 - One agent per working tree. If another agent or session may be active in this checkout, use a
   separate `git worktree` and branch instead of editing the same files.
 - Commit everything the change needs, including new files. Before opening a pull request, check
