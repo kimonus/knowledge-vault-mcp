@@ -10,8 +10,8 @@ pending statements below describe the earlier publication, before this verdict.
 
 Application PR140 was already squash-merged at `b02615f78cdc2caa5c3538adb80ea11582bbb335` by
 ChatGPT under explicit operator authorization. Its tree `87fbcc91be9846b53f988b00a61f0235b27d74ba`
-is identical to reviewed head `983b0696b3827deb273ba9eda110d4acf49bd59d`, retained under
-`archive/native-linux-podman-reviewed-983b069`. All ten exact-SHA push workflows on protected
+is identical to reviewed head [`983b0696b3827deb273ba9eda110d4acf49bd59d`](https://github.com/kimonus/knowledge-vault-mcp/pull/140/commits/983b0696b3827deb273ba9eda110d4acf49bd59d).
+All ten exact-SHA push workflows on protected
 main succeeded, including quality, supply-chain, kubernetes and inspector. Coordination PR56
 merged at `ecacf7b9629cd0239b9f6a363f6bcb9ae4200427`, retaining the reviewed history and tree.
 The continuation's coordination packet records immutable-object and manifest verification.
@@ -41,8 +41,7 @@ were not supplied in this continuation. All prior immutable handoffs and finding
 
 The application squash merge is `35b9fec36e6619508ac1b4c0d2569913789a754b` (PR139), with tree
 `211d7645462b7e37f662e7783a52ebe00472210b`, identical to reviewed
-`dbb8cca225b097021449e0c24e7cfe2c4330a615`. Archive branch
-`archive/native-arm64-real-model-reviewed-dbb8cca` retains that exact reviewed HEAD. All nine
+[`dbb8cca225b097021449e0c24e7cfe2c4330a615`](https://github.com/kimonus/knowledge-vault-mcp/pull/139/commits/dbb8cca225b097021449e0c24e7cfe2c4330a615). All nine
 exact-SHA push workflows on protected main passed: 15 successful jobs, three expected optional
 skips, including all four required checks. These results were observed after actual completion.
 
