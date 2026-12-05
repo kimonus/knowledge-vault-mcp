@@ -1,5 +1,8 @@
 name: Synthetic offline signature experiment
-on: [workflow_dispatch]
+on:
+  push:
+    branches: [test/task0018-synthetic-crypto]
+  workflow_dispatch:
 permissions: {}
 jobs:
   crypto:
