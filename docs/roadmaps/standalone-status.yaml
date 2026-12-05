@@ -34,7 +34,7 @@ ci_verification:
     independent_arm64_platform_acceptance: accepted_operator_reported
     accepted_application_merge: 35b9fec36e6619508ac1b4c0d2569913789a754b
     accepted_reviewed_head: dbb8cca225b097021449e0c24e7cfe2c4330a615
-    retained_archive: archive/native-arm64-real-model-reviewed-dbb8cca
+    reviewed_pull_request: https://github.com/kimonus/knowledge-vault-mcp/pull/139
     coordination_merge: b25afc3e249f3ab967d6df0e8af046c7ff950cf5
     acceptance_record: docs/reviews/native-linux-podman.md
   native_rootless_podman_lifecycle:
