@@ -16,4 +16,6 @@ jobs:
         with:
           cosign-release: v3.1.3
       - name: Run synthetic cryptography inside an isolated network namespace
-        run: sudo unshare --net -- python3 scripts/ci/task0018_crypto_experiment.py
+        run: |
+          sudo install -m 0755 "$(command -v cosign)" /usr/local/bin/cosign
+          sudo unshare --net -- python3 scripts/ci/task0018_crypto_experiment.py
