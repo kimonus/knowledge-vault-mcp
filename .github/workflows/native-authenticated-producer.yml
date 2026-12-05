@@ -14,7 +14,7 @@ jobs:
   native:
     permissions:
       contents: read
-      id-token: write
+    environment: native-producer-signing
     if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     strategy:
       fail-fast: false
@@ -174,6 +174,8 @@ jobs:
         env:
           TARGET_ARCH: ${{ matrix.arch }}
           IMAGE_KIND: ${{ matrix.kind }}
+          COSIGN_PASSWORD: ${{ secrets.NATIVE_PRODUCER_KEY_PASSWORD }}
+          PRODUCER_KEY: ${{ secrets.NATIVE_PRODUCER_SIGNING_KEY }}
         run: |
           set -eu
           python3 - <<'PY'
@@ -192,6 +194,7 @@ jobs:
               return "sha256:" + h.hexdigest()
           value = {"schema": "knowledge-vault-native-producer-v1",
                    "repository": os.environ["GITHUB_REPOSITORY"],
+                   "workflow": ".github/workflows/native-authenticated-producer.yml",
                    "source": os.environ["GITHUB_SHA"], "ref": os.environ["GITHUB_REF"],
                    "run_id": os.environ["GITHUB_RUN_ID"],
                    "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
@@ -200,7 +203,15 @@ jobs:
           (root / "producer-statement.json").write_text(
               json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n")
           PY
-          cosign sign-blob --yes --bundle "$RUNNER_TEMP/producer.sigstore.json" \
+          test -n "$PRODUCER_KEY" && test -n "$COSIGN_PASSWORD"
+          umask 077
+          printf '%s' "$PRODUCER_KEY" > "$RUNNER_TEMP/producer.key"
+          unset PRODUCER_KEY
+          trap 'rm -f "$RUNNER_TEMP/producer.key"' EXIT
+          cosign signing-config create --out "$RUNNER_TEMP/offline-signing.json"
+          cosign sign-blob --yes --key "$RUNNER_TEMP/producer.key" \
+            --signing-config "$RUNNER_TEMP/offline-signing.json" \
+            --bundle "$RUNNER_TEMP/producer.sigstore.json" \
             "$RUNNER_TEMP/producer-statement.json"
       - name: Retain producer signature bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -21,7 +21,8 @@ def test_workflow_fences_the_oidc_producer_to_manual_main():
     assert workflow["permissions"] == {"contents": "read"}
     assert set(workflow["jobs"]) == {"native"}
     job = workflow["jobs"]["native"]
-    assert job["permissions"] == {"contents": "read", "id-token": "write"}
+    assert job["permissions"] == {"contents": "read"}
+    assert job["environment"] == "native-producer-signing"
     assert "refs/heads/main" in job["if"]
     assert "github.event_name == 'workflow_dispatch'" in job["if"]
     assert set(job["strategy"]["matrix"]["arch"]) == {"amd64", "arm64"}
@@ -87,6 +88,7 @@ def evidence(tmp_path, monkeypatch):
     record = {
         "schema": "knowledge-vault-native-producer-v1",
         "repository": trust.REPOSITORY,
+        "workflow": producer.WORKFLOW,
         "source": "b" * 40,
         "ref": "refs/heads/main",
         "run_id": "42",
@@ -123,9 +125,8 @@ def test_mocked_signature_requires_exact_workflow_and_does_not_authorize_release
     assert result["producer_signature_verified"] is True
     assert result["release_authorized"] is False
     command = args[-1].calls[-1]
-    assert "--certificate-github-workflow-sha" in command
-    assert "workflow_dispatch" in command
-    assert producer.WORKFLOW in " ".join(command)
+    assert "--key" in command
+    assert "--insecure-ignore-tlog" in command
 
 
 @pytest.mark.parametrize("mutation", ["source", "run", "subject", "root", "symlink"])
