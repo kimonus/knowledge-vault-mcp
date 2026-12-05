@@ -23,8 +23,7 @@ def test_workflow_fences_the_oidc_producer_to_manual_main():
     job = workflow["jobs"]["native"]
     assert job["permissions"] == {"contents": "read"}
     assert job["environment"] == "native-producer-signing"
-    assert "refs/heads/main" in job["if"]
-    assert "github.event_name == 'workflow_dispatch'" in job["if"]
+    assert job["if"] == "${{ false }}"
     assert set(job["strategy"]["matrix"]["arch"]) == {"amd64", "arm64"}
     assert set(job["strategy"]["matrix"]["kind"]) == {"app", "backup"}
     commands = "\n".join(step.get("run", "") for step in job["steps"])

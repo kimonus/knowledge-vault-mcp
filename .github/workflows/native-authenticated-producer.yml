@@ -15,7 +15,8 @@ jobs:
     permissions:
       contents: read
     environment: native-producer-signing
-    if: github.event.repository.private == false && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+    # Disabled until private artifact retention and exclusive key custody are verified.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:

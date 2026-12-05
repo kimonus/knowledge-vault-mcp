@@ -1,26 +1,43 @@
 # Native producer draft: constraints and verification
 
-Status: **not accepted**. The new workflow and standalone verifier do not alter the existing
-publisher policy and must not be used to authorize release. They have not been independently
-reviewed or tested with a real producer-issued signature. The old retained rehearsal artifacts
-remain unauthenticated by a build-time signature.
+Status: **not accepted; do not dispatch**. The proposed key-based producer and verifier do not
+authorize release or establish a production trust anchor. The existing publisher is not wired
+to this draft. The historical retained artifacts have no build-time producer signature.
 
-The draft producer signs a statement containing the source, GitHub run and attempt, matrix
-coordinates, and hashes of the exported archive and evidence. The verifier checks the expected
-workflow certificate identity, issuer, source, ref and trigger with an independently supplied
-trusted root and Cosign digest. It hashes the named files and refuses receipt or job-outcome
-contradictions. The signed run number is a workflow assertion; the verifier does not independently
-query GitHub's run API. It does not validate the OCI graph, decide protection or release status,
-or establish platform acceptance. Those checks remain separate.
+The signed statement includes repository, workflow path, source, ref, run, attempt, matrix
+coordinates, and hashes of the exported archive and evidence. The verifier requires an
+independently approved public-key digest, a pinned Cosign binary, the exact expected context,
+subject bytes, and consistent source and job-outcome receipts. It runs in the existing isolated
+offline verifier. Offline public-key verification deliberately omits transparency-log checks:
+this key's identity and custody must instead be established independently. A signature proves
+possession of that key, not that GitHub ran the claimed workflow. Source-tree/input hashes,
+GitHub run identity and success, branch protection, authorized key custody, artifact graph,
+and independent review require separate validation. The verifier always reports release
+authorization and independent build review as false.
 
-For this public repository, the proposed public Sigstore signing flow records a public
-transparency-log entry. The current task prohibits publication, so do not dispatch the workflow
-until a compatible signing/trust mechanism is independently reviewed and authorized within that
-boundary. Disabling transparency verification is not a substitute. See
-[Sigstore's security model](https://docs.sigstore.dev/about/security/) and
-[GitHub's artifact-attestation model](https://docs.github.com/en/actions/concepts/security/artifact-attestations).
+The prototype requires an encrypted signing key and password as environment secrets and a
+protected `native-producer-signing` environment. **The workflow does not establish or check the
+environment protection policy.** GitHub can create an unprotected environment automatically;
+its name alone is no security boundary. A repository-level secret would permit other workflows
+to obtain the key. A trusted key's availability to untrusted workflows, modified source, or
+operator retrospective signing would defeat build-time producer authentication. Before any
+deployment, independently establish a protected, exclusive signing boundary and obtain operator
+approval for its existing or new trust anchor. Do not copy the owner's authorization key.
 
-Local tests use a fake verifier and do not demonstrate cryptographic validity. The production
-adapter requires a fixed Cosign and isolated user/network namespaces. Those prerequisites were not
-available in the execution environment. A real, separately authorized positive and negative test
-and independent security and implementation reviews remain required.
+The repository is public; publishing unpublished candidate artifacts to its Actions artifacts
+may disclose them. The draft's artifact upload has not been approved as a private evidence channel.
+Do not run it for an unpublished candidate until that channel and its access controls are reviewed.
+An empty Cosign signing configuration and network isolation are both required: a previous
+synthetic test demonstrated that merely disabling the default signing config still attempted
+to reach the public transparency log, although its network namespace blocked the connection.
+
+Synthetic [run 47497433712](https://github.com/kimonus/knowledge-vault-mcp/actions/runs/47497433712)
+tested verifier prototype `18b981e71c922d903c8c58767489697e888810c1` with disposable keys and
+real offline Cosign signatures. It accepted the expected statement and rejected a different key,
+changed signature, source substitution, changed artifact and a signed contradictory source
+receipt. The wrapper ran from a privileged context on a disposable GitHub runner within an
+outer network namespace. The runner's ordinary user could not execute the existing wrapper;
+these tests do not prove production custody or unprivileged-host compatibility.
+
+The implementation and its security model remain independently unreviewed. This document is a
+constraint record, not an approval, security review, production trust policy, or release grant.
