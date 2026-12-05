@@ -23,6 +23,7 @@ with tempfile.TemporaryDirectory() as directory:
     cosign = "/usr/local/bin/cosign"
     command(cosign, "generate-key-pair", "--output-key-prefix", "producer")
     command(cosign, "generate-key-pair", "--output-key-prefix", "wrong")
+    command(cosign, "signing-config", "create", "--out", "offline.json")
     pathlib.Path("artifact").write_bytes(b"synthetic artifact")
     payload = {"repository": "synthetic/repo", "source": "a" * 40, "workflow": "synthetic.yml",
                "run": 42, "attempt": 1, "artifact": digest(pathlib.Path("artifact")),
@@ -34,7 +35,7 @@ with tempfile.TemporaryDirectory() as directory:
 
     def sign():
         command(cosign, "sign-blob", "--yes", "--key", "producer.key", "--bundle", "bundle.json",
-                "--use-signing-config=false", str(statement))
+                "--signing-config", "offline.json", str(statement))
 
     def verify(key="producer.pub", expected=0):
         command(cosign, "verify-blob", "--key", key, "--bundle", "bundle.json",
