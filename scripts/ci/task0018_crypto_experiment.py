@@ -7,6 +7,7 @@ import pathlib
 import subprocess
 import tempfile
 from scripts.ci.release_trust import OfflineVerifier, TrustError
+from scripts.ci import native_producer_verify as producer, release_manifest, release_trust
 
 
 def command(*args, expected=0):
@@ -86,3 +87,63 @@ with tempfile.TemporaryDirectory() as directory:
     if payload["source"] == payload["receipt_source"]:
         raise RuntimeError("contradictory receipt accepted")
     print("PASS: signed contradictory synthetic receipt rejected", flush=True)
+
+    subjects = pathlib.Path("subjects")
+    subjects.mkdir()
+    source = "a" * 40
+    names = ["app-amd64.tar", "source-receipt.json", "native-layout.json", "job-outcomes.json",
+             "advisories.json", "sbom.cdx.json"]
+    for name in names:
+        (subjects / name).write_bytes(name.encode())
+    receipt = {"source": source, "tree": "b" * 40, "kind": "app", "arch": "amd64",
+               "inputs": {producer.WORKFLOW: "sha256:" + "c" * 64}}
+    (subjects / "source-receipt.json").write_text(json.dumps(receipt))
+    outcome = {"source_commit": source, "image_kind": "app", "target_arch": "amd64",
+               "published": False, "export_outcome": "success", "layout_outcome": "success",
+               "scan_outcome": "success", "critical_outcome": "success", "recovery_outcome": "skipped"}
+    (subjects / "job-outcomes.json").write_text(json.dumps(outcome))
+    record = {"schema": "knowledge-vault-native-producer-v1", "repository": release_trust.REPOSITORY,
+              "workflow": producer.WORKFLOW, "source": source, "ref": "refs/heads/main", "run_id": "42",
+              "run_attempt": "1", "kind": "app", "arch": "amd64"}
+
+    def seal_record():
+        record["subjects"] = {name: producer.file_digest(subjects / name) for name in names}
+        statement.write_bytes(release_manifest.canonical(record))
+        sign()
+
+    def actual_verify(key="producer.pub", expected=0, expected_source=source):
+        key_path = pathlib.Path(key).resolve()
+        try:
+            result = producer.verify(statement.resolve(), pathlib.Path("bundle.json").resolve(), key_path,
+                subjects.resolve(), expected_source, "42", "1", "app", "amd64",
+                release_trust.digest(key_path.read_bytes()), release_trust.binary_digest(pathlib.Path(cosign)))
+        except TrustError:
+            if expected == 0:
+                raise
+        else:
+            if expected or not result["producer_signature_verified"]:
+                raise RuntimeError("unexpected producer verifier acceptance")
+
+    seal_record()
+    actual_verify()
+    actual_verify("wrong.pub", expected=1)
+    actual_verify(expected=1, expected_source="d" * 40)
+    print("PASS: real producer verifier positive, wrong signer, and source substitution", flush=True)
+    original_bundle = bundle_path.read_bytes()
+    bundle = json.loads(original_bundle)
+    signature = bytearray(base64.b64decode(bundle["messageSignature"]["signature"]))
+    signature[-1] ^= 1
+    bundle["messageSignature"]["signature"] = base64.b64encode(signature).decode()
+    bundle_path.write_text(json.dumps(bundle))
+    actual_verify(expected=1)
+    bundle_path.write_bytes(original_bundle)
+    print("PASS: real producer verifier rejected signature tampering", flush=True)
+    (subjects / "app-amd64.tar").write_bytes(b"substitute")
+    actual_verify(expected=1)
+    print("PASS: real producer verifier rejected artifact substitution", flush=True)
+    (subjects / "app-amd64.tar").write_bytes(b"app-amd64.tar")
+    receipt["source"] = "d" * 40
+    (subjects / "source-receipt.json").write_text(json.dumps(receipt))
+    seal_record()
+    actual_verify(expected=1)
+    print("PASS: real producer verifier rejected signed contradictory receipt", flush=True)
