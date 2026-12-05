@@ -6,6 +6,7 @@ import os
 import pathlib
 import subprocess
 import tempfile
+from scripts.ci.release_trust import OfflineVerifier, TrustError
 
 
 def command(*args, expected=0):
@@ -39,8 +40,17 @@ with tempfile.TemporaryDirectory() as directory:
                 "--signing-config", "offline.json", str(statement))
 
     def verify(key="producer.pub", expected=0):
-        command(cosign, "verify-blob", "--key", key, "--bundle", "bundle.json",
-                "--insecure-ignore-tlog", str(statement), expected=expected)
+        args = [cosign, "verify-blob", "--key", str(pathlib.Path(key).resolve()), "--bundle",
+                str(pathlib.Path("bundle.json").resolve()), "--insecure-ignore-tlog",
+                str(statement.resolve())]
+        try:
+            OfflineVerifier().run(args, pathlib.Path(directory))
+        except TrustError:
+            if expected == 0:
+                raise
+        else:
+            if expected != 0:
+                raise RuntimeError("invalid signature unexpectedly verified")
 
     write()
     sign()
