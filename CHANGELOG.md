@@ -19,6 +19,11 @@ stable release.
 
 ### Security
 
+- Upgrade glibc in the application, backup, Apple helper and Dashboard images for
+  CVE-2026-136270. Operators upgrading should replace the images they use according to the
+  existing release procedure.
+- Upgrade util-linux packages in the Dashboard image for CVE-2026-53613.
+
 - Refresh the application and Apple credential-handoff helper to a pinned Debian Trixie Python
   base and pinned security updates. The backup image uses the PostgreSQL 17 client on Trixie
   without the server or libxml2. Operators upgrading must replace all three images and run the

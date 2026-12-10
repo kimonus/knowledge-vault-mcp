@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid4
@@ -71,3 +72,18 @@ async def test_admission_bound_records_dropped_events(monkeypatch: pytest.Monkey
     await service.record_security("forbidden")
     await service.record_security("arbitrary-untrusted-category")
     assert USAGE_EVENTS.labels(outcome="security_dropped")._value.get() == security_dropped + 1
+
+
+async def test_slow_accounting_times_out_without_escaping() -> None:
+    @asynccontextmanager
+    async def slow() -> AsyncIterator[None]:
+        await asyncio.sleep(0.2)
+        yield
+
+    class SlowSessions:
+        begin = staticmethod(slow)
+
+    service = AnalyticsService(SlowSessions(), {}, write_timeout_seconds=0.01)  # type: ignore[arg-type]
+    failures = USAGE_EVENTS.labels(outcome="analytics_failure")._value.get()
+    await service.record("search_knowledge", "device", "ok")
+    assert USAGE_EVENTS.labels(outcome="analytics_failure")._value.get() == failures + 1

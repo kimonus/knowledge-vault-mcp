@@ -66,6 +66,7 @@ def build_container(
         database.sessions,
         client_families(settings.analytics_client_families),
         client_names(settings.analytics_client_names),
+        write_timeout_seconds=settings.analytics_write_timeout_seconds,
     )
     ingestion = IngestionService(database.sessions, settings, analytics)
     search = SearchService(database.sessions, settings, effective_embedder)

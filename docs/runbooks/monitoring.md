@@ -46,6 +46,10 @@ The `knowledge_vault_usage_events_total{outcome="analytics_failure"}` counter si
 accounting. To bound load, each process admits at most 100 accounting attempts per second with
 at most eight concurrent writes; excess increments `outcome="analytics_dropped"`. The aggregate
 usage table is separate from the restricted security counters below.
+Each accounting write has a one-second deadline, configurable with
+`KNOWLEDGE_VAULT_ANALYTICS_WRITE_TIMEOUT_SECONDS` from 0.05 to 5 seconds. Expiry records an
+accounting failure and the application continues; increasing it can reduce dropped events on a
+slow database but can add latency to the triggering operation.
 
 The operation breakdown distinguishes initial `search_knowledge` calls from
 `search_knowledge_page` continuation calls. The read/write/maintenance groups exclude sensitive

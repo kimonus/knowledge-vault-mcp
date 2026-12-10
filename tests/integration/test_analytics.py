@@ -19,7 +19,10 @@ async def test_concurrent_accounting_and_retention(integration_container) -> Non
         await session.execute(text("TRUNCATE security_hourly"))
         await session.execute(text("TRUNCATE client_hourly"))
     service = AnalyticsService(
-        container.database.sessions, {"device-a": "codex"}, {"device-a": "workstation"}
+        container.database.sessions,
+        {"device-a": "codex"},
+        {"device-a": "workstation"},
+        write_timeout_seconds=5,
     )
     await asyncio.gather(*(service.record("search_knowledge", "device-a", "ok") for _ in range(10)))
     restarted = AnalyticsService(container.database.sessions, {})

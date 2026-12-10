@@ -125,6 +125,7 @@ class Settings(BaseSettings):
     analytics_client_families: str = Field(default="{}", max_length=32768, repr=False)
     analytics_client_names: str = Field(default="{}", max_length=32768, repr=False)
     analytics_retention_days: int = Field(default=90, ge=1, le=365)
+    analytics_write_timeout_seconds: float = Field(default=1.0, ge=0.05, le=5.0)
     security_retention_days: int = Field(default=30, ge=1, le=90)
     database_url_file: str | None = Field(default=None, repr=False, exclude=True)
     token_pepper_file: str | None = Field(default=None, repr=False, exclude=True)

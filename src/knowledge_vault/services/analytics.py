@@ -121,10 +121,13 @@ class AnalyticsService:
         sessions: async_sessionmaker[AsyncSession],
         families: dict[str, str],
         names: dict[str, str] | None = None,
+        *,
+        write_timeout_seconds: float = 1.0,
     ) -> None:
         self._sessions = sessions
         self._families = families
         self._names = names or {}
+        self._write_timeout_seconds = write_timeout_seconds
         self._window = 0
         self._events_in_window = 0
         self._slots = asyncio.Semaphore(8)
@@ -141,7 +144,11 @@ class AnalyticsService:
         self._events_in_window += 1
         try:
             now = datetime.now(UTC)
-            async with asyncio.timeout(0.25), self._slots, self._sessions.begin() as session:
+            async with (
+                asyncio.timeout(self._write_timeout_seconds),
+                self._slots,
+                self._sessions.begin() as session,
+            ):
                 await session.execute(
                     text("""
                         INSERT INTO usage_hourly (hour, operation, family, outcome, count)
@@ -239,7 +246,11 @@ class AnalyticsService:
     ) -> None:
         """Record each committed batch once, without affecting its committed result."""
         try:
-            async with asyncio.timeout(0.25), self._slots, self._sessions.begin() as session:
+            async with (
+                asyncio.timeout(self._write_timeout_seconds),
+                self._slots,
+                self._sessions.begin() as session,
+            ):
                 committed_at = await session.scalar(
                     text("""
                         INSERT INTO ingestion_analytics_receipts (batch_id, recorded_at)
@@ -296,7 +307,11 @@ class AnalyticsService:
     async def record_artifact(self, artifact_id: UUID, retention_days: int) -> None:
         """Count committed uploads once without retaining content, names or content hashes."""
         try:
-            async with asyncio.timeout(0.25), self._slots, self._sessions.begin() as session:
+            async with (
+                asyncio.timeout(self._write_timeout_seconds),
+                self._slots,
+                self._sessions.begin() as session,
+            ):
                 receipt = (
                     await session.execute(
                         text("""
@@ -348,7 +363,11 @@ class AnalyticsService:
             return
         self._events_in_window += 1
         try:
-            async with asyncio.timeout(0.25), self._slots, self._sessions.begin() as session:
+            async with (
+                asyncio.timeout(self._write_timeout_seconds),
+                self._slots,
+                self._sessions.begin() as session,
+            ):
                 await session.execute(
                     text("""
                         INSERT INTO security_hourly (hour, category, count)
