@@ -8,6 +8,8 @@ stable release.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
 ### Added
 
 - Add content-free hourly MCP activity aggregates, client-family configuration, retention,
