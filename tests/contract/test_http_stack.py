@@ -40,6 +40,117 @@ async def base_url(integration_container, serve) -> str:
     return await serve(create_app(integration_container))
 
 
+async def test_security_summary_requires_admin(
+    integration_container, base_url, reader_token, raw_token, mcp_connect
+):
+    # Response delivery can precede completion of the outer telemetry middleware.
+    await integration_container.analytics.record_security("forbidden")
+    async with httpx.AsyncClient(base_url=base_url) as client:
+        missing = await client.get("/api/v1/statistics")
+        assert missing.status_code == 401
+        invalid = await client.get(
+            "/api/v1/statistics", headers={"Authorization": "Bearer synthetic-invalid-canary"}
+        )
+        assert invalid.status_code == 401
+        denied = await client.get(
+            "/api/v1/security/summary", headers={"Authorization": f"Bearer {reader_token}"}
+        )
+        assert denied.status_code == 403
+        allowed = await client.get(
+            "/api/v1/security/summary", headers={"Authorization": f"Bearer {raw_token}"}
+        )
+        assert allowed.status_code == 200
+        assert allowed.json()["counts"].get("forbidden", 0) >= 1
+        assert allowed.json()["counts"].get("missing_credentials", 0) >= 1
+        assert allowed.json()["counts"].get("invalid_credentials", 0) >= 1
+        assert "synthetic-invalid-canary" not in allowed.text
+        assert allowed.json()["daily"]
+        invalid = await client.get(
+            "/api/v1/security/summary?days=31", headers={"Authorization": f"Bearer {raw_token}"}
+        )
+        assert invalid.status_code == 422
+        trends = await client.get(
+            "/api/v1/analytics/trends?days=1", headers={"Authorization": f"Bearer {reader_token}"}
+        )
+        assert trends.status_code == 200 and trends.json()["available"] is True
+        assert (
+            await client.get(
+                "/api/v1/analytics/trends?days=91",
+                headers={"Authorization": f"Bearer {reader_token}"},
+            )
+        ).status_code == 422
+    async with mcp_connect(base_url, reader_token) as reader:
+        failed, _ = await reader.call("get_security_summary", {})
+        assert failed
+    async with mcp_connect(base_url, raw_token) as admin:
+        failed, result = await admin.call("get_security_summary", {})
+        assert not failed
+        assert result["completeness"] == "unknown"
+
+
+async def test_search_activity_distinguishes_pages(
+    integration_container, base_url, reader_token, mcp_connect
+) -> None:
+    from sqlalchemy import text
+
+    container = integration_container
+    async with container.database.sessions.begin() as session:
+        await session.execute(text("TRUNCATE usage_hourly"))
+    batch = await container.ingestion.begin("test-user", "pagination-analytics", 1, 2)
+    await container.ingestion.append(
+        "test-user",
+        batch.id,
+        1,
+        [item("Synthetic telescope alpha"), item("Synthetic telescope beta")],
+    )
+    await container.ingestion.commit("test-user", batch.id)
+    async with mcp_connect(base_url, reader_token) as reader:
+        failed, first = await reader.call("search_knowledge", {"query": "telescope", "limit": 1})
+        assert not failed and first["next_cursor"]
+        failed, _ = await reader.call(
+            "search_knowledge", {"query": "telescope", "limit": 1, "cursor": first["next_cursor"]}
+        )
+        assert not failed
+    async with container.database.sessions() as session:
+        rows = (
+            await session.execute(
+                text("SELECT operation, sum(count) FROM usage_hourly GROUP BY operation")
+            )
+        ).all()
+    counts = dict(rows)
+    assert counts["search_knowledge"] == 1
+    assert counts["search_knowledge_page"] == 1
+    trend = await container.analytics.usage_trend(1)
+    assert trend is not None
+    assert trend[0]["mcp_search_attempts"] == 1
+    assert trend[0]["mcp_search_page_attempts"] == 1
+
+
+async def test_http_activity_uses_authenticated_configured_identity(
+    integration_container, reader_token
+):
+    from sqlalchemy import text
+
+    container = integration_container
+    container.analytics._names["reader"] = "reader-device"
+    async with container.database.sessions.begin() as session:
+        await session.execute(text("TRUNCATE usage_hourly, client_hourly"))
+    app = create_app(container)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app), base_url="http://vault.test"
+    ) as client:
+        response = await client.get(
+            "/api/v1/statistics",
+            headers={"Authorization": f"Bearer {reader_token}", "User-Agent": "forged-canary"},
+        )
+        assert response.status_code == 200
+    activity = await container.analytics.summary()
+    assert activity is not None
+    assert activity["http_requests_by_period"]["24_hours"] == 1
+    assert activity["clients"][0]["name"] == "reader-device"
+    assert "forged-canary" not in str(activity)
+
+
 async def test_mcp_flush_rejects_items_individually_and_explains_errors(
     integration_container, base_url, mcp_connect, writer_token, reader_token
 ) -> None:
@@ -259,6 +370,9 @@ async def test_metrics_are_recorded_and_route_labels_are_bounded(
     assert 'knowledge_vault_mcp_tool_calls_total{outcome="ok",tool="search"}' in after
     assert "knowledge_vault_search_duration_seconds_count{" in after
     assert 'knowledge_vault_database_pool_connections{state="checkedout"}' in after
+    assert "knowledge_vault_database_size_available 1.0" in after
+    assert "knowledge_vault_embedding_oldest_pending_available 1.0" in after
+    assert "knowledge_vault_embedding_oldest_pending_present 0.0" in after
     assert ready.json() == {"status": "ready", "database": True, "embedding": "enabled"}
 
 

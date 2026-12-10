@@ -19,6 +19,7 @@ from knowledge_vault.persistence.tables import (
     ArtifactRow,
     AssertionArtifactRow,
 )
+from knowledge_vault.services.analytics import AnalyticsService
 from knowledge_vault.services.errors import (
     BatchIncompleteError,
     ConflictError,
@@ -71,9 +72,15 @@ class ArtifactContent:
 class ArtifactService:
     """Chunked, idempotent upload of text artifacts and bounded reads of their content."""
 
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], settings: Settings) -> None:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        settings: Settings,
+        analytics: AnalyticsService | None = None,
+    ) -> None:
         self._sessions = sessions
         self._settings = settings
+        self._analytics = analytics
 
     async def begin(
         self,
@@ -202,7 +209,12 @@ class ArtifactService:
     async def commit(self, principal_id: str, artifact_id: UUID) -> StoredArtifact:
         for _ in range(2):
             try:
-                return await self._commit_once(principal_id, artifact_id)
+                result = await self._commit_once(principal_id, artifact_id)
+                if self._analytics is not None:
+                    await self._analytics.record_artifact(
+                        artifact_id, self._settings.analytics_retention_days
+                    )
+                return result
             except IntegrityError as error:
                 # Another upload stored the same content first; the rerun records a duplicate.
                 if not _lost_content_race(error):

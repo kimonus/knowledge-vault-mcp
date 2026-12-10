@@ -19,6 +19,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, deferred, mapped_column, relationship
@@ -47,6 +48,106 @@ def _one_of(column: str, values: type[StrEnum]) -> str:
 
 class Base(DeclarativeBase):
     pass
+
+
+class ObservabilityInstallationRow(Base):
+    __tablename__ = "observability_installation"
+    __table_args__ = (CheckConstraint("id = 1", name="ck_observability_installation_singleton"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    installed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class UsageHourlyRow(Base):
+    __tablename__ = "usage_hourly"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="ck_usage_hourly_count"),
+        CheckConstraint(
+            "family IN ('chatgpt','codex','copilot','dashboard','automation','other','unknown')",
+            name="ck_usage_hourly_family",
+        ),
+        CheckConstraint("outcome IN ('ok','rejected','error')", name="ck_usage_hourly_outcome"),
+    )
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    operation: Mapped[str] = mapped_column(String(80), primary_key=True)
+    family: Mapped[str] = mapped_column(String(16), primary_key=True)
+    outcome: Mapped[str] = mapped_column(String(16), primary_key=True)
+    count: Mapped[int] = mapped_column(BigInteger)
+
+
+class SecurityHourlyRow(Base):
+    __tablename__ = "security_hourly"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="ck_security_hourly_count"),
+        CheckConstraint(
+            "category IN ('unauthorized','forbidden','rate_limited','oversized',"
+            "'sensitive_attempt','sensitive_success','deletion_attempt','deletion_success',"
+            "'invalid_host','invalid_origin','authenticated','missing_credentials',"
+            "'invalid_credentials','secret_rejection')",
+            name="ck_security_hourly_category",
+        ),
+    )
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    category: Mapped[str] = mapped_column(String(32), primary_key=True)
+    count: Mapped[int] = mapped_column(BigInteger)
+
+
+class ClientHourlyRow(Base):
+    __tablename__ = "client_hourly"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="ck_client_hourly_count"),
+        CheckConstraint(
+            "client ~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$'", name="ck_client_hourly_name"
+        ),
+        CheckConstraint(
+            "family IN ('chatgpt','codex','copilot','dashboard','automation','other','unknown')",
+            name="ck_client_hourly_family",
+        ),
+    )
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    client: Mapped[str] = mapped_column(String(48), primary_key=True)
+    family: Mapped[str] = mapped_column(String(16))
+    count: Mapped[int] = mapped_column(BigInteger)
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class IngestionHourlyRow(Base):
+    __tablename__ = "ingestion_hourly"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="ck_ingestion_hourly_count"),
+        CheckConstraint(
+            "outcome IN ('inserted','confirmed_existing','enriched_updated',"
+            "'superseded','rejected')",
+            name="ck_ingestion_hourly_outcome",
+        ),
+    )
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    outcome: Mapped[str] = mapped_column(String(32), primary_key=True)
+    count: Mapped[int] = mapped_column(BigInteger)
+
+
+class IngestionAnalyticsReceiptRow(Base):
+    __tablename__ = "ingestion_analytics_receipts"
+    batch_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ArtifactIngestionHourlyRow(Base):
+    __tablename__ = "artifact_ingestion_hourly"
+    __table_args__ = (
+        CheckConstraint("count > 0", name="ck_artifact_ingestion_count"),
+        CheckConstraint("outcome IN ('stored','duplicate')", name="ck_artifact_ingestion_outcome"),
+    )
+    hour: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    outcome: Mapped[str] = mapped_column(String(16), primary_key=True)
+    count: Mapped[int] = mapped_column(BigInteger)
+
+
+class ArtifactAnalyticsReceiptRow(Base):
+    __tablename__ = "artifact_analytics_receipts"
+    artifact_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 
 class AssertionRow(Base):
@@ -457,6 +558,18 @@ class TopicAliasRow(Base):
 class AssertionUsageRow(Base):
     __tablename__ = "assertion_usage"
     __table_args__ = (
+        Index(
+            "ix_assertion_usage_retrieval_rank",
+            text("retrieval_count DESC"),
+            "assertion_id",
+            postgresql_where=text("retrieval_count > 0"),
+        ),
+        Index(
+            "ix_assertion_usage_use_rank",
+            text("use_count DESC"),
+            "assertion_id",
+            postgresql_where=text("use_count > 0"),
+        ),
         CheckConstraint(
             "retrieval_count >= 0 AND explicit_fetch_count >= 0 AND use_count >= 0 "
             "AND explicit_fetch_count <= retrieval_count",

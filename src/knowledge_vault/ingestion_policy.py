@@ -60,7 +60,11 @@ procedures; link necessary parts explicitly after commit. Use typed provenance f
 never transcripts. Use purpose=maintenance for reconciliation and verification reads. Repair
 metadata through update_knowledge_metadata with a fetched revision; changed meaning still requires
 supersession. Resolve questions and complete plans only with actual evidence. Access counts do not
-establish truth or authorize deletion. Report actual usage only for assertions used in the task."""
+establish truth or authorize deletion. When an assertion materially contributes to an answer or
+task, report it with report_knowledge_usage if the client has write permission. Fetching an
+assertion or seeing it in search results alone is not use. Reporting is idempotent when the same
+event ID is retried and does not change confidence or verification. Retrieval-only clients must
+not acquire additional permissions merely to report usage; unreported usage is unknown."""
 
 
 def build_ingestion_instructions(

@@ -1,5 +1,10 @@
 # Threat model
 
+Hourly usage and security aggregates contain fixed categories and counts, never request bodies,
+queries, IP addresses, assertion text, or principal IDs. Security summaries require admin scope.
+Collection is rate-bounded and best effort, so absence of a signal does not prove absence of
+activity. The database journal is not tamper-proof; backups retain aggregates independently.
+
 Standalone release publication requires a separately pinned Ed25519 authorizer and a short-lived
 signed grant binding the exact policy/source/tag/native manifest, individual scan-bound decisions,
 approved repositories and supplemental exact-source release scope. Authenticated GitHub metadata

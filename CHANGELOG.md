@@ -8,6 +8,15 @@ stable release.
 
 ## [Unreleased]
 
+### Added
+
+- Add content-free hourly MCP activity aggregates, client-family configuration, retention,
+  lifetime utilization and quality statistics, and additional bounded runtime metrics. Upgrade
+  requires the `0007_usage_analytics` database migration before starting updated services.
+- Add restricted, best-effort aggregate security signals and an optional watchdog volume threshold.
+- Accept caller-supplied request IDs only when they are UUIDs; other values are replaced to avoid
+  copying arbitrary request data into logs.
+
 ### Security
 
 - Refresh the application and Apple credential-handoff helper to a pinned Debian Trixie Python

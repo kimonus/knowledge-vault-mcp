@@ -9,6 +9,7 @@ from knowledge_vault.embeddings.base import EmbeddingProvider
 from knowledge_vault.embeddings.providers import SentenceTransformerProvider
 from knowledge_vault.persistence.database import Database
 from knowledge_vault.services.administration import AdministrationService
+from knowledge_vault.services.analytics import AnalyticsService, client_families, client_names
 from knowledge_vault.services.artifacts import ArtifactService
 from knowledge_vault.services.ingestion import IngestionService
 from knowledge_vault.services.inspection import InspectionService
@@ -35,6 +36,7 @@ class Container:
     usage: UsageService
     temporal: TemporalService
     inspection: InspectionService
+    analytics: AnalyticsService
     tracer: Any | None = None
 
 
@@ -60,9 +62,16 @@ def build_container(
             manifest_path=settings.embedding_manifest_path,
             manifest_sha256=settings.embedding_manifest_sha256,
         )
-    ingestion = IngestionService(database.sessions, settings)
+    analytics = AnalyticsService(
+        database.sessions,
+        client_families(settings.analytics_client_families),
+        client_names(settings.analytics_client_names),
+    )
+    ingestion = IngestionService(database.sessions, settings, analytics)
     search = SearchService(database.sessions, settings, effective_embedder)
-    administration = AdministrationService(database.sessions, ingestion)
+    administration = AdministrationService(
+        database.sessions, ingestion, usage_tracking_enabled=settings.usage_tracking_enabled
+    )
     operations = OperationsService(database.sessions)
     return Container(
         settings=settings,
@@ -73,12 +82,13 @@ def build_container(
         ingestion=ingestion,
         search=search,
         administration=administration,
-        artifacts=ArtifactService(database.sessions, settings),
+        artifacts=ArtifactService(database.sessions, settings, analytics),
         operations=operations,
         embedder=effective_embedder,
         maintenance=MaintenanceService(database.sessions),
         usage=UsageService(database.sessions),
         temporal=TemporalService(database.sessions),
         inspection=InspectionService(database.read_sessions, settings, effective_embedder),
+        analytics=analytics,
         tracer=tracer,
     )

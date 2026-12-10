@@ -78,6 +78,13 @@ async def test_migration_batch_idempotency_dedup_search_worker_and_forgetting(
     result = await ingestion.commit(principal, batch.id)
     assert result.counts.inserted == 2
     assert result.counts.rejected == 1
+    assert (await container.analytics.security_summary()).get("secret_rejection", 0) >= 1
+    from knowledge_vault.watchdog import evaluate
+
+    container.settings = container.settings.model_copy(
+        update={"watchdog_secret_rejections_24h_threshold": 1}
+    )
+    assert "secret_rejections_high" in [finding.code for finding in await evaluate(container)]
     assert result.counts.embedding_pending == 2
     assert (await ingestion.commit(principal, batch.id)) == result
     async with container.database.sessions() as session:
@@ -137,6 +144,18 @@ async def test_migration_batch_idempotency_dedup_search_worker_and_forgetting(
 
     statistics = await container.administration.statistics()
     assert statistics["assertions_total"] == 2
+    utilization = statistics["utilization"]
+    assert (
+        utilization["retrieved_assertions"] + utilization["never_observed_retrieved_assertions"]
+        == 2
+    )
+    assert utilization["retrieved_assertions"] >= 1
+    assert utilization["reported_used_assertions"] == 0
+    percentages = statistics["utilization_percentages"]
+    assert percentages["observed_retrieved"] + percentages["never_observed_retrieved"] == 100
+    assert statistics["most_retrieved"]
+    assert statistics["most_used"] == []
+    assert statistics["quality"]["missing_observation_date"] == 2
 
 
 @pytest.mark.integration
