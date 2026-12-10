@@ -24,6 +24,7 @@ spec:
           securityContext: {runAsNonRoot: true, runAsUser: {{ .Values.backup.runAsUser }}, runAsGroup: {{ .Values.backup.runAsGroup }}, fsGroup: {{ .Values.backup.runAsGroup }}, seccompProfile: {type: RuntimeDefault}}
           containers:
             - name: backup
+              terminationMessagePolicy: FallbackToLogsOnError
               image: {{ include "knowledge-vault.image" .Values.backupImage }}
               imagePullPolicy: {{ .Values.backupImage.pullPolicy }}
               env:
