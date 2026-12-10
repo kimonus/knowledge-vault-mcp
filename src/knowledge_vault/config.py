@@ -175,8 +175,8 @@ class Settings(BaseSettings):
     embedding_batch_size: int = Field(default=32, ge=1, le=256)
     embedding_max_attempts: int = Field(default=5, ge=1, le=20)
     embedding_claim_timeout_seconds: int = Field(default=900, ge=30, le=86_400)
-    rate_read_per_minute: int = Field(default=120, ge=1)
-    rate_write_per_minute: int = Field(default=30, ge=1)
+    rate_read_per_minute: int = Field(default=300, ge=1)
+    rate_write_per_minute: int = Field(default=120, ge=1)
     rate_admin_per_minute: int = Field(default=10, ge=1)
     # Watchdog thresholds. A heartbeat older than these is reported as a problem.
     watchdog_worker_max_age_seconds: int = Field(default=900, ge=60)
