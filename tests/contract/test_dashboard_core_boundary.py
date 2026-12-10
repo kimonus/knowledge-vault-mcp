@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
 from knowledge_vault.api.app import create_app as core_app
 from knowledge_vault.persistence.tables import AssertionUsageRow, MaintenanceEventRow
@@ -25,6 +25,7 @@ async def test_dashboard_real_core_inspection_and_credential_separation(
     from knowledge_vault_dashboard.config import Settings
 
     integration_container.settings.inspection_principals = "reader"
+    integration_container.analytics._names["reader"] = "inspection-device"
     upstream = core_app(integration_container)
     transport = httpx.ASGITransport(upstream)
     browser_credential = "dashboard-browser-only-synthetic-credential"
@@ -133,6 +134,22 @@ async def test_dashboard_real_core_inspection_and_credential_separation(
                 assert response.headers["content-type"] == "application/json"
         for path in [f"contexts/{uuid4()}", f"artifacts/{uuid4()}"]:
             assert (await browser.get(PREFIX + path)).status_code == 404
+        async with integration_container.database.sessions() as session:
+            assert (
+                await session.scalar(
+                    text("SELECT count(*) FROM client_hourly WHERE client = 'inspection-device'")
+                )
+                == 0
+            )
+            assert (
+                await session.scalar(
+                    text(
+                        "SELECT count(*) FROM usage_hourly "
+                        "WHERE operation LIKE 'http:%:/api/v1/read/%'"
+                    )
+                )
+                == 0
+            )
         for credential in [browser_credential, cookie]:
             for path in ["/api/v1/read/capabilities", "/api/v1/statistics", "/mcp"]:
                 assert (

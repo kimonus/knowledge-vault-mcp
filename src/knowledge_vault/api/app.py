@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager, suppress
 from uuid import UUID
 
@@ -6,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from sqlalchemy import func, select
 from sqlalchemy.pool import QueuePool
 
 from knowledge_vault.api.auth import require_scope
@@ -50,15 +52,26 @@ from knowledge_vault.domain.responses import (
     ForgetPreviewResponse,
     ForgetResultResponse,
     SearchResponse,
+    SecuritySummaryResponse,
     StateResolutionResponse,
     StatisticsResponse,
     TemporalAttachmentResponse,
     TemporalDiagnosticsResponse,
+    UsageTrendResponse,
 )
 from knowledge_vault.domain.temporal import ResolutionRequest
 from knowledge_vault.mcp.server import artifact_page, create_mcp_server
-from knowledge_vault.observability.metrics import DB_POOL, HEARTBEAT_AGE
+from knowledge_vault.observability.metrics import (
+    DB_POOL,
+    DB_SIZE,
+    DB_SIZE_AVAILABLE,
+    EMBEDDING_OLDEST_PENDING,
+    EMBEDDING_OLDEST_PENDING_AVAILABLE,
+    EMBEDDING_OLDEST_PENDING_PRESENT,
+    HEARTBEAT_AGE,
+)
 from knowledge_vault.persistence.schema_guard import SchemaGuard
+from knowledge_vault.persistence.tables import EmbeddingJobRow
 from knowledge_vault.services.errors import KnowledgeVaultError, RateLimitedError
 
 
@@ -114,12 +127,16 @@ def create_app(container: Container) -> FastAPI:
             authenticator=container.cloudflare_authenticator,
             required_hosts=container.settings.cloudflare_access_public_host_set,
             private_hosts=container.settings.cloudflare_access_private_host_set,
+            analytics=container.analytics,
         )
     app.add_middleware(
         OriginValidationMiddleware,
         allowed_origins=frozenset(container.settings.cors_origin_list),
+        analytics=container.analytics,
     )
-    app.add_middleware(ObservabilityMiddleware, tracer=container.tracer)
+    app.add_middleware(
+        ObservabilityMiddleware, tracer=container.tracer, analytics=container.analytics
+    )
     if container.settings.cors_origin_list:
         app.add_middleware(
             CORSMiddleware,
@@ -136,7 +153,9 @@ def create_app(container: Container) -> FastAPI:
     if schema_guard is not None:
         app.add_middleware(SchemaGuardMiddleware, ready=schema_guard.ready)
         app.add_middleware(
-            StandaloneHostMiddleware, allowed_hosts=container.settings.standalone_allowed_host_set
+            StandaloneHostMiddleware,
+            allowed_hosts=container.settings.standalone_allowed_host_set,
+            analytics=container.analytics,
         )
 
     @app.exception_handler(KnowledgeVaultError)
@@ -210,6 +229,24 @@ def create_app(container: Container) -> FastAPI:
             DB_POOL.labels(state="checkedin").set(pool.checkedin())
             DB_POOL.labels(state="checkedout").set(pool.checkedout())
             DB_POOL.labels(state="overflow").set(pool.overflow())
+        DB_SIZE_AVAILABLE.set(0)
+        EMBEDDING_OLDEST_PENDING_AVAILABLE.set(0)
+        with suppress(Exception):
+            async with asyncio.timeout(0.5), container.database.sessions() as session:
+                size = await session.scalar(select(func.pg_database_size(func.current_database())))
+                if size is not None:
+                    DB_SIZE.set(int(size))
+                    DB_SIZE_AVAILABLE.set(1)
+                oldest = await session.scalar(
+                    select(
+                        func.extract(
+                            "epoch", func.clock_timestamp() - func.min(EmbeddingJobRow.created_at)
+                        )
+                    ).where(EmbeddingJobRow.state == "pending")
+                )
+                EMBEDDING_OLDEST_PENDING.set(max(0.0, float(oldest)) if oldest is not None else 0)
+                EMBEDDING_OLDEST_PENDING_PRESENT.set(1 if oldest is not None else 0)
+                EMBEDDING_OLDEST_PENDING_AVAILABLE.set(1)
         # A scrape must still answer when the database is down.
         with suppress(Exception):
             for name, heartbeat in (await container.operations.heartbeats()).items():
@@ -419,25 +456,56 @@ def create_app(container: Container) -> FastAPI:
         body: ForgetPreviewRequest,
         principal: Principal = Depends(require_scope(Scope.ADMIN)),
     ) -> ForgetPreviewResponse:
-        return ForgetPreviewResponse.model_validate(
+        await container.analytics.record_security("sensitive_attempt")
+        result = ForgetPreviewResponse.model_validate(
             await container.administration.preview_forgetting(principal.id, body.assertion_ids)
         )
+        await container.analytics.record_security("sensitive_success")
+        return result
 
     @app.post("/api/v1/forget/confirm")
     async def forget_confirm(
         body: ForgetConfirmRequest,
         principal: Principal = Depends(require_scope(Scope.ADMIN)),
     ) -> ForgetResultResponse:
-        return ForgetResultResponse.model_validate(
+        await container.analytics.record_security("sensitive_attempt")
+        await container.analytics.record_security("deletion_attempt")
+        result = ForgetResultResponse.model_validate(
             await container.administration.confirm_forgetting(principal.id, body.confirmation_token)
         )
+        await container.analytics.record_security("sensitive_success")
+        await container.analytics.record_security("deletion_success")
+        return result
 
     @app.get("/api/v1/statistics")
     async def statistics(
         principal: Principal = Depends(require_scope(Scope.READ)),
     ) -> StatisticsResponse:
         del principal
-        return StatisticsResponse.model_validate(await container.administration.statistics())
+        result = await container.administration.statistics()
+        result["activity"] = await container.analytics.summary()
+        return StatisticsResponse.model_validate(result)
+
+    @app.get("/api/v1/security/summary")
+    async def security_summary(
+        days: int = Query(default=1, ge=1, le=30),
+        principal: Principal = Depends(require_scope(Scope.ADMIN)),
+    ) -> SecuritySummaryResponse:
+        del principal
+        return SecuritySummaryResponse(
+            window_days=days,
+            counts=await container.analytics.security_summary(days),
+            daily=await container.analytics.security_trend(days),
+        )
+
+    @app.get("/api/v1/analytics/trends")
+    async def usage_trends(
+        days: int = Query(default=30, ge=1, le=90),
+        principal: Principal = Depends(require_scope(Scope.READ)),
+    ) -> UsageTrendResponse:
+        del principal
+        daily = await container.analytics.usage_trend(days)
+        return UsageTrendResponse(window_days=days, available=daily is not None, daily=daily or [])
 
     register_maintenance_routes(app, container)
     register_read_routes(app, container)

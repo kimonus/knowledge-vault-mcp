@@ -37,6 +37,8 @@ async def test_tool_discovery_contract(settings) -> None:
         "correct_knowledge",
         "forget_knowledge",
         "get_knowledge_statistics",
+        "get_security_summary",
+        "get_usage_trends",
         "update_knowledge_metadata",
         "create_knowledge_context",
         "get_knowledge_context",

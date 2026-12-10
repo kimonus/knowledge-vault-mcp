@@ -14,6 +14,11 @@ FROM ghcr.io/astral-sh/uv:0.13.7@sha256:96f40d3904aad8d0bd010539001d36c8e2188b98
 FROM python:3.12.15-slim-bookworm@sha256:6a0e06f5ba0b373d051aabd3fffb9b873f27f9a2a3a14bcbe37dee6f0e3bbc70 AS python-base
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends --only-upgrade \
+      libc-bin=2.36-9+deb12u15 libc6=2.36-9+deb12u15 \
+      bsdutils=1:2.38.1-5+deb12u4 libblkid1=2.38.1-5+deb12u4 \
+      libmount1=2.38.1-5+deb12u4 libsmartcols1=2.38.1-5+deb12u4 \
+      libuuid1=2.38.1-5+deb12u4 mount=2.38.1-5+deb12u4 \
+      util-linux=2.38.1-5+deb12u4 util-linux-extra=2.38.1-5+deb12u4 \
       apt=2.6.2 libapt-pkg6.0=2.6.2 \
       libpam-modules=1.5.2-6+deb12u3 libpam-modules-bin=1.5.2-6+deb12u3 \
       libpam-runtime=1.5.2-6+deb12u3 libpam0g=1.5.2-6+deb12u3 \

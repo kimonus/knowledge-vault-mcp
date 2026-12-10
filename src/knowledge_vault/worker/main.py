@@ -47,6 +47,8 @@ async def _worker() -> None:
         await container.artifacts.purge()
         await container.administration.purge_confirmation_tokens()
         await container.maintenance.purge()
+        await container.analytics.purge(settings.analytics_retention_days)
+        await container.analytics.purge_security(settings.security_retention_days)
         # Lets the watchdog and the statistics tool tell that the worker loop is alive.
         await container.operations.beat(WORKER)
 
