@@ -8,7 +8,7 @@ stable release.
 
 ## [Unreleased]
 
-## [0.9.1] - 2026-12-11
+## [0.9.2] - 2026-12-11
 
 ### Added
 
@@ -34,6 +34,8 @@ stable release.
 
 ### Release preparation
 
+- Rescan each original native image independently before publication, preserving the
+  architecture-to-image identity check.
 - Integrate authorized native multi-platform app/backup publication with authenticated exact-main
   source context, original artifact ZIP verification, offline consumer trust, individual signed
   residual decisions, scoped HTTPS registry copying/readback and immutable draft asset recovery.
