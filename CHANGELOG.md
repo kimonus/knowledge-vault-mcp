@@ -8,7 +8,7 @@ stable release.
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-10
+## [0.9.1] - 2026-12-11
 
 ### Added
 
@@ -21,6 +21,7 @@ stable release.
 
 ### Security
 
+- Update the pinned restic compression dependency to address CVE-2026-116591.
 - Upgrade glibc in the application, backup, Apple helper and Dashboard images for
   CVE-2026-136270. Operators upgrading should replace the images they use according to the
   existing release procedure.
