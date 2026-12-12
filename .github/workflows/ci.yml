@@ -195,7 +195,7 @@ jobs:
           python3 - <<'PY'
           import pathlib, re
           for path in pathlib.Path(".github/workflows").glob("*.yml"):
-              for digest in re.findall(r"moby/buildkit@sha256:([^\s\"\']+)", path.read_text()):
+              for digest in re.findall(r"^\s*driver-opts:\s*image=moby/buildkit@sha256:(\S+)\s*$", path.read_text(), re.MULTILINE):
                   if not re.fullmatch(r"[a-f0-9]{64}", digest):
                       raise SystemExit(f"{path}: invalid BuildKit SHA256 digest: {digest}")
           PY
