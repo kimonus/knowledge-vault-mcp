@@ -26,6 +26,8 @@ for inventory in "$out"/*.json; do
 done
 cosign verify --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@refs/heads/main" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" > /dev/null
+cosign verify-attestation --type cyclonedx --certificate-identity "https://github.com/$GITHUB_REPOSITORY/.github/workflows/ci.yml@refs/heads/main" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" > /dev/null
 # Digest references are authoritative. No mutable aliases are created.
 jq -n --arg image "$IMAGE" --arg digest "$DIGEST" --arg commit "$GITHUB_SHA" \
   '{image:$image,digest:$digest,commit:$commit}' > "$out/image.json"
