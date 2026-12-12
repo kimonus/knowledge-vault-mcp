@@ -8,7 +8,28 @@ stable release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Accept GHCR's singular blob upload route while retaining repository and host checks.
+
+## [0.9.4] - 2026-12-12
+
+### Added
+
+- Add content-free hourly MCP activity aggregates, client-family configuration, retention,
+  lifetime utilization and quality statistics, and additional bounded runtime metrics. Upgrade
+  requires the `0007_usage_analytics` database migration before starting updated services.
+- Add restricted, best-effort aggregate security signals and an optional watchdog volume threshold.
+- Accept caller-supplied request IDs only when they are UUIDs; other values are replaced to avoid
+  copying arbitrary request data into logs.
+
 ### Security
+
+- Update the pinned restic compression dependency to address CVE-2026-116591.
+- Upgrade glibc in the application, backup, Apple helper and Dashboard images for
+  CVE-2026-136270. Operators upgrading should replace the images they use according to the
+  existing release procedure.
+- Upgrade util-linux packages in the Dashboard image for CVE-2026-53613.
 
 - Refresh the application and Apple credential-handoff helper to a pinned Debian Trixie Python
   base and pinned security updates. The backup image uses the PostgreSQL 17 client on Trixie
@@ -17,6 +38,12 @@ stable release.
 
 ### Release preparation
 
+- Preserve offline verifier network isolation on standard GitHub runners and install
+  the pinned verifier at its required path.
+- Use GitHub's branch protection summary and exact-current-commit checks for release
+  validation without a separately provisioned administrative read token.
+- Rescan each original native image independently before publication, preserving the
+  architecture-to-image identity check.
 - Integrate authorized native multi-platform app/backup publication with authenticated exact-main
   source context, original artifact ZIP verification, offline consumer trust, individual signed
   residual decisions, scoped HTTPS registry copying/readback and immutable draft asset recovery.

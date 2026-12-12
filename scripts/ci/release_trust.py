@@ -235,6 +235,38 @@ class OfflineVerifier:
     def run(self, command: list[str], home: Path, *, repository: Path | None = None):
         # A local bundle/root should suffice without TUF refresh. A new network namespace also
         # prevents fallback downloads or ambient Git/GPG auto-discovery. Unsupported hosts refuse.
+        clean_env = {
+            "PATH": "/usr/bin:/bin",
+            "LC_ALL": "C",
+            "HOME": str(home),
+            "GNUPGHOME": str(home),
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": "/dev/null",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_NO_REPLACE_OBJECTS": "1",
+            "GIT_NO_LAZY_FETCH": "1",
+        }
+        isolation = ["/usr/bin/unshare", "--user", "--map-root-user", "--net", "--"]
+        if os.environ.get("KNOWLEDGE_VAULT_RELEASE_RUNNER_NETNS") == "1":
+            # Standard GitHub runners disallow unprivileged user namespaces. Create only
+            # a network namespace with sudo, then irrevocably drop root before verification.
+            require(os.getuid() != 0 and os.getgid() != 0, "runner must be non-root")
+            isolation = [
+                "/usr/bin/sudo",
+                "-n",
+                "/usr/bin/unshare",
+                "--net",
+                "--",
+                "/usr/bin/setpriv",
+                f"--reuid={os.getuid()}",
+                f"--regid={os.getgid()}",
+                "--clear-groups",
+                "--no-new-privs",
+                "--",
+                "/usr/bin/env",
+                "-i",
+                *[f"{key}={value}" for key, value in clean_env.items()],
+            ]
         with tempfile.TemporaryFile() as output:
             try:
                 result = self.runner(
@@ -242,11 +274,7 @@ class OfflineVerifier:
                         "/usr/bin/timeout",
                         "--signal=KILL",
                         "25s",
-                        "/usr/bin/unshare",
-                        "--user",
-                        "--map-root-user",
-                        "--net",
-                        "--",
+                        *isolation,
                         "/usr/bin/prlimit",
                         "--fsize=1048576:1048576",
                         "--",
@@ -257,17 +285,7 @@ class OfflineVerifier:
                     stderr=output,
                     timeout=30,
                     check=False,
-                    env={
-                        "PATH": "/usr/bin:/bin",
-                        "LC_ALL": "C",
-                        "HOME": str(home),
-                        "GNUPGHOME": str(home),
-                        "GIT_CONFIG_NOSYSTEM": "1",
-                        "GIT_CONFIG_GLOBAL": "/dev/null",
-                        "GIT_TERMINAL_PROMPT": "0",
-                        "GIT_NO_REPLACE_OBJECTS": "1",
-                        "GIT_NO_LAZY_FETCH": "1",
-                    },
+                    env=clean_env,
                 )
                 require(output.tell() <= MAX_BYTES, "verifier output exceeds bound")
                 output.seek(0)

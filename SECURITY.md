@@ -1,5 +1,9 @@
 # Security policy
 
+Security summaries are admin-only and contain bounded aggregate signals. Collection can drop
+events and does not establish compromise or provide a tamper-proof audit trail; see the
+[monitoring runbook](docs/runbooks/monitoring.md) for coverage, retention and response.
+
 The standalone tag publisher now refuses absent signed operator authorization, complete individual
 residual dispositions, authenticated exact-main context, original ZIP/graph identity and offline
 consumer trust. App/backup publication uses content digests with exact remote byte readback; existing

@@ -9,7 +9,11 @@ finish() {
   if [ "$rc" -ne 0 ]; then
     printf 'backup stage=%s status=failed exit_code=%s\n' "$stage" "$rc" >&2
   fi
-  if [ -n "$backup_dir" ]; then rm -rf "$backup_dir"; fi
+  if [ -n "$backup_dir" ]; then
+    if ! rm -rf "$backup_dir"; then
+      printf 'backup stage=cleanup status=warning\n' >&2
+    fi
+  fi
   exit "$rc"
 }
 trap finish EXIT

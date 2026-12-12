@@ -16,6 +16,43 @@ FINGERPRINT = "C" * 40
 MOCK_COSIGN = b"MOCKED COSIGN BINARY; NOT A CRYPTOGRAPHIC VERIFIER"
 
 
+def test_runner_network_namespace_drops_privileges_before_verifier(tmp_path, monkeypatch):
+    monkeypatch.setenv("KNOWLEDGE_VAULT_RELEASE_RUNNER_NETNS", "1")
+    monkeypatch.setattr(trust.os, "getuid", lambda: 1001)
+    monkeypatch.setattr(trust.os, "getgid", lambda: 1001)
+    calls = []
+
+    def runner(argv, **kwargs):
+        calls.append(argv)
+        kwargs["stdout"].write(b"ok")
+        return SimpleNamespace(returncode=0)
+
+    assert trust.OfflineVerifier(_runner=runner).run(["/usr/bin/true"], tmp_path) == b"ok"
+    argv = calls[0]
+    assert argv[3:8] == ["/usr/bin/sudo", "-n", "/usr/bin/unshare", "--net", "--"]
+    assert argv[8:13] == [
+        "/usr/bin/setpriv",
+        "--reuid=1001",
+        "--regid=1001",
+        "--clear-groups",
+        "--no-new-privs",
+    ]
+    assert argv.index("/usr/bin/true") > argv.index("/usr/bin/env")
+
+
+def test_runner_network_namespace_refuses_root_or_failed_isolation(tmp_path, monkeypatch):
+    monkeypatch.setenv("KNOWLEDGE_VAULT_RELEASE_RUNNER_NETNS", "1")
+    monkeypatch.setattr(trust.os, "getuid", lambda: 0)
+    with pytest.raises(trust.TrustError, match="non-root"):
+        trust.OfflineVerifier(_runner=lambda *a, **k: None).run(["/usr/bin/true"], tmp_path)
+    monkeypatch.setattr(trust.os, "getuid", lambda: 1001)
+    monkeypatch.setattr(trust.os, "getgid", lambda: 1001)
+    with pytest.raises(trust.TrustError, match="refused"):
+        trust.OfflineVerifier(_runner=lambda *a, **k: SimpleNamespace(returncode=1)).run(
+            ["/usr/bin/true"], tmp_path
+        )
+
+
 class FakeProcesses:
     def __init__(self):
         self.calls = []

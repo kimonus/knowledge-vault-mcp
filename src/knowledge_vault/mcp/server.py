@@ -35,10 +35,12 @@ from knowledge_vault.domain.responses import (
     ForgetPreviewResponse,
     ForgetResultResponse,
     SearchResponse,
+    SecuritySummaryResponse,
     StateResolutionResponse,
     StatisticsResponse,
     TemporalAttachmentResponse,
     TemporalDiagnosticsResponse,
+    UsageTrendResponse,
 )
 from knowledge_vault.domain.temporal import ResolutionRequest
 from knowledge_vault.ingestion_policy import build_ingestion_instructions
@@ -129,7 +131,9 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
             validate_token_resource=False,
         ),
         token_verifier=MCPTokenVerifier(
-            container.authenticator, container.settings.inspection_principal_set
+            container.authenticator,
+            container.settings.inspection_principal_set,
+            container.analytics,
         ),
     )
 
@@ -160,12 +164,21 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
 
             @functools.wraps(function)
             async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+                outcome = "error"
                 try:
                     result = await function(*args, **kwargs)
-                except ToolError:
+                except ToolError as exc:
+                    outcome = "rejected"
+                    if str(exc).startswith("forbidden: missing required scope:"):
+                        await container.analytics.record_security("forbidden")
+                    elif str(exc) == "unauthorized: authentication is required":
+                        await container.analytics.record_security("unauthorized")
                     TOOL_CALLS.labels(tool=name, outcome="rejected").inc()
                     raise
                 except KnowledgeVaultError as exc:
+                    outcome = "rejected"
+                    if exc.code == "rate_limited":
+                        await container.analytics.record_security("rate_limited")
                     TOOL_CALLS.labels(tool=name, outcome="rejected").inc()
                     raise ToolError(f"{exc.code}: {exc}") from exc
                 except Exception as exc:
@@ -175,6 +188,21 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
                         "internal_error: the server could not complete the request; "
                         "retrying the same call is safe"
                     ) from None
+                else:
+                    outcome = "ok"
+                finally:
+                    token = get_access_token()
+                    if token is not None:
+                        operation = name
+                        if name == "search_knowledge" and kwargs.get("cursor"):
+                            operation = "search_knowledge_page"
+                        await container.analytics.record(
+                            operation, token.subject or token.client_id, outcome
+                        )
+                        if name in {"forget_knowledge", "attach_reviewed_temporal_evidence"}:
+                            await container.analytics.record_security("sensitive_attempt")
+                            if outcome == "ok":
+                                await container.analytics.record_security("sensitive_success")
                 TOOL_CALLS.labels(tool=name, outcome="ok").inc()
                 return result
 
@@ -582,7 +610,9 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
             raise ToolError(
                 "invalid_request: confirmation_token is required for permanent deletion"
             )
+        await container.analytics.record_security("deletion_attempt")
         result = await container.administration.confirm_forgetting(principal_id, confirmation_token)
+        await container.analytics.record_security("deletion_success")
         return ForgetResultResponse.model_validate(result).model_dump(mode="json")
 
     @tool(
@@ -594,7 +624,40 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
     )
     async def get_knowledge_statistics() -> StatisticsResponse:
         principal(Scope.READ)
-        return StatisticsResponse.model_validate(await container.administration.statistics())
+        result = await container.administration.statistics()
+        result["activity"] = await container.analytics.summary()
+        return StatisticsResponse.model_validate(result)
+
+    @tool(
+        description=(
+            "Return best-effort, content-free security signal counts for 1 to 30 days. "
+            "Missing signals do not prove zero activity or compromise. Admin only."
+        ),
+        annotations=READ_ONLY,
+    )
+    async def get_security_summary(
+        days: Annotated[int, Field(ge=1, le=30)] = 1,
+    ) -> SecuritySummaryResponse:
+        principal(Scope.ADMIN)
+        return SecuritySummaryResponse(
+            window_days=days,
+            counts=await container.analytics.security_summary(days),
+            daily=await container.analytics.security_trend(days),
+        )
+
+    @tool(
+        description=(
+            "Return bounded UTC daily MCP activity and ingestion counts for 1 to 90 days. "
+            "Missing days and unreported events are unknown, not confirmed zero activity."
+        ),
+        annotations=READ_ONLY,
+    )
+    async def get_usage_trends(
+        days: Annotated[int, Field(ge=1, le=90)] = 30,
+    ) -> UsageTrendResponse:
+        principal(Scope.READ)
+        daily = await container.analytics.usage_trend(days)
+        return UsageTrendResponse(window_days=days, available=daily is not None, daily=daily or [])
 
     register_maintenance_tools(container, tool, principal, READ_ONLY, WRITE_IDEMPOTENT)
     return server

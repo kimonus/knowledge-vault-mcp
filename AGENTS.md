@@ -114,8 +114,7 @@ prohibition on publicly exposing the device-bearer endpoint.
   quote such data, so log exceptions with `describe_exception` (type, SQLSTATE, code locations)
   and never with a formatted traceback or `str(exc)`.
 - Metric labels must come from a fixed set; never label by a caller-supplied path or identifier.
-- Do not commit, push, publish, modify cloud resources, or deploy externally unless the user has
-  explicitly authorized that action. Inspecting state read-only is allowed when relevant.
+- Follow the autonomous delivery authorization policy below.
 
 ## Working conventions
 
@@ -144,10 +143,21 @@ prohibition on publicly exposing the device-bearer endpoint.
   separate hand-written manifests.
 - Background duties record a heartbeat on success (`services/operations.py`); a new duty that
   can fail silently gets one, and the watchdog learns to check it.
-- Releases follow `RELEASING.md`. An agent prepares the version, changelog, and a passing
-  rehearsal of the release workflow on `main`, then stops: only the maintainer pushes the
-  `vX.Y.Z` tag, signed with the key configured as this repository's `user.signingkey`.
-  Deployments pin the published image digests after their signatures are verified.
+- Routine delivery follows the autonomous policy below; historical tagged distribution is optional.
+
+## Autonomous development and continuous delivery (owner decision)
+
+This policy supersedes conflicting historical release and agent instructions. A feature/fix request authorizes routine repository operations within its scope: branch, commit, push, PR, CI repair, merge and automated artifact publication. Do not request repeated approval or continuation for these operations. Live deployment, destructive changes and unrelated external resource changes still require explicit authorization.
+
+Inspect the actual code, contracts, architecture, tests and CI; choose the smallest complete implementation. Add regression tests, run relevant and required gates, diagnose failures and iterate until the requested outcome is working. Continue through review, CI, merge and branch cleanup without stopping at intermediate milestones. Ask only for a material unresolved decision or genuine authorization boundary. Never weaken or bypass required checks.
+
+Use trunk-based development with short-lived branches and automatic merge when required checks and reviews permit. Direct main updates are allowed only when explicitly authorized and permitted by branch protection.
+
+The target delivery pipeline automatically builds, scans and publishes app, backup and optional dashboard images from successful main CI with immutable commit-addressed references, verified signatures, SBOMs and provenance, and matching Helm chart/digest values. Manual SemVer bumps, Git tags, operator grants, release rehearsals and GitHub Releases are not prerequisites for routine delivery. Formal tagged distribution is optional and separate. Preserve artifact trust by replacing manual gates with authenticated CI evidence, not by disabling verification.
+
+The operator installs or upgrades with one documented helm upgrade --install command using existing local values and matching verified immutable image digests. No automatic live deployment. Rollback uses previous immutable images; database rollback requires separate compatibility/recovery validation.
+
+Until the delivery pipeline is migrated and verified, distinguish this target from implemented behavior. Implement and test the missing automation rather than pretending an artifact exists. Report final results, exact checks, artifact references and genuine blockers; do not ask for routine confirmations.
 
 ## Verification
 

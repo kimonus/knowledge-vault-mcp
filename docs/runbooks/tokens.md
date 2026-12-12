@@ -7,6 +7,8 @@ pepper and token records are separate Secret keys but must be rotated deliberate
 
 Use a unique principal for every device. Direct Codex, IDE, and automation clients normally need
 only read and write scopes; reserve a separate admin token for confirmed deletion operations.
+Optional client-family and alias mappings for aggregate activity use these authenticated principal
+IDs; they do not grant scopes. See the [monitoring runbook](monitoring.md#mcp-activity-and-utilization).
 
 ```bash
 install -d -m 700 ~/.config/knowledge-vault

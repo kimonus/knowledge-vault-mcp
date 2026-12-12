@@ -1,3 +1,4 @@
+import asyncio
 import re
 import time
 import uuid
@@ -18,7 +19,13 @@ from knowledge_vault.auth.cloudflare import (
 )
 from knowledge_vault.auth.hosts import canonical_host, strict_host
 from knowledge_vault.observability.logging import describe_exception
-from knowledge_vault.observability.metrics import HTTP_LATENCY, HTTP_REQUESTS
+from knowledge_vault.observability.metrics import (
+    HTTP_BODY_BYTES,
+    HTTP_IN_PROGRESS,
+    HTTP_INTERRUPTS,
+    HTTP_LATENCY,
+    HTTP_REQUESTS,
+)
 
 HEALTH_PATHS = frozenset({"/health/live", "/health/ready"})
 
@@ -49,9 +56,12 @@ class SchemaGuardMiddleware:
 class StandaloneHostMiddleware:
     """Restrict standalone HTTP authorities before CORS, authentication, or routing."""
 
-    def __init__(self, app: ASGIApp, allowed_hosts: frozenset[str]) -> None:
+    def __init__(
+        self, app: ASGIApp, allowed_hosts: frozenset[str], analytics: Any | None = None
+    ) -> None:
         self.app = app
         self._allowed_hosts = allowed_hosts
+        self._analytics = analytics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or scope.get("path") in HEALTH_PATHS:
@@ -69,6 +79,8 @@ class StandaloneHostMiddleware:
                 await self.app(scope, receive, send)
                 return
             response = _problem(400, "Bad Request", "unrecognized Host header")
+        if self._analytics is not None:
+            await self._analytics.record_security("invalid_host")
         await response(scope, receive, send)
 
 
@@ -87,11 +99,13 @@ class CloudflareAccessMiddleware:
         authenticator: CloudflareAccessAuthenticator,
         required_hosts: frozenset[str] = frozenset(),
         private_hosts: frozenset[str] = frozenset(),
+        analytics: Any | None = None,
     ) -> None:
         self.app = app
         self._authenticator = authenticator
         self._required_hosts = frozenset(canonical_host(host) for host in required_hosts)
         self._private_hosts = frozenset(canonical_host(host) for host in private_hosts)
+        self._analytics = analytics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -109,6 +123,8 @@ class CloudflareAccessMiddleware:
             elif scope.get("path") in HEALTH_PATHS:
                 await self.app(scope, receive, send)
             elif host is None:
+                if self._analytics is not None:
+                    await self._analytics.record_security("invalid_host")
                 response = _problem(400, "Bad Request", "exactly one Host header is required")
                 await response(scope, receive, send)
             elif self._private_hosts and host not in self._private_hosts:
@@ -167,10 +183,17 @@ class OriginValidationMiddleware:
     send no Origin header; a browser page does, and only explicitly configured origins pass.
     """
 
-    def __init__(self, app: ASGIApp, allowed_origins: frozenset[str], path: str = "/mcp") -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        allowed_origins: frozenset[str],
+        path: str = "/mcp",
+        analytics: Any | None = None,
+    ) -> None:
         self.app = app
         self._allowed = frozenset(origin.rstrip("/").casefold() for origin in allowed_origins)
         self._path = path
+        self._analytics = analytics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope.get("path", "").rstrip("/") == self._path:
@@ -180,6 +203,8 @@ class OriginValidationMiddleware:
             for origin in origins:
                 candidate = origin.decode("latin-1").rstrip("/").casefold()
                 if candidate not in self._allowed:
+                    if self._analytics is not None:
+                        await self._analytics.record_security("invalid_origin")
                     response = _problem(403, "Forbidden", "request Origin is not allowed")
                     await response(scope, receive, send)
                     return
@@ -291,10 +316,13 @@ class _BodyTooLarge(Exception):
 class ObservabilityMiddleware:
     """Request metrics, correlation IDs, optional spans, and content-free error logging."""
 
-    def __init__(self, app: ASGIApp, tracer: Any | None = None) -> None:
+    def __init__(
+        self, app: ASGIApp, tracer: Any | None = None, analytics: Any | None = None
+    ) -> None:
         self.app = app
         self._logger = structlog.get_logger()
         self._tracer = tracer
+        self._analytics = analytics
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -302,27 +330,48 @@ class ObservabilityMiddleware:
             return
         headers = dict(scope.get("headers", []))
         supplied = headers.get(b"x-request-id", b"").decode(errors="ignore")
-        correlation_id = supplied[:128] if supplied else str(uuid.uuid4())
-        method = scope.get("method", "UNKNOWN")
+        try:
+            correlation_id = str(uuid.UUID(supplied))
+        except ValueError:
+            correlation_id = str(uuid.uuid4())
+        supplied_method = scope.get("method", "UNKNOWN")
+        method = supplied_method if supplied_method in _HTTP_METHODS else "OTHER"
         route = _safe_route(scope.get("path", "unknown"))
         status = 500
         response_started = False
         started = time.perf_counter()
+        request_bytes = 0
+        response_bytes = 0
+        HTTP_IN_PROGRESS.inc()
         token = structlog.contextvars.bind_contextvars(request_id=correlation_id)
 
+        async def measured_receive() -> Message:
+            nonlocal request_bytes
+            message = await receive()
+            if message["type"] == "http.request":
+                request_bytes += len(message.get("body", b""))
+            return message
+
         async def send_with_id(message: Message) -> None:
-            nonlocal status, response_started
+            nonlocal status, response_started, response_bytes
             if message["type"] == "http.response.start":
                 status = message["status"]
                 response_started = True
                 response_headers = MutableHeaders(scope=message)
                 response_headers.append("x-request-id", correlation_id)
+            elif message["type"] == "http.response.body":
+                response_bytes += len(message.get("body", b""))
             await send(message)
 
         with self._span(method, route) as span:
             try:
-                await self.app(scope, receive, send_with_id)
+                await self.app(scope, measured_receive, send_with_id)
+            except asyncio.CancelledError:
+                HTTP_INTERRUPTS.labels(reason="cancelled").inc()
+                raise
             except Exception as exc:
+                if isinstance(exc, TimeoutError):
+                    HTTP_INTERRUPTS.labels(reason="timeout").inc()
                 # Never let the server's default handler print the traceback: exception
                 # messages (database errors in particular) can quote assertion text.
                 self._logger.error("unhandled_error", operation=route, **describe_exception(exc))
@@ -335,6 +384,26 @@ class ObservabilityMiddleware:
                 duration = time.perf_counter() - started
                 HTTP_REQUESTS.labels(method=method, route=route, status=str(status)).inc()
                 HTTP_LATENCY.labels(method=method, route=route).observe(duration)
+                HTTP_BODY_BYTES.labels(direction="request").observe(request_bytes)
+                HTTP_BODY_BYTES.labels(direction="response").observe(response_bytes)
+                HTTP_IN_PROGRESS.dec()
+                category = {
+                    401: "unauthorized",
+                    403: "forbidden",
+                    413: "oversized",
+                    429: "rate_limited",
+                }.get(status)
+                if category and self._analytics is not None:
+                    await self._analytics.record_security(category)
+                principal = scope.get("state", {}).get("analytics_principal")
+                if (
+                    self._analytics is not None
+                    and isinstance(principal, str)
+                    and scope.get("path", "").startswith("/api/v1/")
+                    and not scope.get("path", "").startswith("/api/v1/read/")
+                ):
+                    outcome = "ok" if status < 400 else "rejected" if status < 500 else "error"
+                    await self._analytics.record(f"http:{method}:{route}", principal, outcome)
                 if span is not None:
                     span.set_attribute("http.response.status_code", status)
                     if status >= 500:
@@ -360,6 +429,8 @@ class ObservabilityMiddleware:
         )
 
 
+_HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+
 _STATIC_ROUTES = frozenset(
     {
         "/mcp",
@@ -376,6 +447,8 @@ _STATIC_ROUTES = frozenset(
         "/api/v1/forget/preview",
         "/api/v1/forget/confirm",
         "/api/v1/statistics",
+        "/api/v1/security/summary",
+        "/api/v1/analytics/trends",
         "/api/v1/read/capabilities",
         "/api/v1/read/assertions/query",
         "/api/v1/read/catalog/query",

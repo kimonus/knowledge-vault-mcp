@@ -1,5 +1,11 @@
 # MCP client setup
 
+When knowledge materially contributes to a task, clients with `knowledge:write` should call
+`report_knowledge_usage` for the assertions actually used, reusing the same event ID on retries.
+Fetching an assertion or receiving a search result alone is not use. Reporting does not change
+confidence or verification; read-only clients do not need additional privileges and their
+unreported use remains unknown. See the [tool reference](../mcp-tools.md) for request limits.
+
 For a local Docker instance, use the [standalone runbook](docker-standalone.md#connect-a-local-mcp-client):
 the TLS loopback MCP endpoint, its private device token and the instance-specific trusted CA.
 The public/LAN instructions below describe the independent Kubernetes reference deployment.

@@ -113,7 +113,7 @@ engine run --rm \
 run=0
 while [ "${run}" -lt 3 ]; do
   run=$((run + 1))
-  engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
     --network "container:${database_container}" \
     --volume "${work_dir}/repository:/repository" \
     --volume "${work_dir}/secrets:/secrets:ro" \
@@ -124,8 +124,137 @@ while [ "${run}" -lt 3 ]; do
     --env BACKUP_KEEP_WEEKLY=1 \
     --env BACKUP_KEEP_MONTHLY=1 \
     --env BACKUP_CHECK_SUBSET=100% \
-    "${image}" >/dev/null
+    "${image}" 2>&1)"
+  for stage in configuration scratch dump snapshot retention verification heartbeat; do
+    printf '%s\n' "$output" | grep -Fx "backup stage=$stage status=started"
+  done
+  printf '%s\n' "$output" | grep -Fx "backup stage=complete status=success"
 done
+
+# A missing configuration must fail before touching the database or repository.
+if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  "${image}" 2>&1)"; then
+  echo "backup accepted missing configuration" >&2
+  exit 1
+fi
+printf '%s\n' "$output" | grep -E '^backup stage=configuration status=failed exit_code=[1-9][0-9]*
+
+snapshot_count="$(engine run --rm \
+  --volume "${work_dir}/repository:/repository" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env RESTIC_PASSWORD_FILE=/secrets/password \
+  --entrypoint restic \
+  "${image}" snapshots --repo /repository --json | grep -o '"short_id"' | wc -l)"
+if [ "${snapshot_count}" -ne 1 ]; then
+  echo "retention kept ${snapshot_count} snapshots; expected exactly 1" >&2
+  exit 1
+fi
+
+# Every successful run records a heartbeat for the watchdog.
+heartbeat_count="$(engine exec "${database_container}" psql -At \
+  -U knowledge_vault -d knowledge_vault \
+  -c "SELECT count(*) FROM operational_heartbeats WHERE name = 'backup' AND succeeded_at > now() - interval '5 minutes';")"
+test "${heartbeat_count}" = "1"
+
+engine run --rm \
+  --volume "${work_dir}/repository:/repository" \
+  --volume "${work_dir}/restore:/restore" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env RESTIC_PASSWORD_FILE=/secrets/password \
+  --entrypoint restic \
+  "${image}" restore latest --repo /repository --target /restore >/dev/null
+
+dump_path="${work_dir}/restore/knowledge-vault.dump"
+test -f "${dump_path}"
+
+engine run --rm \
+  --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
+  --entrypoint pg_restore \
+  "${image}" --list /restore/knowledge-vault.dump >/dev/null
+
+engine exec "${database_container}" createdb \
+  -U knowledge_vault knowledge_vault_restored
+engine run --rm \
+  --network "container:${database_container}" \
+  --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --entrypoint pg_restore \
+  "${image}" --no-owner --no-privileges \
+  --dbname='postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault_restored?sslmode=verify-full&sslrootcert=/secrets/server.crt' \
+  /restore/knowledge-vault.dump
+
+row_count="$(engine exec "${database_container}" psql -At \
+  -U knowledge_vault -d knowledge_vault_restored \
+  -c "SELECT count(*) FROM backup_probe WHERE id = 1 AND marker = 'synthetic';")"
+test "${row_count}" = "1"
+
+echo "backup and restore smoke test passed"
+
+
+# Incorrect credentials must fail at dump, without reporting success.
+if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  --network "container:${database_container}" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env "DATABASE_URL=postgresql://knowledge_vault:wrong-password@127.0.0.1:5432/knowledge_vault?sslmode=verify-full&sslrootcert=/secrets/server.crt" \
+  --env RESTIC_REPOSITORY=/repository --env RESTIC_PASSWORD_FILE=/secrets/password \
+  "${image}" 2>&1)"; then
+  echo "backup accepted incorrect database credentials" >&2
+  exit 1
+fi
+printf '%s\n' "$output" | grep -E '^backup stage=dump status=failed exit_code=[1-9][0-9]*
+
+snapshot_count="$(engine run --rm \
+  --volume "${work_dir}/repository:/repository" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env RESTIC_PASSWORD_FILE=/secrets/password \
+  --entrypoint restic \
+  "${image}" snapshots --repo /repository --json | grep -o '"short_id"' | wc -l)"
+if [ "${snapshot_count}" -ne 1 ]; then
+  echo "retention kept ${snapshot_count} snapshots; expected exactly 1" >&2
+  exit 1
+fi
+
+# Every successful run records a heartbeat for the watchdog.
+heartbeat_count="$(engine exec "${database_container}" psql -At \
+  -U knowledge_vault -d knowledge_vault \
+  -c "SELECT count(*) FROM operational_heartbeats WHERE name = 'backup' AND succeeded_at > now() - interval '5 minutes';")"
+test "${heartbeat_count}" = "1"
+
+engine run --rm \
+  --volume "${work_dir}/repository:/repository" \
+  --volume "${work_dir}/restore:/restore" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env RESTIC_PASSWORD_FILE=/secrets/password \
+  --entrypoint restic \
+  "${image}" restore latest --repo /repository --target /restore >/dev/null
+
+dump_path="${work_dir}/restore/knowledge-vault.dump"
+test -f "${dump_path}"
+
+engine run --rm \
+  --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
+  --entrypoint pg_restore \
+  "${image}" --list /restore/knowledge-vault.dump >/dev/null
+
+engine exec "${database_container}" createdb \
+  -U knowledge_vault knowledge_vault_restored
+engine run --rm \
+  --network "container:${database_container}" \
+  --volume "${dump_path}:/restore/knowledge-vault.dump:ro" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --entrypoint pg_restore \
+  "${image}" --no-owner --no-privileges \
+  --dbname='postgresql://knowledge_vault:disposable-database-password@127.0.0.1:5432/knowledge_vault_restored?sslmode=verify-full&sslrootcert=/secrets/server.crt' \
+  /restore/knowledge-vault.dump
+
+row_count="$(engine exec "${database_container}" psql -At \
+  -U knowledge_vault -d knowledge_vault_restored \
+  -c "SELECT count(*) FROM backup_probe WHERE id = 1 AND marker = 'synthetic';")"
+test "${row_count}" = "1"
+
+echo "backup and restore smoke test passed"
+
+if printf '%s\n' "$output" | grep -F "backup stage=complete status=success"; then exit 1; fi
 
 snapshot_count="$(engine run --rm \
   --volume "${work_dir}/repository:/repository" \

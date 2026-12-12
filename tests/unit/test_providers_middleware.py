@@ -10,6 +10,7 @@ from knowledge_vault.api.middleware import (
     ObservabilityMiddleware,
     OriginValidationMiddleware,
     RequestSizeLimitMiddleware,
+    StandaloneHostMiddleware,
     _safe_route,
 )
 from knowledge_vault.embeddings.base import EmbeddingsUnavailableError
@@ -344,6 +345,95 @@ async def test_observability_turns_unhandled_errors_into_content_free_responses(
         {"type": "http", "method": "GET", "path": "/mcp", "headers": []},
     )
     assert [message["type"] for message in sent] == ["http.response.start"]
+
+
+async def test_observability_bounds_method_and_measures_consumed_bytes() -> None:
+    from knowledge_vault.observability.metrics import HTTP_BODY_BYTES, HTTP_REQUESTS
+
+    async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        del scope
+        await receive()
+        await send({"type": "http.response.start", "status": 200, "headers": []})
+        await send({"type": "http.response.body", "body": b"ok"})
+
+    async def receive() -> dict[str, Any]:
+        return {"type": "http.request", "body": b"abc", "more_body": False}
+
+    async def send(message: dict[str, Any]) -> None:
+        del message
+
+    labels = {"method": "OTHER", "route": "{unmatched}", "status": "200"}
+    before = HTTP_REQUESTS.labels(**labels)._value.get()
+    request_sum = HTTP_BODY_BYTES.labels(direction="request")._sum.get()
+    response_sum = HTTP_BODY_BYTES.labels(direction="response")._sum.get()
+    await ObservabilityMiddleware(app)(  # type: ignore[arg-type]
+        {"type": "http", "method": "CANARY_PRIVATE_METHOD", "path": "/private", "headers": []},
+        receive,
+        send,
+    )
+    assert HTTP_REQUESTS.labels(**labels)._value.get() == before + 1
+    assert HTTP_BODY_BYTES.labels(direction="request")._sum.get() == request_sum + 3
+    assert HTTP_BODY_BYTES.labels(direction="response")._sum.get() == response_sum + 2
+    assert "CANARY_PRIVATE_METHOD" not in str(list(HTTP_REQUESTS.collect()))
+
+
+async def test_observability_does_not_echo_arbitrary_request_id() -> None:
+    async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        del scope, receive
+        await send({"type": "http.response.start", "status": 204, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    result = await _run(
+        ObservabilityMiddleware(app),
+        {
+            "type": "http",
+            "method": "GET",
+            "path": "/mcp",
+            "headers": [(b"x-request-id", b"synthetic-private-canary")],
+        },
+    )
+    assert b"synthetic-private-canary" not in repr(result).encode()
+
+
+async def test_observability_classifies_denials_without_request_content() -> None:
+    categories: list[str] = []
+
+    class Recorder:
+        async def record_security(self, category: str) -> None:
+            categories.append(category)
+
+    async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        del scope, receive
+        await send({"type": "http.response.start", "status": 403, "headers": []})
+        await send({"type": "http.response.body", "body": b""})
+
+    await _run(
+        ObservabilityMiddleware(app, analytics=Recorder()),
+        {"type": "http", "method": "POST", "path": "/canary-secret", "headers": []},
+    )
+    assert categories == ["forbidden"]
+
+
+async def test_invalid_host_and_origin_record_fixed_categories() -> None:
+    categories: list[str] = []
+
+    class Recorder:
+        async def record_security(self, category: str) -> None:
+            categories.append(category)
+
+    async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
+        raise AssertionError("invalid request must not reach application")
+
+    host = StandaloneHostMiddleware(app, frozenset({"localhost"}), analytics=Recorder())
+    origin = OriginValidationMiddleware(app, frozenset(), analytics=Recorder())
+    assert (await _run(host, {"type": "http", "path": "/mcp", "headers": []}))[0]["status"] == 400
+    assert (
+        await _run(
+            origin,
+            {"type": "http", "path": "/mcp", "headers": [(b"origin", b"https://evil.invalid")]},
+        )
+    )[0]["status"] == 403
+    assert categories == ["invalid_host", "invalid_origin"]
 
 
 class _RecordingSpan:
