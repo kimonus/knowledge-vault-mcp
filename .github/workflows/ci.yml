@@ -190,6 +190,15 @@ jobs:
           "$RUNNER_TEMP/bin/hadolint" Dockerfile Dockerfile.backup dashboard/Dockerfile
       - run: |
           "$RUNNER_TEMP/bin/actionlint" -color
+      - name: Validate BuildKit image pins
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          for path in pathlib.Path(".github/workflows").glob("*.yml"):
+              for digest in re.findall(r"^\s*driver-opts:\s*image=moby/buildkit@sha256:(\S+)\s*$", path.read_text(), re.MULTILINE):
+                  if not re.fullmatch(r"[a-f0-9]{64}", digest):
+                      raise SystemExit(f"{path}: invalid BuildKit SHA256 digest: {digest}")
+          PY
       - name: Test delivery bundle contract
         run: bash scripts/ci/test_delivery_bundle.sh
       - run: docker build --pull=false -t knowledge-vault:ci .
@@ -605,7 +614,7 @@ jobs:
         with:
           version: v0.37.2
           cache-binary: false
-          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c3c4a53e
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           cosign-release: v3.1.3
