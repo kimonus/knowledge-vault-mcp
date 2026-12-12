@@ -84,8 +84,10 @@ builder declaration. A present contradictory Git material refuses.
 The tag workflow signs exact release-subject and context statements with pinned Cosign 3.1.3.
 Before mutation, the existing offline consumer policy verifies both signatures, exact certificate
 identity/issuer/ref/source/trigger, pinned verifier/root/keyring, annotated tag signature and
-exact main snapshot. Unsupported offline network namespaces refuse rather than fall back to
-network access. These contracts are implemented; production signing remains unexecuted here.
+exact main snapshot. On standard GitHub runners, the verifier uses a network namespace created
+with non-interactive sudo and drops to the original non-root identity with no-new-privileges
+before running any verifier. Other environments retain the unprivileged user/network namespace.
+Unsupported isolation refuses rather than falling back to network access.
 
 The registry client exchanges credentials only at fixed `ghcr.io/token` for the exact repository
 scope. It uploads original blobs, then child/attachment manifests, then the original index, and
