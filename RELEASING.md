@@ -1,6 +1,6 @@
 # Releasing
 
-> **Policy transition:** the [owner-approved continuous delivery policy](AGENTS.md#autonomous-development-and-continuous-delivery-owner-decision) supersedes this document as the default feature delivery process. The procedure below documents the existing historical tagged publisher and remains applicable only to that optional distribution path. Routine delivery must migrate to automatic successful-main publication with equivalent artifact trust. Until verified, do not claim that automatic publication is operational.
+> **Routine delivery:** main CI builds and publishes commit-addressed images and a signed Helm bundle after all normal gates pass. See [README](README.md#development-and-delivery). The following procedure applies only to optional formal tagged distribution, including native multi-platform standalone packages; it is not required for routine homelab delivery.
 
 The standalone app/backup tag path now consumes an exact reviewed native multi-platform
 candidate rather than rebuilding amd64 images. See the [native publisher procedure](docs/runbooks/native-release-publisher.md)
