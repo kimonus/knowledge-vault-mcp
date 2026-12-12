@@ -8,6 +8,10 @@ stable release.
 
 ## [Unreleased]
 
+### Fixed
+
+- Accept GHCR's singular blob upload route while retaining repository and host checks.
+
 ## [0.9.4] - 2026-12-12
 
 ### Added
