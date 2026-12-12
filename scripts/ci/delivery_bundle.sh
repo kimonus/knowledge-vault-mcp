@@ -20,8 +20,11 @@ jq -n --slurpfile app "$out/app/image.json" --slurpfile backup "$out/backup/imag
   'def pin: {repository:.image,digest:.digest,tag:""};
    {image:($app[0]|pin),backupImage:($backup[0]|pin),dashboard:{image:($dash[0]|pin)}}' > "$out/images.yaml"
 helm package charts/knowledge-vault --destination "$out"
-helm lint charts/knowledge-vault -f charts/knowledge-vault/values-minikube.yaml -f "$out/images.yaml"
-helm template knowledge-vault charts/knowledge-vault -f charts/knowledge-vault/values-minikube.yaml \
+# Validate the actual package, not merely the working-tree chart.
+chart=("$out"/knowledge-vault-*.tgz)
+[[ "${#chart[@]}" == 1 && -f "${chart[0]}" ]]
+helm lint "${chart[0]}" -f charts/knowledge-vault/values-minikube.yaml -f "$out/images.yaml"
+helm template knowledge-vault "${chart[0]}" -f charts/knowledge-vault/values-minikube.yaml \
   -f "$out/images.yaml" > "$out/rendered-test.yaml"
 kubeconform -strict -summary -kubernetes-version 1.33.0 "$out/rendered-test.yaml"
 rm "$out/rendered-test.yaml"
