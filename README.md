@@ -179,6 +179,10 @@ Set `KNOWLEDGE_VAULT_EMBEDDINGS_ENABLED=false` for deterministic full-text-only 
 Security reports belong in [SECURITY.md](SECURITY.md). Development and release expectations are in
 [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md).
 
+## Development and delivery
+
+The owner-approved [autonomous delivery policy](AGENTS.md#autonomous-development-and-continuous-delivery-owner-decision) targets successful main CI publishing immutable images and matching Helm inputs without manual tags or release approvals. The target operator interface is one `helm upgrade --install` command with existing operator values and verified image digests. This is a migration target, not a claim that the current tag-driven publisher already supports it. Existing authentication, security gates and recovery requirements remain intact.
+
 ## Community and releases
 
 - [Contributing guide](CONTRIBUTING.md)
