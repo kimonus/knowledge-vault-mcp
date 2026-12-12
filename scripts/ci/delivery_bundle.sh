@@ -10,7 +10,7 @@ for kind in app backup dashboard; do
   if [[ "$kind" != app ]]; then suffix="-$kind"; fi
   record="$input/delivery-$kind/image.json"
   jq -e --arg commit "$GITHUB_SHA" --arg image "ghcr.io/$GITHUB_REPOSITORY$suffix" \
-    '.commit == $commit and .image == $image and (.digest | test("^sha256:[0-9a-f]{64}$"))' "$record" >/dev/null
+    '.commit == $commit and .image == $image and (.digest | type == "string" and test("^sha256:[0-9a-f]{64}$"))' "$record" >/dev/null
   mkdir -p "$out/$kind"
   cp "$input/delivery-$kind/"*.json "$out/$kind/"
 done
