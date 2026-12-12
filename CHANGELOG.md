@@ -8,7 +8,7 @@ stable release.
 
 ## [Unreleased]
 
-## [0.9.3] - 2026-12-12
+## [0.9.4] - 2026-12-12
 
 ### Added
 
@@ -34,6 +34,8 @@ stable release.
 
 ### Release preparation
 
+- Preserve offline verifier network isolation on standard GitHub runners and install
+  the pinned verifier at its required path.
 - Use GitHub's branch protection summary and exact-current-commit checks for release
   validation without a separately provisioned administrative read token.
 - Rescan each original native image independently before publication, preserving the
