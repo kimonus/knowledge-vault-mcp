@@ -171,12 +171,18 @@ class Registry:
                     )
                     location = next((v for k, v in headers.items() if k.lower() == "location"), "")
                     parsed = urlsplit(location)
-                    prefix = "/v2/" + self.repository + "/blobs/uploads/"
+                    prefixes = (
+                        "/v2/" + self.repository + "/blobs/uploads/",
+                        "/v2/" + self.repository + "/blobs/upload/",
+                    )
+                    prefix = next(
+                        (value for value in prefixes if parsed.path.startswith(value)), ""
+                    )
                     if (
                         parsed.scheme not in {"", "https"}
                         or parsed.netloc not in {"", HOST}
                         or parsed.fragment
-                        or not parsed.path.startswith(prefix)
+                        or not prefix
                         or not re.fullmatch(r"[A-Za-z0-9._-]{1,200}", parsed.path[len(prefix) :])
                     ):
                         raise RegistryError("registry upload redirect refused")

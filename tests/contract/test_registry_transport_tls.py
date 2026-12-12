@@ -53,7 +53,12 @@ def registry(tmp_path: Path, release_registry_module):
         timeout=30,
     )
     objects, effects = {}, []
-    state = {"fail_after_persist": False, "corrupt_readback": False, "escape_upload": False}
+    state = {
+        "fail_after_persist": False,
+        "corrupt_readback": False,
+        "escape_upload": False,
+        "ghcr_upload": False,
+    }
     prefix = "/v2/kimonus/knowledge-vault-mcp/"
 
     class Handler(http.server.BaseHTTPRequestHandler):
@@ -87,6 +92,8 @@ def registry(tmp_path: Path, release_registry_module):
             assert self.path == prefix + "blobs/uploads/"
             assert self.headers["Authorization"] == "Bearer synthetic-only"
             location = prefix + "blobs/uploads/synthetic-session"
+            if state["ghcr_upload"]:
+                location = prefix + "blobs/upload/synthetic-session"
             if state["escape_upload"]:
                 location = "https://example.invalid/credential-target"
             self.respond(202, headers={"Location": location})
@@ -97,7 +104,10 @@ def registry(tmp_path: Path, release_registry_module):
             raw = self.rfile.read(int(self.headers["Content-Length"]))
             digest = "sha256:" + hashlib.sha256(raw).hexdigest()
             target = parsed.path
-            if target == prefix + "blobs/uploads/synthetic-session":
+            if target in {
+                prefix + "blobs/uploads/synthetic-session",
+                prefix + "blobs/upload/synthetic-session",
+            }:
                 assert parse_qs(parsed.query) == {"digest": [digest]}
                 target = prefix + "blobs/" + digest
             else:
@@ -165,6 +175,19 @@ def test_real_tls_interrupted_commit_retry_and_corrupt_readback(
     state["corrupt_readback"] = True
     with pytest.raises(release_registry_module.RegistryError, match="readback differs"):
         transport.verify("blobs", digest, len(raw))
+
+
+def test_real_tls_ghcr_singular_upload_route(registry, tmp_path: Path):
+    transport, objects, effects, state = registry
+    state["ghcr_upload"] = True
+    raw = b"synthetic GHCR upload"
+    path = tmp_path / "blob"
+    path.write_bytes(raw)
+    digest = "sha256:" + hashlib.sha256(raw).hexdigest()
+    transport.put("blobs", digest, len(raw), path, "application/octet-stream")
+    assert transport.verify("blobs", digest, len(raw))
+    assert list(objects.values()) == [raw]
+    assert len(effects) == 1
 
 
 def test_real_tls_refuses_upload_credential_escape(
