@@ -37,14 +37,17 @@ def api_policy(evidence):
         ),
     }
     documents = {
-        "/branches/main": {"protected": True, "commit": {"sha": source}},
-        "/branches/main/protection": {
-            "required_status_checks": {
-                "strict": True,
-                "contexts": [],
-                "checks": [{"context": name, "app_id": 15368} for name in release_trust.CHECKS],
+        "/branches/main": {
+            "protected": True,
+            "commit": {"sha": source},
+            "protection": {
+                "enabled": True,
+                "required_status_checks": {
+                    "enforcement_level": "everyone",
+                    "contexts": [],
+                    "checks": [{"context": name, "app_id": 15368} for name in release_trust.CHECKS],
+                },
             },
-            "enforce_admins": {"enabled": True},
         },
         "/git/ref/tags/" + tag: {
             "object": {
@@ -122,6 +125,8 @@ def test_context_produces_exact_consumer_statements(api_policy):
         "main",
         "protection",
         "admin",
+        "missing-check",
+        "stale-check",
         "unsigned",
         "run",
         "attempt",
@@ -139,9 +144,15 @@ def test_context_refuses_untrusted_source_execution_or_protection(api_policy, fa
     if failure == "main":
         item.documents["/branches/main"]["commit"]["sha"] = "f" * 40
     if failure == "protection":
-        item.documents["/branches/main/protection"]["required_status_checks"]["strict"] = False
+        item.documents["/branches/main"]["protection"]["enabled"] = False
     if failure == "admin":
-        item.documents["/branches/main/protection"]["enforce_admins"]["enabled"] = False
+        item.documents["/branches/main"]["protection"]["required_status_checks"][
+            "enforcement_level"
+        ] = "non_admins"
+    if failure == "missing-check":
+        item.documents["/branches/main"]["protection"]["required_status_checks"]["checks"].pop()
+    if failure == "stale-check":
+        item.checks[0]["head_sha"] = "f" * 40
     if failure == "unsigned":
         item.documents["/git/tags/" + item.policy["tag_object"]]["verification"]["verified"] = False
     if failure == "run":

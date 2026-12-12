@@ -8,7 +8,7 @@ stable release.
 
 ## [Unreleased]
 
-## [0.9.2] - 2026-12-11
+## [0.9.3] - 2026-12-12
 
 ### Added
 
@@ -34,6 +34,8 @@ stable release.
 
 ### Release preparation
 
+- Use GitHub's branch protection summary and exact-current-commit checks for release
+  validation without a separately provisioned administrative read token.
 - Rescan each original native image independently before publication, preserving the
   architecture-to-image identity check.
 - Integrate authorized native multi-platform app/backup publication with authenticated exact-main
