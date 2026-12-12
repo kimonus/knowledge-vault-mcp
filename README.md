@@ -181,7 +181,15 @@ Security reports belong in [SECURITY.md](SECURITY.md). Development and release e
 
 ## Development and delivery
 
-The owner-approved [autonomous delivery policy](AGENTS.md#autonomous-development-and-continuous-delivery-owner-decision) targets successful main CI publishing immutable images and matching Helm inputs without manual tags or release approvals. The target operator interface is one `helm upgrade --install` command with existing operator values and verified image digests. This is a migration target, not a claim that the current tag-driven publisher already supports it. Existing authentication, security gates and recovery requirements remain intact.
+The [autonomous delivery policy](AGENTS.md#autonomous-development-and-continuous-delivery-owner-decision) is implemented by the main CI delivery jobs. After every successful main CI run, download the `knowledge-vault-delivery-<commit>` artifact from [Actions](https://github.com/kimonus/knowledge-vault-mcp/actions/workflows/ci.yml). It contains a matching Helm chart, immutable image values, inventories and a signed checksum manifest. Verify and install from the extracted directory (requires Helm and Cosign):
+
+```bash
+cosign verify-blob --bundle SHA256SUMS.sigstore.json --certificate-identity https://github.com/kimonus/knowledge-vault-mcp/.github/workflows/ci.yml@refs/heads/main --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+sha256sum -c SHA256SUMS
+helm upgrade --install knowledge-vault ./knowledge-vault-*.tgz -n knowledge-vault --create-namespace -f /path/to/operator-values.yaml -f images.yaml --wait
+```
+
+Existing operator Secrets, configuration and migration/backup prerequisites remain required; see the [Minikube runbook](docs/runbooks/minikube.md). Use the same release name and namespace as the existing deployment. Main delivery currently targets linux/amd64; formal multi-platform tagged distribution remains separate. No manual version bump, tag or GitHub Release is required. Roll back to a previous verified bundle or Helm revision only after checking database compatibility. Do not deploy from an incomplete or failed delivery run.
 
 ## Community and releases
 
