@@ -23,6 +23,7 @@ from knowledge_vault.persistence.tables import (
     EmbeddingJobRow,
     HeartbeatRow,
     KnowledgeContextRow,
+    SourceRow,
     TemporalEvidenceRow,
     TemporalRetirementRow,
     TopicAliasRow,
@@ -74,9 +75,12 @@ class AdministrationService:
         self,
         sessions: async_sessionmaker[AsyncSession],
         ingestion: IngestionService,
+        *,
+        usage_tracking_enabled: bool = True,
     ) -> None:
         self._sessions = sessions
         self._ingestion = ingestion
+        self._usage_tracking_enabled = usage_tracking_enabled
 
     async def correct(
         self,
@@ -346,6 +350,20 @@ class AdministrationService:
                     select(AssertionRow.kind, func.count()).group_by(AssertionRow.kind)
                 )
             ).all()
+            evidence_rows = (
+                await session.execute(
+                    select(AssertionRow.evidence_state, func.count()).group_by(
+                        AssertionRow.evidence_state
+                    )
+                )
+            ).all()
+            embedding_rows = (
+                await session.execute(
+                    select(AssertionRow.embedding_state, func.count()).group_by(
+                        AssertionRow.embedding_state
+                    )
+                )
+            ).all()
             job_rows = (
                 await session.execute(
                     select(EmbeddingJobRow.state, func.count()).group_by(EmbeddingJobRow.state)
@@ -361,6 +379,18 @@ class AdministrationService:
                 .select_from(ArtifactRow)
                 .where(ArtifactRow.state == ArtifactState.STORED)
             )
+            artifact_bytes = await session.scalar(
+                select(func.sum(ArtifactRow.size_bytes)).where(
+                    ArtifactRow.state == ArtifactState.STORED
+                )
+            )
+            oldest_pending = await session.scalar(
+                select(
+                    func.extract(
+                        "epoch", func.clock_timestamp() - func.min(EmbeddingJobRow.created_at)
+                    )
+                ).where(EmbeddingJobRow.state == "pending")
+            )
             usage_totals = {}
             for label, column in (
                 ("retrievals", AssertionUsageRow.retrieval_count),
@@ -368,6 +398,61 @@ class AdministrationService:
                 ("reported_uses", AssertionUsageRow.use_count),
             ):
                 usage_totals[label] = int(await session.scalar(select(func.sum(column))) or 0)
+            utilization_row = (
+                await session.execute(
+                    select(
+                        func.count(),
+                        func.count().filter(AssertionUsageRow.retrieval_count > 0),
+                        func.count().filter(AssertionUsageRow.use_count > 0),
+                    )
+                    .select_from(AssertionRow)
+                    .outerjoin(AssertionUsageRow, AssertionUsageRow.assertion_id == AssertionRow.id)
+                )
+            ).one()
+            most_retrieved = (
+                await session.execute(
+                    select(
+                        AssertionUsageRow.assertion_id,
+                        AssertionUsageRow.retrieval_count,
+                        AssertionUsageRow.last_retrieved_at,
+                    )
+                    .where(AssertionUsageRow.retrieval_count > 0)
+                    .order_by(
+                        AssertionUsageRow.retrieval_count.desc(), AssertionUsageRow.assertion_id
+                    )
+                    .limit(10)
+                )
+            ).all()
+            most_used = (
+                await session.execute(
+                    select(
+                        AssertionUsageRow.assertion_id,
+                        AssertionUsageRow.use_count,
+                        AssertionUsageRow.last_used_at,
+                    )
+                    .where(AssertionUsageRow.use_count > 0)
+                    .order_by(AssertionUsageRow.use_count.desc(), AssertionUsageRow.assertion_id)
+                    .limit(10)
+                )
+            ).all()
+            quality_row = (
+                await session.execute(
+                    select(
+                        func.count().filter(AssertionRow.observed_at.is_(None)),
+                        func.count().filter(
+                            ~exists().where(SourceRow.assertion_id == AssertionRow.id)
+                        ),
+                        func.count().filter(AssertionRow.valid_from.is_not(None)),
+                        func.count().filter(AssertionRow.evidence_state == "verified"),
+                        func.count().filter(func.jsonb_array_length(AssertionRow.provenance) > 0),
+                        func.count().filter(
+                            (AssertionRow.kind == "open_question")
+                            & (AssertionRow.workflow_state == "unresolved")
+                        ),
+                        func.count().filter(AssertionRow.supersedes_id.is_not(None)),
+                    ).select_from(AssertionRow)
+                )
+            ).one()
             maintenance_totals = {
                 "contexts": int(
                     await session.scalar(select(func.count()).select_from(KnowledgeContextRow)) or 0
@@ -399,13 +484,53 @@ class AdministrationService:
             "assertions_total": total or 0,
             "by_status": {str(key): count for key, count in status_rows},
             "by_kind": {str(key): count for key, count in kind_rows},
+            "by_evidence_state": {str(key): count for key, count in evidence_rows},
+            "by_embedding_state": {str(key): count for key, count in embedding_rows},
             "embedding_jobs": {str(key): count for key, count in job_rows},
             "unresolved_conflicts": conflicts or 0,
             "artifacts_total": artifacts or 0,
+            "artifact_bytes": int(artifact_bytes or 0),
             "usage_totals": usage_totals,
+            "utilization": {
+                "retrieved_assertions": utilization_row[1],
+                "never_observed_retrieved_assertions": utilization_row[0] - utilization_row[1],
+                "reported_used_assertions": utilization_row[2],
+            },
+            "utilization_percentages": {
+                "observed_retrieved": (
+                    100.0 * utilization_row[1] / utilization_row[0] if utilization_row[0] else None
+                ),
+                "never_observed_retrieved": (
+                    100.0 * (utilization_row[0] - utilization_row[1]) / utilization_row[0]
+                    if utilization_row[0]
+                    else None
+                ),
+            },
+            "automatic_retrieval_tracking_enabled": self._usage_tracking_enabled,
+            "reported_use_coverage": "unknown",
+            "most_retrieved": [
+                {"assertion_id": str(row[0]), "count": row[1], "last_retrieved_at": row[2]}
+                for row in most_retrieved
+            ],
+            "most_used": [
+                {"assertion_id": str(row[0]), "count": row[1], "last_used_at": row[2]}
+                for row in most_used
+            ],
+            "quality": {
+                "missing_observation_date": quality_row[0],
+                "without_sources": quality_row[1],
+                "with_valid_from": quality_row[2],
+                "verified": quality_row[3],
+                "with_provenance": quality_row[4],
+                "explicitly_unresolved_questions": quality_row[5],
+                "assertions_with_supersedes_reference": quality_row[6],
+            },
             "maintenance_totals": maintenance_totals,
             "operations": {
                 "worker_heartbeat_age_seconds": heartbeat_ages.get("worker"),
                 "backup_heartbeat_age_seconds": heartbeat_ages.get("backup"),
+                "oldest_pending_embedding_age_seconds": (
+                    max(0.0, float(oldest_pending)) if oldest_pending is not None else None
+                ),
             },
         }

@@ -20,11 +20,12 @@ Set repository variable `RELEASE_ALLOWED_SIGNERS_DIGEST` to the independently ap
 of the exact allowed-signers file. It must contain one exact identity, `ssh-ed25519`, and its
 raw public key without comments, options, wildcards or certificates.
 
-The GitHub token must read Actions artifacts. Exact branch-protection inspection additionally
-requires repository administration **read** access; where the workflow token cannot do this,
-provision `RELEASE_CONTEXT_TOKEN` as a separately scoped read-only metadata credential. It is
-used only with `api.github.com`, and never forwarded to artifact storage or the registry.
-No token or key value belongs in source, evidence, command arguments, or logs.
+The built-in GitHub Actions token reads Actions artifacts and the branch protection summary;
+no separately provisioned context token is needed. The summary does not expose the strict
+branch setting. Instead, publication requires every required check to have succeeded on the
+exact current main commit, and rechecks main after reading the evidence. It also requires
+the branch summary to report protection enabled and enforcement for everyone. No token or key
+value belongs in source, evidence, command arguments, or logs.
 
 `RELEASE_ASSESSMENT` contains complete individual decisions in the existing
 [assessment schema](release-assessments.md). The agent never fills in acceptance for the owner.
@@ -72,8 +73,8 @@ each subject must match. Every exact child is rescanned before any registry writ
 HIGH/CRITICAL refuses, and the complete Critical identity set must equal the individually
 approved, original scan-bound set. Changes require new review; no suppression is generated.
 
-Authenticated API validation requires exact current protected main, strict required checks with
-administrator enforcement, the annotated verified tag/source, exact successful rehearsal
+Authenticated API validation requires exact current protected main, required checks enforced for
+everyone and successful on that exact commit, the annotated verified tag/source, exact successful rehearsal
 run/attempt/workflow/source, and nonexpired native artifacts. Required checks must come from
 GitHub Actions and match the configured protection app IDs. Main is rechecked after the API
 reads. Local native-context BuildKit provenance may omit Git materials; the source association
@@ -83,8 +84,10 @@ builder declaration. A present contradictory Git material refuses.
 The tag workflow signs exact release-subject and context statements with pinned Cosign 3.1.3.
 Before mutation, the existing offline consumer policy verifies both signatures, exact certificate
 identity/issuer/ref/source/trigger, pinned verifier/root/keyring, annotated tag signature and
-exact main snapshot. Unsupported offline network namespaces refuse rather than fall back to
-network access. These contracts are implemented; production signing remains unexecuted here.
+exact main snapshot. On standard GitHub runners, the verifier uses a network namespace created
+with non-interactive sudo and drops to the original non-root identity with no-new-privileges
+before running any verifier. Other environments retain the unprivileged user/network namespace.
+Unsupported isolation refuses rather than falling back to network access.
 
 The registry client exchanges credentials only at fixed `ghcr.io/token` for the exact repository
 scope. It uploads original blobs, then child/attachment manifests, then the original index, and

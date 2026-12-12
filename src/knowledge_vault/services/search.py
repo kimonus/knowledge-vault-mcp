@@ -34,7 +34,13 @@ from knowledge_vault.domain.normalization import content_hash, normalize_content
 from knowledge_vault.domain.secrets import detect_secret
 from knowledge_vault.domain.temporal import StateIdentity
 from knowledge_vault.embeddings.base import EmbeddingProvider
-from knowledge_vault.observability.metrics import SEARCH_CANDIDATES, SEARCH_LATENCY, USAGE_EVENTS
+from knowledge_vault.observability.metrics import (
+    SEARCH_CANDIDATES,
+    SEARCH_LATENCY,
+    SEARCH_REQUESTS,
+    SEARCH_RESULTS,
+    USAGE_EVENTS,
+)
 from knowledge_vault.persistence.tables import AssertionRow, TemporalEvidenceRow, TopicAliasRow
 from knowledge_vault.services.cursors import Cursor, CursorCodec, InvalidCursorError
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
@@ -463,6 +469,13 @@ class SearchService:
         SEARCH_LATENCY.labels(mode="text" if query_vector is None else "hybrid").observe(
             time.perf_counter() - started
         )
+        SEARCH_REQUESTS.labels(
+            request="page" if cursor else "search",
+            mode="text" if query_vector is None else "hybrid",
+            degraded="yes" if degraded else "no",
+            empty="yes" if not results else "no",
+        ).inc()
+        SEARCH_RESULTS.observe(len(results))
         return SearchPage(results=results, next_cursor=next_cursor, embedding_degraded=degraded)
 
     async def check_candidates(

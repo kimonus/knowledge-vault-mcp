@@ -38,6 +38,7 @@ from knowledge_vault.persistence.tables import (
     SourceRow,
     TemporalEvidenceRow,
 )
+from knowledge_vault.services.analytics import AnalyticsService
 from knowledge_vault.services.conflicts import looks_contradictory, polarity_key
 from knowledge_vault.services.errors import (
     BatchIncompleteError,
@@ -84,9 +85,15 @@ class _Applied:
 
 
 class IngestionService:
-    def __init__(self, sessions: async_sessionmaker[AsyncSession], settings: Settings) -> None:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        settings: Settings,
+        analytics: AnalyticsService | None = None,
+    ) -> None:
         self._sessions = sessions
         self._settings = settings
+        self._analytics = analytics
 
     async def begin(
         self,
@@ -257,6 +264,16 @@ class IngestionService:
                 for outcome, value in result.counts.model_dump().items():
                     if value:
                         ASSERTION_OUTCOMES.labels(outcome=outcome).inc(value)
+            if self._analytics is not None:
+                await self._analytics.record_ingestion(
+                    result.batch_id,
+                    result.counts,
+                    self._settings.analytics_retention_days,
+                    sum(
+                        item.message.startswith("Value error, suspected ")
+                        for item in result.rejected_items
+                    ),
+                )
             return result
         raise ConflictError("commit conflicted with concurrent writes; retry the same commit")
 

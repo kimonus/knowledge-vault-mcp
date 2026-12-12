@@ -57,6 +57,111 @@ async def evaluate(container: Container) -> list[Finding]:
     dead_jobs = int(statistics["embedding_jobs"].get("dead", 0))
     if dead_jobs:
         findings.append(Finding("embedding_jobs_dead", f"{dead_jobs} embedding jobs are dead"))
+    if (
+        settings.watchdog_mcp_calls_24h_threshold
+        or settings.watchdog_retrieval_calls_24h_threshold
+        or settings.watchdog_ingestion_items_24h_threshold
+        or settings.watchdog_server_errors_24h_threshold
+    ):
+        activity = await container.analytics.summary()
+        if activity is None:
+            findings.append(
+                Finding("analytics_unavailable", "MCP activity accounting is unavailable")
+            )
+        else:
+            periods = activity["calls_by_period"]
+            if (
+                settings.watchdog_mcp_calls_24h_threshold
+                and isinstance(periods, dict)
+                and periods.get("24_hours", 0) >= settings.watchdog_mcp_calls_24h_threshold
+            ):
+                findings.append(
+                    Finding(
+                        "mcp_volume_high",
+                        "MCP tool dispatch volume met the configured 24-hour threshold; "
+                        "investigate whether this activity is expected",
+                    )
+                )
+            calls = activity.get("calls_by_operation")
+            if settings.watchdog_retrieval_calls_24h_threshold and isinstance(calls, dict):
+                retrievals = sum(
+                    int(calls.get(name, 0))
+                    for name in (
+                        "search",
+                        "fetch",
+                        "search_knowledge",
+                        "search_knowledge_page",
+                        "get_knowledge",
+                    )
+                )
+                if retrievals >= settings.watchdog_retrieval_calls_24h_threshold:
+                    findings.append(
+                        Finding(
+                            "retrieval_volume_high",
+                            "MCP retrieval volume met the configured threshold",
+                        )
+                    )
+            outcomes = activity.get("ingestion_by_outcome")
+            if settings.watchdog_ingestion_items_24h_threshold and isinstance(outcomes, dict):
+                ingestion = sum(
+                    int(outcomes.get(name, {}).get("24_hours", 0))
+                    for name in ("inserted", "confirmed_existing", "enriched_updated", "rejected")
+                )
+                if ingestion >= settings.watchdog_ingestion_items_24h_threshold:
+                    findings.append(
+                        Finding(
+                            "ingestion_volume_high", "ingestion volume met the configured threshold"
+                        )
+                    )
+            calls_by_outcome = activity.get("calls_by_outcome")
+            if settings.watchdog_server_errors_24h_threshold and isinstance(calls_by_outcome, dict):
+                errors = sum(
+                    int(calls_by_outcome.get(protocol, {}).get("error", 0))
+                    for protocol in ("http", "mcp")
+                )
+                if errors >= settings.watchdog_server_errors_24h_threshold:
+                    findings.append(
+                        Finding("server_errors_high", "server errors met the configured threshold")
+                    )
+    if (
+        settings.watchdog_security_denials_24h_threshold
+        or settings.watchdog_secret_rejections_24h_threshold
+        or settings.watchdog_alert_deletions
+    ):
+        try:
+            signals = await container.analytics.security_summary()
+        except Exception:
+            findings.append(
+                Finding("security_accounting_unavailable", "security accounting is unavailable")
+            )
+        else:
+            denials = sum(
+                signals.get(key, 0) for key in ("unauthorized", "forbidden", "rate_limited")
+            )
+            if settings.watchdog_security_denials_24h_threshold and (
+                denials >= settings.watchdog_security_denials_24h_threshold
+            ):
+                findings.append(
+                    Finding(
+                        "security_denials_high",
+                        "authentication, authorization or rate-limit denials met the configured "
+                        "24-hour threshold; investigate whether this activity is expected",
+                    )
+                )
+            if settings.watchdog_alert_deletions and signals.get("deletion_success", 0):
+                findings.append(
+                    Finding("deletion_completed", "a confirmed deletion completed recently")
+                )
+            if settings.watchdog_secret_rejections_24h_threshold and (
+                signals.get("secret_rejection", 0)
+                >= settings.watchdog_secret_rejections_24h_threshold
+            ):
+                findings.append(
+                    Finding(
+                        "secret_rejections_high",
+                        "secret-policy rejections met the configured threshold",
+                    )
+                )
     return findings
 
 

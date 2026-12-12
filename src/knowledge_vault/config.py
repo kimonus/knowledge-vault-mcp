@@ -122,6 +122,11 @@ class Settings(BaseSettings):
     token_pepper: str = Field(default="", repr=False)
     bootstrap_tokens: str = Field(default="", repr=False)
     inspection_principals: str = Field(default="", max_length=4096)
+    analytics_client_families: str = Field(default="{}", max_length=32768, repr=False)
+    analytics_client_names: str = Field(default="{}", max_length=32768, repr=False)
+    analytics_retention_days: int = Field(default=90, ge=1, le=365)
+    analytics_write_timeout_seconds: float = Field(default=1.0, ge=0.05, le=5.0)
+    security_retention_days: int = Field(default=30, ge=1, le=90)
     database_url_file: str | None = Field(default=None, repr=False, exclude=True)
     token_pepper_file: str | None = Field(default=None, repr=False, exclude=True)
     bootstrap_tokens_file: str | None = Field(default=None, repr=False, exclude=True)
@@ -180,6 +185,13 @@ class Settings(BaseSettings):
     rate_admin_per_minute: int = Field(default=10, ge=1)
     # Watchdog thresholds. A heartbeat older than these is reported as a problem.
     watchdog_worker_max_age_seconds: int = Field(default=900, ge=60)
+    watchdog_mcp_calls_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_retrieval_calls_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_ingestion_items_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_server_errors_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_security_denials_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_secret_rejections_24h_threshold: int = Field(default=0, ge=0)
+    watchdog_alert_deletions: bool = False
     watchdog_backup_max_age_seconds: int = Field(default=129_600, ge=3600)
     # Only deployments that run the backup job should be told when its heartbeat is missing.
     watchdog_expect_backup: bool = False

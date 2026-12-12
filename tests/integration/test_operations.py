@@ -44,6 +44,7 @@ async def test_heartbeats_are_upserted_and_reported_in_statistics(integration_co
     assert statistics["operations"] == {
         "worker_heartbeat_age_seconds": None,
         "backup_heartbeat_age_seconds": None,
+        "oldest_pending_embedding_age_seconds": None,
     }
 
     await container.operations.beat(WORKER)

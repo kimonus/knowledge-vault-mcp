@@ -158,6 +158,7 @@ async def test_disabled_embeddings_worker_runs_all_maintenance_without_provider(
         artifacts=SimpleNamespace(purge=AsyncMock()),
         administration=SimpleNamespace(purge_confirmation_tokens=AsyncMock()),
         maintenance=SimpleNamespace(purge=AsyncMock()),
+        analytics=SimpleNamespace(purge=AsyncMock(), purge_security=AsyncMock()),
         operations=SimpleNamespace(beat=AsyncMock()),
     )
     build = Mock(return_value=container)

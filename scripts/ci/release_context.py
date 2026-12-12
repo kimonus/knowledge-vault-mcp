@@ -88,15 +88,19 @@ def produce(policy: dict, api: GitHub, environment: dict) -> tuple[dict, dict]:
         or branch.get("commit", {}).get("sha") != policy["source"]
     ):
         raise ContextError("protected main is not the exact release source")
-    protection = api.get("/branches/main/protection")
+    # The branch summary is readable by the workflow's built-in token. It exposes
+    # enforcement and required checks, but not the administrative strict setting.
+    # Exact-source checks below independently require successful checks on the
+    # current main commit, so publication never relies on stale PR checks.
+    protection = branch.get("protection", {})
     required = protection.get("required_status_checks", {})
     contexts = required.get("contexts", [])
     checks = required.get("checks", [])
     names = set(contexts) | {item.get("context") for item in checks if isinstance(item, dict)}
     if (
         not set(release_trust.CHECKS).issubset(names)
-        or required.get("strict") is not True
-        or protection.get("enforce_admins", {}).get("enabled") is not True
+        or protection.get("enabled") is not True
+        or required.get("enforcement_level") != "everyone"
     ):
         raise ContextError("main protection is missing enforced required checks")
     tag = api.get("/git/ref/tags/" + policy["tag"])

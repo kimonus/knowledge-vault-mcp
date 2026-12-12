@@ -1,5 +1,7 @@
 # Releasing
 
+> **Routine delivery:** main CI builds and publishes commit-addressed images and a signed Helm bundle after all normal gates pass. See [README](README.md#development-and-delivery). The following procedure applies only to optional formal tagged distribution, including native multi-platform standalone packages; it is not required for routine homelab delivery.
+
 The standalone app/backup tag path now consumes an exact reviewed native multi-platform
 candidate rather than rebuilding amd64 images. See the [native publisher procedure](docs/runbooks/native-release-publisher.md)
 for the signed operator grant, individual residual decisions, authenticated exact-main context,

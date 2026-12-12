@@ -76,6 +76,8 @@ Focused search/get accept purpose and event_id. Compatibility search/fetch keep 
 | review_knowledge(limit, after, context_id) | GET /api/v1/review | read |
 | find_knowledge_curation_candidates(context_id, topic, limit) | GET /api/v1/curation-candidates | read |
 | report_knowledge_usage(report) | POST /api/v1/usage | write |
+| get_security_summary() | GET /api/v1/security/summary | admin |
+| get_usage_trends(days) | GET /api/v1/analytics/trends | read |
 
 New text/reference fields remain untrusted data. Review/related/curation limits are 1-100.
 Candidates are advisory and never authorize merging/deletion. Normal retrieval can maintain

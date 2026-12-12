@@ -6,7 +6,7 @@ thing.
 """
 
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -254,18 +254,47 @@ class OperationsStatus(BaseModel):
 
     worker_heartbeat_age_seconds: float | None = None
     backup_heartbeat_age_seconds: float | None = None
+    oldest_pending_embedding_age_seconds: float | None = None
 
 
 class StatisticsResponse(BaseModel):
     assertions_total: int
     by_status: dict[str, int]
     by_kind: dict[str, int]
+    by_evidence_state: dict[str, int] = Field(default_factory=dict)
+    by_embedding_state: dict[str, int] = Field(default_factory=dict)
     embedding_jobs: dict[str, int]
     unresolved_conflicts: int
     artifacts_total: int = 0
+    artifact_bytes: int = 0
     operations: OperationsStatus
     usage_totals: dict[str, int] = Field(default_factory=dict)
     maintenance_totals: dict[str, int] = Field(default_factory=dict)
+    utilization: dict[str, int] = Field(default_factory=dict)
+    utilization_percentages: dict[str, float | None] = Field(default_factory=dict)
+    automatic_retrieval_tracking_enabled: bool = True
+    reported_use_coverage: Literal["unknown"] = "unknown"
+    most_retrieved: list[dict[str, Any]] = Field(default_factory=list)
+    most_used: list[dict[str, Any]] = Field(default_factory=list)
+    quality: dict[str, int] = Field(default_factory=dict)
+    activity: dict[str, Any] | None = None
+
+
+class SecuritySummaryResponse(BaseModel):
+    coverage: Literal["best_effort_http_status_and_selected_sensitive_operations"] = (
+        "best_effort_http_status_and_selected_sensitive_operations"
+    )
+    completeness: Literal["unknown"] = "unknown"
+    window_days: int = Field(default=1, ge=1, le=30)
+    counts: dict[str, int]
+    daily: list[dict[str, Any]] = Field(default_factory=list, max_length=434)
+
+
+class UsageTrendResponse(BaseModel):
+    window_days: int = Field(ge=1, le=90)
+    available: bool
+    completeness: Literal["unknown"] = "unknown"
+    daily: list[dict[str, Any]] = Field(default_factory=list, max_length=91)
 
 
 class InspectionPage[ReadItem](BaseModel):
