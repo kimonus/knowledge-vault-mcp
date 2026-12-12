@@ -6,9 +6,7 @@ licensed under Apache-2.0, the repository's license.
 
 ## Before opening a change
 
-Search issues and architecture decisions first. Open an issue before substantial architecture,
-protocol, authentication, persistence, or deployment changes so the design can be discussed before
-implementation. Small bug fixes, tests, and documentation corrections can go directly to a pull
+Search issues and architecture decisions first. Document substantial architecture, protocol, authentication, persistence or deployment decisions; request owner input only for material unresolved decisions. Small bug fixes, tests, and documentation corrections can go directly to a pull
 request.
 
 Report vulnerabilities privately according to [SECURITY.md](SECURITY.md), never through an issue or
@@ -103,4 +101,4 @@ and operator-supplied configuration. Never claim a scanner, cluster test, backup
 Inspector run that did not execute. The maintainer may request changes when tests pass but the
 security, recovery, or operational argument remains incomplete.
 
-Releases are maintainer-only and follow [RELEASING.md](RELEASING.md).
+Routine delivery follows the [autonomous delivery policy](AGENTS.md#autonomous-development-and-continuous-delivery-owner-decision). Agents continue through implementation, tests, CI repair and merge without routine confirmations. Historical tagged releases are optional, not a feature-completion requirement.
