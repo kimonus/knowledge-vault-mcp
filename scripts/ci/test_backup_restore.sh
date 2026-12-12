@@ -113,7 +113,7 @@ engine run --rm \
 run=0
 while [ "${run}" -lt 3 ]; do
   run=$((run + 1))
-  engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
     --network "container:${database_container}" \
     --volume "${work_dir}/repository:/repository" \
     --volume "${work_dir}/secrets:/secrets:ro" \
@@ -124,8 +124,33 @@ while [ "${run}" -lt 3 ]; do
     --env BACKUP_KEEP_WEEKLY=1 \
     --env BACKUP_KEEP_MONTHLY=1 \
     --env BACKUP_CHECK_SUBSET=100% \
-    "${image}" >/dev/null
+    "${image}" 2>&1)"
+  for stage in configuration scratch dump snapshot retention verification heartbeat; do
+    printf '%s\n' "$output" | grep -Fx "backup stage=$stage status=started"
+  done
+  printf '%s\n' "$output" | grep -Fx "backup stage=complete status=success"
 done
+
+# A missing configuration must fail before touching the database or repository.
+if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  "${image}" 2>&1)"; then
+  echo "backup accepted missing configuration" >&2
+  exit 1
+fi
+printf '%s\n' "$output" | grep -E '^backup stage=configuration status=failed exit_code=[1-9][0-9]*$'
+
+# Incorrect credentials must fail at dump, without reporting success.
+if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
+  --network "container:${database_container}" \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env "DATABASE_URL=postgresql://knowledge_vault:wrong-password@127.0.0.1:5432/knowledge_vault?sslmode=verify-full&sslrootcert=/secrets/server.crt" \
+  --env RESTIC_REPOSITORY=/repository --env RESTIC_PASSWORD_FILE=/secrets/password \
+  "${image}" 2>&1)"; then
+  echo "backup accepted incorrect database credentials" >&2
+  exit 1
+fi
+printf '%s\n' "$output" | grep -E '^backup stage=dump status=failed exit_code=[1-9][0-9]*$'
+if printf '%s\n' "$output" | grep -F "backup stage=complete status=success"; then exit 1; fi
 
 snapshot_count="$(engine run --rm \
   --volume "${work_dir}/repository:/repository" \

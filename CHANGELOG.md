@@ -11,6 +11,7 @@ stable release.
 ### Fixed
 
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
+- Report backup execution stages and failure exit codes; retain failure diagnostics in Kubernetes.
 
 ## [0.9.4] - 2026-12-12
 
