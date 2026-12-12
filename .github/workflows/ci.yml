@@ -190,6 +190,8 @@ jobs:
           "$RUNNER_TEMP/bin/hadolint" Dockerfile Dockerfile.backup dashboard/Dockerfile
       - run: |
           "$RUNNER_TEMP/bin/actionlint" -color
+      - name: Test delivery bundle contract
+        run: bash scripts/ci/test_delivery_bundle.sh
       - run: docker build --pull=false -t knowledge-vault:ci .
       - run: docker build --pull=false -f Dockerfile.backup -t knowledge-vault-backup:ci .
       - run: docker build --pull=false -f dashboard/Dockerfile -t knowledge-vault-dashboard:ci .
