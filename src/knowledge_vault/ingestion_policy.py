@@ -16,6 +16,11 @@ METADATA_INSTRUCTIONS = """Minimal assertion example (metadata is optional):
 - Start from content, kind and origin. Add only metadata supported by the source, not guesses.
 - Every provenance kind except unknown requires a real locator. If no locator was supplied,
   omit provenance or use kind=unknown. Do not invent conversation/message IDs, paths or URLs.
+- evidence_state=verified requires last_verified_at plus sources or known provenance. Otherwise
+  use reported, inferred or unknown; do not fabricate evidence. Artifact provenance locators
+  are UUIDs returned by the vault and must also occur in artifact_ids.
+- Before beginning, optionally call check_knowledge_assertions on each planned part to detect
+  schema and metadata errors without staging anything; repair all reported items first.
 - temporal is optional structured state evidence, not a universal assertion wrapper.
   Do not attach temporal to decisions, procedures or rejected options; preserve their rationale
   directly. If needed, extract a separately supported configuration/preference/fact assertion.
