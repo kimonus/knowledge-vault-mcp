@@ -314,7 +314,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault:ci
       - run: |
-          "$RUNNER_TEMP/bin/syft" knowledge-vault:ci -o knowledge-vault.sbom.json
+          "$RUNNER_TEMP/bin/syft" knowledge-vault:ci -o cyclonedx-json=knowledge-vault.sbom.json
       - name: Scan and inventory Dashboard image and frontend
         if: needs.ci-plan.outputs.dashboard == 'true'
         run: |
@@ -438,7 +438,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault-backup:ci
       - run: |
-          "$RUNNER_TEMP/bin/syft" knowledge-vault-backup:ci -o knowledge-vault-backup.sbom.json
+          "$RUNNER_TEMP/bin/syft" knowledge-vault-backup:ci -o cyclonedx-json=knowledge-vault-backup.sbom.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-backup
