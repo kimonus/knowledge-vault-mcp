@@ -111,6 +111,8 @@ async def test_initialization_delivers_policy_over_mcp_transport(settings, custo
             assert instructions is not None
             assert instructions.startswith(CORE_INSTRUCTIONS)
             assert "check_knowledge_candidates" in instructions[:512]
+            assert "real locator" in instructions[:512]
+            assert "last_verified_at" in instructions[:512]
             assert "Minimal assertion example" in instructions
             assert "do not mark both disputed merely because their values differ" in instructions
             assert "omit provenance or use kind=unknown" in instructions
@@ -165,11 +167,17 @@ async def test_authenticated_mcp_tool_lifecycle(integration_container) -> None:
     try:
         checked = await server.call_tool(
             "check_knowledge_assertions",
-            {"assertions": [
-                {"content": "Valid claim.", "kind": "user_fact", "origin": "user"},
-                {"content": "Invalid claim.", "kind": "user_fact", "origin": "user",
-                 "evidence_state": "verified"},
-            ]},
+            {
+                "assertions": [
+                    {"content": "Valid claim.", "kind": "user_fact", "origin": "user"},
+                    {
+                        "content": "Invalid claim.",
+                        "kind": "user_fact",
+                        "origin": "user",
+                        "evidence_state": "verified",
+                    },
+                ]
+            },
         )
         assert checked.structured_content["valid"] == 1
         assert checked.structured_content["rejected"][0]["reason"] == "verification_metadata_required"

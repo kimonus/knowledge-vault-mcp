@@ -30,6 +30,7 @@ def test_family_mapping_is_operator_controlled_and_bounded() -> None:
             client_names(raw)
     assert operation_group("search_knowledge_page") == "read"
     assert operation_group("commit_knowledge_flush") == "write"
+    assert operation_group("check_knowledge_assertions") == "write"
     assert operation_group("report_knowledge_usage") == "maintenance"
     assert operation_group("unrecognized") == "other"
 

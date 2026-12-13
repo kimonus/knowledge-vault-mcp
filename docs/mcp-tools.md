@@ -8,12 +8,15 @@ must not be confused with existing ranked `search_knowledge` pagination or its u
 ## Constructing valid assertion metadata
 
 Before opening a flush, `check_knowledge_assertions` can validate a bounded part without staging
-anything. It requires write scope and returns `valid` and `rejected` with item indexes, reasons
-and safe top-level fields. Database-dependent checks still occur at commit.
+assertions. It requires write scope and returns `valid` and `rejected` with item indexes, reasons
+and safe top-level fields. Database-dependent checks still occur at commit. This optional MCP-only
+tool uses the configured part limit. The shared append and commit responses retain `code` and
+`message` and add `reason` and `field` (null if no known field).
 
 Start with `content`, `kind` and `origin`; optional metadata must be source-supported. Known
 provenance kinds require actual locators; omit provenance or use `kind=unknown` if none was
-supplied. Never invent a URL or conversation ID. Ordinary decisions/procedures/rejected options
+supplied. Never invent a URL or conversation ID. `verified` requires `last_verified_at` and
+sources or known provenance. Artifact locators must also occur in `artifact_ids`. Ordinary decisions/procedures/rejected options
 retain their content/rationale without a `temporal` wrapper. Observed configuration, preference
 and fact state must use the matching assertion kind; identity components use lowercase ASCII.
 

@@ -1273,6 +1273,7 @@
           },
           "evidence_state": {
             "default": "unknown",
+            "description": "Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.",
             "enum": [
               "unknown",
               "reported",
@@ -1324,6 +1325,7 @@
               }
             ],
             "default": null,
+            "description": "Required when evidence_state=verified; never invent a date.",
             "title": "Last Verified At"
           },
           "observed_at": {
@@ -1342,6 +1344,7 @@
             "$ref": "#/$defs/AssertionOrigin"
           },
           "provenance": {
+            "description": "Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.",
             "items": {
               "$ref": "#/$defs/Provenance"
             },
@@ -3263,6 +3266,7 @@
               },
               "evidence_state": {
                 "default": "unknown",
+                "description": "Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.",
                 "enum": [
                   "unknown",
                   "reported",
@@ -3301,6 +3305,7 @@
                   }
                 ],
                 "default": null,
+                "description": "Required when evidence_state=verified; never invent a date.",
                 "title": "Last Verified At"
               },
               "observed_at": {
@@ -3320,6 +3325,7 @@
                 "$ref": "#/$defs/AssertionOrigin"
               },
               "provenance": {
+                "description": "Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.",
                 "items": {
                   "$ref": "#/$defs/Provenance"
                 },
@@ -4097,6 +4103,7 @@
               },
               "evidence_state": {
                 "default": "unknown",
+                "description": "Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.",
                 "enum": [
                   "unknown",
                   "reported",
@@ -4135,6 +4142,7 @@
                   }
                 ],
                 "default": null,
+                "description": "Required when evidence_state=verified; never invent a date.",
                 "title": "Last Verified At"
               },
               "observed_at": {
@@ -4154,6 +4162,7 @@
                 "$ref": "#/$defs/AssertionOrigin"
               },
               "provenance": {
+                "description": "Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.",
                 "items": {
                   "$ref": "#/$defs/Provenance"
                 },

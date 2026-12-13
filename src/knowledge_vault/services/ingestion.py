@@ -110,7 +110,10 @@ _REJECTION_REASONS = {
         "supersedes_id",
     ),
     "valid_to must be later than valid_from": ("invalid_validity_interval", "valid_to"),
-    "workflow state does not apply to this assertion kind": ("workflow_kind_mismatch", "workflow_state"),
+    "workflow state does not apply to this assertion kind": (
+        "workflow_kind_mismatch",
+        "workflow_state",
+    ),
     "context_id was not found; create the context first": ("context_not_found", "context_id"),
     "evidence_key already identifies a different immutable payload": (
         "evidence_key_conflict",
@@ -120,7 +123,10 @@ _REJECTION_REASONS = {
         "resolution_reference_required",
         "workflow_state",
     ),
-    "legacy supersession review requires admin attachment": ("admin_attachment_required", "temporal"),
+    "legacy supersession review requires admin attachment": (
+        "admin_attachment_required",
+        "temporal",
+    ),
 }
 _GENERIC_REASONS = {
     "missing": "missing_field",
@@ -157,20 +163,21 @@ def _validate_items(raw_items: list[Any]) -> tuple[list[dict[str, Any]], list[Re
             issue = exc.errors(include_input=False)[0]
             location = issue["loc"]
             # Unknown input keys may themselves be private data; only expose schema field names.
-            field = (
-                location[0]
-                if location and isinstance(location[0], str)
-                and location[0] in AssertionInput.model_fields
-                else None
-            )
+            first = location[0] if location else None
+            field = first if isinstance(first, str) and first in AssertionInput.model_fields else None
             rejected_item = _rejection(index, str(issue["type"]), str(issue["msg"]), field)
             rejected.append(rejected_item)
             staged.append({"_rejected": rejected_item.model_dump(mode="json")})
     return staged, rejected
 
 
-def _observe_rejections(stage: Literal["append", "commit"], batch_id: UUID,
-                        rejected: list[RejectedItem]) -> None:
+def _observe_rejections(
+    stage: Literal["preflight", "append", "commit"],
+    batch_id: UUID | None,
+    rejected: list[RejectedItem],
+    *,
+    part_number: int | None = None,
+) -> None:
     if not rejected:
         return
     for item in rejected:
@@ -179,11 +186,13 @@ def _observe_rejections(stage: Literal["append", "commit"], batch_id: UUID,
     structlog.get_logger().warning(
         "assertions_rejected",
         operation=stage,
-        batch_id=str(batch_id),
+        batch_id=str(batch_id) if batch_id else None,
+        part_number=part_number,
         rejected_count=len(rejected),
+        omitted_rejections=max(0, len(rejected) - 20),
         rejections=[
             {"index": item.index, "reason": item.reason, "field": item.field}
-            for item in rejected
+            for item in rejected[:20]
         ],
     )
 
@@ -274,6 +283,7 @@ class IngestionService:
         if not 1 <= len(raw_items) <= self._settings.max_part_items:
             raise InvalidRequestError("assertions exceed the configured part limit")
         _, rejected = _validate_items(raw_items)
+        _observe_rejections("preflight", None, rejected)
         return rejected
 
     async def append(
@@ -338,10 +348,13 @@ class IngestionService:
         if expired:
             # Raised only after the transaction recording the expiry has committed.
             raise ConflictError("flush batch has expired")
-        _observe_rejections("append", batch_id, rejected)
+        _observe_rejections("append", batch_id, rejected, part_number=part_number)
         structlog.get_logger().debug(
-            "assertion_part_staged", batch_id=str(batch_id), part_number=part_number,
-            accepted=len(raw_items) - len(rejected), rejected=len(rejected),
+            "assertion_part_staged",
+            batch_id=str(batch_id),
+            part_number=part_number,
+            accepted=len(raw_items) - len(rejected),
+            rejected=len(rejected),
         )
         return len(raw_items) - len(rejected), rejected, False
 
@@ -475,9 +488,7 @@ class IngestionService:
                                     "evidence_key already identifies a different immutable payload"
                                 )
                     except InvalidRequestError as error:
-                        rejected_items.append(
-                            _rejection(global_index, error.code, str(error))
-                        )
+                        rejected_items.append(_rejection(global_index, error.code, str(error)))
                         counts.rejected += 1
                         global_index += 1
                         continue

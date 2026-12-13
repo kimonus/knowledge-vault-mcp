@@ -48,6 +48,7 @@ MAINTENANCE_OPERATIONS = frozenset(
 )
 WRITE_OPERATIONS = frozenset(
     {
+        "check_knowledge_assertions",
         "begin_knowledge_flush",
         "append_knowledge",
         "commit_knowledge_flush",

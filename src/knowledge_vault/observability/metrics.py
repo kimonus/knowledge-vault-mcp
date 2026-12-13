@@ -25,7 +25,7 @@ ASSERTION_OUTCOMES = Counter(
 )
 ASSERTION_REJECTIONS = Counter(
     "knowledge_vault_assertion_rejections_total",
-    "Assertion rejections by stage and bounded reason; committed and appended are separate",
+    "Assertion rejections by stage and bounded reason; stages are not additive",
     ("stage", "reason"),
 )
 ARTIFACT_OUTCOMES = Counter(

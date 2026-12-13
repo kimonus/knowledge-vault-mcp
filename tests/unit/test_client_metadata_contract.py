@@ -1,10 +1,15 @@
 """Client-visible guidance covers validation dependencies observed in the actual M1 pilot."""
 
 import json
+from unittest.mock import Mock
+
+import pytest
 
 from knowledge_vault.config import Settings
 from knowledge_vault.domain.models import AssertionInput
 from knowledge_vault.ingestion_policy import build_ingestion_instructions
+from knowledge_vault.services.errors import InvalidRequestError
+from knowledge_vault.services.ingestion import IngestionService, _rejection
 
 
 def instructions():
@@ -62,3 +67,49 @@ def test_tool_schema_describes_provenance_and_temporal_dependencies():
         "kind must match"
         in schema["$defs"]["StateIdentity"]["properties"]["state_type"]["description"]
     )
+
+
+
+def test_preflight_validates_without_database_and_logs_only_safe_fields(monkeypatch, settings):
+    service = IngestionService(None, settings)  # type: ignore[arg-type]
+    logger = Mock()
+    monkeypatch.setattr("knowledge_vault.services.ingestion.structlog.get_logger", lambda: logger)
+    marker = "synthetic-private-marker"
+    valid = {"content": marker, "kind": "user_fact", "origin": "user"}
+    rejected = service.check_assertions(
+        [
+            valid,
+            {**valid, "provenance": [{"kind": "file", "title": marker}]},
+            {**valid, "evidence_state": "verified"},
+            {**valid, marker: marker},
+            {**valid, "kind": "invalid-kind"},
+            {"content": marker},
+        ]
+    )
+    assert [entry.reason for entry in rejected] == [
+        "provenance_locator_required",
+        "verification_metadata_required",
+        "unexpected_field",
+        "invalid_choice",
+        "missing_field",
+    ]
+    assert [entry.field for entry in rejected] == [
+        "provenance",
+        "evidence_state",
+        None,
+        "kind",
+        "kind",
+    ]
+    assert marker not in str(logger.warning.call_args)
+    assert logger.warning.call_args.kwargs["rejected_count"] == 5
+    assert service.check_assertions([valid]) == []
+    with pytest.raises(InvalidRequestError):
+        service.check_assertions([])
+
+
+def test_commit_rejection_classification_is_bounded():
+    rejection = _rejection(0, "invalid_request", "context_id was not found; create the context first")
+    assert rejection.reason == "context_not_found"
+    assert rejection.field == "context_id"
+    assert _rejection(0, "invalid_request", "unknown error").reason == "invalid_reference"
+    assert _rejection(0, "arbitrary", "private data").reason == "other"

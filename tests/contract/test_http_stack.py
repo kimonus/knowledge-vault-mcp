@@ -17,6 +17,7 @@ from knowledge_vault.config import Settings
 from knowledge_vault.container import build_container
 from knowledge_vault.embeddings.providers import DeterministicFakeProvider
 from knowledge_vault.observability.logging import configure_logging
+from knowledge_vault.observability.metrics import ASSERTION_REJECTIONS
 
 pytestmark = [pytest.mark.contract, pytest.mark.integration]
 
@@ -162,7 +163,7 @@ async def test_mcp_flush_rejects_items_individually_and_explains_errors(
         assert assertions_schema["minItems"] == 1
         assert "$ref" in assertions_schema["items"] or "properties" in assertions_schema["items"]
 
-        begin_arguments = {"idempotency_key": "stack", "declared_parts": 2, "declared_items": 3}
+        begin_arguments = {"idempotency_key": "stack", "declared_parts": 2, "declared_items": 5}
         _, begun = await writer.call("begin_knowledge_flush", begin_arguments)
         assert begun["replayed"] is False
         _, replay = await writer.call("begin_knowledge_flush", begin_arguments)
@@ -175,14 +176,37 @@ async def test_mcp_flush_rejects_items_individually_and_explains_errors(
                 sources=[{"url": "https://example.org/evidence", "title": "Evidence"}],
             ),
             item(SECRET_SHAPED),
+            item("Report without locator.", provenance=[{"kind": "conversation"}]),
+            item("Unverified assertion.", evidence_state="verified"),
         ]
+        counters = {
+            stage: ASSERTION_REJECTIONS.labels(
+                stage=stage, reason="provenance_locator_required"
+            )
+            for stage in ("preflight", "append", "commit")
+        }
+        before = {stage: counter._value.get() for stage, counter in counters.items()}
+        failed, checked = await writer.call("check_knowledge_assertions", {"assertions": part_one})
+        assert not failed and checked["valid"] == 1
+        assert counters["preflight"]._value.get() == before["preflight"] + 1
         failed, appended = await writer.call(
             "append_knowledge", {"batch_id": batch_id, "part_number": 1, "assertions": part_one}
         )
         assert failed is False
         assert appended["accepted"] == 1
-        assert [entry["index"] for entry in appended["rejected"]] == [1]
+        assert [entry["index"] for entry in appended["rejected"]] == [1, 2, 3]
+        assert appended["rejected"] == checked["rejected"]
+        assert [entry["reason"] for entry in appended["rejected"]] == [
+            "prohibited_value",
+            "provenance_locator_required",
+            "verification_metadata_required",
+        ]
         assert "SYNTHETIC-NOT-A-REAL-SECRET" not in str(appended)
+        failed, replayed = await writer.call(
+            "append_knowledge", {"batch_id": batch_id, "part_number": 1, "assertions": part_one}
+        )
+        assert not failed and replayed == {**appended, "replayed": True}
+        assert counters["append"]._value.get() == before["append"] + 1
 
         failed, message = await writer.call("commit_knowledge_flush", {"batch_id": batch_id})
         assert failed and "batch_incomplete" in message and "missing parts=[2]" in message
@@ -199,8 +223,11 @@ async def test_mcp_flush_rejects_items_individually_and_explains_errors(
         failed, committed = await writer.call("commit_knowledge_flush", {"batch_id": batch_id})
         assert failed is False
         assert committed["counts"]["inserted"] == 2
-        assert committed["counts"]["rejected"] == 1
-        assert committed["rejected_items"][0]["index"] == 1
+        assert committed["counts"]["rejected"] == 3
+        assert committed["rejected_items"] == appended["rejected"]
+        failed, repeated = await writer.call("commit_knowledge_flush", {"batch_id": batch_id})
+        assert not failed and repeated["rejected_items"] == committed["rejected_items"]
+        assert counters["commit"]._value.get() == before["commit"] + 1
         assertion_id = committed["assertion_ids"][0]
 
         _, fetched = await writer.call("fetch", {"id": assertion_id})
@@ -231,6 +258,10 @@ async def test_mcp_flush_rejects_items_individually_and_explains_errors(
             assert failed and expected in message, (name, message)
 
     async with mcp_connect(base_url, reader_token) as reader:
+        failed, message = await reader.call(
+            "check_knowledge_assertions", {"assertions": [item("No write scope.")]}
+        )
+        assert failed and "forbidden: missing required scope: knowledge:write" in message
         failed, message = await reader.call("begin_knowledge_flush", begin_arguments)
         assert failed and "forbidden: missing required scope: knowledge:write" in message
         failed, _ = await reader.call("search", {"query": "evidence"})
