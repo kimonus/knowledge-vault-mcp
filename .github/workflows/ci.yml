@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '23 3 * * 1'
   workflow_dispatch:
     inputs:
       native_images:
@@ -19,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -102,6 +104,7 @@ jobs:
           if-no-files-found: warn
 
   dashboard:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -131,6 +134,7 @@ jobs:
           path: dashboard/coverage.json
 
   dashboard-web:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -176,12 +180,33 @@ jobs:
             web/playwright-report
             web/test-results
 
-  supply-chain:
+  ci-plan:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.plan.outputs.app }}
+      backup: ${{ steps.plan.outputs.backup }}
+      dashboard: ${{ steps.plan.outputs.dashboard }}
+      platform: ${{ steps.plan.outputs.platform }}
+      apple: ${{ steps.plan.outputs.apple }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Classify tested candidate
+        id: plan
+        run: python3 -m scripts.ci.ci_policy plan
+
+  supply-static:
+    needs: ci-plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
       - run: sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
       - run: echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - run: |
@@ -201,56 +226,132 @@ jobs:
           PY
       - name: Test delivery bundle contract
         run: bash scripts/ci/test_delivery_bundle.sh
-      - run: docker build --pull=false -t knowledge-vault:ci .
-      - run: docker build --pull=false -f Dockerfile.backup -t knowledge-vault-backup:ci .
-      - run: docker build --pull=false -f dashboard/Dockerfile -t knowledge-vault-dashboard:ci .
-      - run: sh scripts/ci/test_backup_restore.sh knowledge-vault-backup:ci
+
+  supply-core:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.app == 'true' || needs.ci-plan.outputs.dashboard == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
+      - run: echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Select fresh scanner cache key
+        id: scanner-key
+        run: |
+          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          echo "TRIVY_CACHE_DIR=$RUNNER_TEMP/trivy-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: trivy-cache
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: kv-trivy-0.74.0-${{ steps.scanner-key.outputs.day }}
+          restore-keys: kv-trivy-0.74.0-
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          version: v0.37.2
+          cache-binary: false
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - name: Build app candidate locally
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: knowledge-vault:ci
+          cache-from: type=gha,scope=kv-ci-app-v1
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=kv-ci-app-v1,mode=max,ignore-error=true' || '' }}
+      - name: Build dashboard candidate locally
+        if: needs.ci-plan.outputs.dashboard == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: dashboard/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: knowledge-vault-dashboard:ci
+          cache-from: type=gha,scope=kv-ci-dashboard-v1
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=kv-ci-dashboard-v1,mode=max,ignore-error=true' || '' }}
       - run: sh scripts/ci/test_dashboard_image.sh knowledge-vault-dashboard:ci
+        if: needs.ci-plan.outputs.dashboard == 'true'
       - name: Independent dashboard image security regression
+        if: needs.ci-plan.outputs.dashboard == 'true'
         run: >-
           docker run --rm --network none --read-only --cap-drop ALL
           --security-opt no-new-privileges --pids-limit 64 --memory 256m
           --volume "$PWD/web/tests/browser/independent_image_inspect.py:/review.py:ro"
           --entrypoint python knowledge-vault-dashboard:ci /review.py
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: needs.ci-plan.outputs.dashboard == 'true'
         with:
           cosign-release: v3.1.3
       - name: Isolated dashboard signing and SBOM verification rehearsal
+        if: needs.ci-plan.outputs.dashboard == 'true'
         run: |
           PATH="$RUNNER_TEMP/bin:$PATH" timeout 300 sh scripts/ci/rehearse_dashboard_signing.sh knowledge-vault-dashboard:ci
       - run: |
           "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault:ci
       - run: |
-          "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault-backup:ci
-      - run: |
+          "$RUNNER_TEMP/bin/syft" knowledge-vault:ci -o knowledge-vault.sbom.json
+      - name: Scan and inventory Dashboard image and frontend
+        if: needs.ci-plan.outputs.dashboard == 'true'
+        run: |
           "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault-dashboard:ci
-      - run: |
-          "$RUNNER_TEMP/bin/syft" knowledge-vault:ci -o cyclonedx-json=knowledge-vault.sbom.json
-          "$RUNNER_TEMP/bin/syft" knowledge-vault-backup:ci -o cyclonedx-json=knowledge-vault-backup.sbom.json
           PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/dashboard_sbom.sh knowledge-vault-dashboard:ci "$RUNNER_TEMP/dashboard-sbom"
           "$RUNNER_TEMP/bin/trivy" sbom --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL \
             "$RUNNER_TEMP/dashboard-sbom/frontend.sbom.cdx.json"
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.trivy-cache.outputs.cache-hit != 'true'
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: ${{ steps.trivy-cache.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sbom
-          path: |
-            knowledge-vault*.sbom.json
-            ${{ runner.temp }}/dashboard-sbom/*.json
+          name: sbom-core
+          path: knowledge-vault.sbom.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: needs.ci-plan.outputs.dashboard == 'true'
+        with:
+          name: sbom-dashboard
+          path: ${{ runner.temp }}/dashboard-sbom/*.json
           if-no-files-found: error
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.1.0
+        if: needs.ci-plan.outputs.dashboard == 'true'
         with:
           node-version: "24.15.0"
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: needs.ci-plan.outputs.dashboard == 'true'
+        id: browser-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: kv-playwright-linux-amd64-${{ hashFiles('web/package-lock.json') }}
       - name: Install isolated deployment verification tools
+        if: needs.ci-plan.outputs.dashboard == 'true'
         run: |
           sh scripts/ci/install_kubernetes_tools.sh "$RUNNER_TEMP/bin"
           sh scripts/ci/install_minikube.sh "$RUNNER_TEMP/bin"
           npm ci --prefix web
           cd web
           npx playwright install --with-deps --no-shell chromium
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        if: needs.ci-plan.outputs.dashboard == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.browser-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.browser-cache.outputs.cache-primary-key }}
       - name: Rehearse Dashboard lifecycle, TLS ingress and NetworkPolicy enforcement
+        if: needs.ci-plan.outputs.dashboard == 'true'
         timeout-minutes: 20
         shell: bash
         run: |
@@ -274,8 +375,144 @@ jobs:
             --dashboard-image "$dashboard_ref" --verify-ingress \
             --browser-script "$PWD/web/scripts/test-deployed-dashboard.mjs"
       - name: Remove only the disposable PR4 profile
-        if: always()
+        if: always() && needs.ci-plan.outputs.dashboard == 'true'
         run: minikube delete -p kv-dashboard-pr4
+
+
+  supply-backup:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.backup == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+      - run: sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/bin"
+      - run: echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Select fresh scanner cache key
+        id: scanner-key
+        run: |
+          echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          echo "TRIVY_CACHE_DIR=$RUNNER_TEMP/trivy-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        id: trivy-cache
+        with:
+          path: ${{ runner.temp }}/trivy-cache/db
+          key: kv-trivy-0.74.0-${{ steps.scanner-key.outputs.day }}
+          restore-keys: kv-trivy-0.74.0-
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          version: v0.37.2
+          cache-binary: false
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - name: Build backup candidate locally
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: Dockerfile.backup
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: knowledge-vault-backup:ci
+          cache-from: type=gha,scope=kv-ci-backup-v1
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && 'type=gha,scope=kv-ci-backup-v1,mode=max,ignore-error=true' || '' }}
+      - run: sh scripts/ci/test_backup_restore.sh knowledge-vault-backup:ci
+      - run: |
+          "$RUNNER_TEMP/bin/trivy" image --exit-code 1 --ignore-unfixed --severity HIGH,CRITICAL knowledge-vault-backup:ci
+      - run: |
+          "$RUNNER_TEMP/bin/syft" knowledge-vault-backup:ci -o knowledge-vault-backup.sbom.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-backup
+          path: knowledge-vault-backup.sbom.json
+          if-no-files-found: error
+
+  platform-docker:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-docker.yml
+
+  platform-podman:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true' && github.event.repository.private == false
+    uses: ./.github/workflows/standalone-podman.yml
+
+  platform-compose:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-compose-e2e.yml
+
+  platform-backup:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-backup-draft.yml
+
+  platform-restore:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-restore-rehearsal.yml
+
+  platform-app-recovery:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-app-recovery.yml
+
+  platform-network:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-network-isolation.yml
+
+  platform-offline:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-offline-runtime.yml
+
+  platform-secrets:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.platform == 'true'
+    uses: ./.github/workflows/standalone-private-secrets.yml
+
+  platform-apple:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.apple == 'true' && github.event.repository.private == false
+    uses: ./.github/workflows/apple-helper-native.yml
+
+  # Preserve the protected check name and release-context evidence contract.
+  # Never let a skipped or cancelled child silently turn into a green gate.
+  supply-chain:
+    if: always() && (github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives))
+    needs:
+      - ci-plan
+      - supply-static
+      - supply-core
+      - supply-backup
+      - dashboard
+      - dashboard-web
+      - platform-docker
+      - platform-podman
+      - platform-compose
+      - platform-backup
+      - platform-restore
+      - platform-app-recovery
+      - platform-network
+      - platform-offline
+      - platform-secrets
+      - platform-apple
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+      - name: Verify every planned check
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          PUBLIC_REPOSITORY: ${{ github.event.repository.private == false }}
+        run: python3 -m scripts.ci.ci_policy gate
 
   kubernetes:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)
@@ -627,6 +864,7 @@ jobs:
           platforms: linux/amd64
           outputs: type=image,push=true,name=ghcr.io/${{ github.repository }}${{ matrix.suffix }},push-by-digest=true,name-canonical=true
           labels: org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=kv-ci-${{ matrix.kind }}-v1
           provenance: mode=max
           sbom: true
       - name: Scan and attest exact candidate before exposing deployment reference
