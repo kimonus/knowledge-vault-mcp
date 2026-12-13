@@ -8,6 +8,11 @@ stable release.
 
 ## [Unreleased]
 
+### Changed
+
+- Raise default per-principal read and write rate limits to 300 and 120 calls per minute;
+  explicit environment overrides and the admin limit remain unchanged.
+
 ### Fixed
 
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
