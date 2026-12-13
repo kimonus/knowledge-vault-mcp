@@ -44,7 +44,7 @@ def test_native_rehearsal_reuses_existing_pinned_producer_without_publication():
     assert "--output" in build and "type=oci," in build
     for job in rehearsal["jobs"].values():
         assert job.get("permissions", {"contents": "read"}) == {"contents": "read"}
-        for step in job["steps"]:
+        for step in job.get("steps", []):
             assert "docker/login-action@" not in step.get("uses", "")
             command = step.get("run", "")
             assert "secrets." not in str(step)
@@ -113,3 +113,50 @@ def test_native_scan_uses_verified_oci_directory_and_retains_failed_gate_artifac
     assert "job-outcomes.json" in upload["with"]["path"]
     assert "native-layout.json" in upload["with"]["path"]
     assert not any(step.get("continue-on-error") for step in steps)
+
+
+def test_native_rehearsal_requires_exact_runtime_before_assembly_and_publication():
+    rehearsal = yaml.load(
+        (ROOT / ".github/workflows/release-rehearsal.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - scalar-only workflow inspection
+    )
+    jobs = rehearsal["jobs"]
+    assert set(jobs["assemble"]["needs"]) == {"native", "runtime-docker", "runtime-podman"}
+    assert set(jobs["native-runtime-gate"]["needs"]) == {
+        "native",
+        "runtime-docker",
+        "runtime-podman",
+        "assemble",
+    }
+    assert jobs["native-runtime-gate"]["if"] == "always()"
+    for engine in ("docker", "podman"):
+        call = jobs[f"runtime-{engine}"]
+        assert call["needs"] == "native"
+        assert call["with"]["release_candidate"] == "true"
+        runtime = yaml.load(
+            (ROOT / call["uses"].removeprefix("./")).read_text(),
+            Loader=yaml.BaseLoader,  # noqa: S506
+        )
+        steps = runtime["jobs"][f"standalone-{engine}"]["steps"]
+        build = next(
+            step for step in steps if step.get("name") == "Build local immutable candidates"
+        )
+        assert build["if"] == "inputs.release_candidate != true"
+        load = next(
+            step for step in steps if "load_native_runtime_images.sh" in step.get("run", "")
+        )
+        assert load["if"] == "inputs.release_candidate == true"
+        assert any("verify-junit" in step.get("run", "") for step in steps)
+
+
+def test_podman_scenarios_are_separate_native_matrix_jobs():
+    runtime = yaml.load(
+        (ROOT / ".github/workflows/standalone-podman.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - scalar-only workflow inspection
+    )
+    job = runtime["jobs"]["standalone-podman"]
+    assert set(job["strategy"]["matrix"]["arch"]) == {"amd64", "arm64"}
+    assert set(job["strategy"]["matrix"]["suite"]) == {"lifecycle", "upgrade"}
+    steps = job["steps"]
+    assert any("--durations=0" in step.get("run", "") for step in steps)
+    assert any("--suite" in step.get("run", "") for step in steps)

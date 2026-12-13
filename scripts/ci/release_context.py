@@ -13,7 +13,7 @@ import os
 import re
 from pathlib import Path
 
-from scripts.ci import oci_index, release_manifest, release_trust
+from scripts.ci import native_runtime_evidence, oci_index, release_manifest, release_trust
 
 
 class ContextError(ValueError):
@@ -151,19 +151,36 @@ def produce(policy: dict, api: GitHub, environment: dict) -> tuple[dict, dict]:
         raise ContextError("exact successful main rehearsal refused")
     if run.get("repository", {}).get("full_name") != release_trust.REPOSITORY:
         raise ContextError("rehearsal repository differs")
+    jobs = api.pages(
+        f"/actions/runs/{policy['rehearsal']['run_id']}/attempts/"
+        f"{policy['rehearsal']['attempt']}/jobs",
+        "jobs",
+    )
+    gates = [job for job in jobs if job.get("name") == "native-runtime-gate"]
+    if len(gates) != 1 or any(
+        gates[0].get(key) != value
+        for key, value in {
+            "head_sha": policy["source"],
+            "run_attempt": policy["rehearsal"]["attempt"],
+            "status": "completed",
+            "conclusion": "success",
+        }.items()
+    ):
+        raise ContextError("exact native runtime gate unavailable")
     artifacts = api.pages(
         "/actions/runs/" + policy["rehearsal"]["run_id"] + "/artifacts", "artifacts"
     )
-    for kind in ("app", "backup"):
-        for arch in ("amd64", "arm64"):
-            matches = [item for item in artifacts if item.get("name") == f"native-{kind}-{arch}"]
-            if (
-                len(matches) != 1
-                or matches[0].get("expired") is not False
-                or matches[0].get("workflow_run", {}).get("head_sha") != policy["source"]
-                or not release_trust.DIGEST.fullmatch(matches[0].get("digest", ""))
-            ):
-                raise ContextError("exact-source native producer artifact unavailable")
+    names = [f"native-{kind}-{arch}" for kind in ("app", "backup") for arch in ("amd64", "arm64")]
+    names.extend(name for _, _, _, name in native_runtime_evidence.runtime_matrix())
+    for name in names:
+        matches = [item for item in artifacts if item.get("name") == name]
+        if (
+            len(matches) != 1
+            or matches[0].get("expired") is not False
+            or matches[0].get("workflow_run", {}).get("head_sha") != policy["source"]
+            or not release_trust.DIGEST.fullmatch(matches[0].get("digest", ""))
+        ):
+            raise ContextError("exact-source native producer artifact unavailable")
     # Repeat main after all remote checks to detect advancement during validation.
     if api.get("/branches/main").get("commit", {}).get("sha") != policy["source"]:
         raise ContextError("main advanced while validating release context")

@@ -12,11 +12,15 @@ def test_multiarch_dispatch_is_public_only_and_does_not_publish() -> None:
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
     assert inputs["multiarch_archives"]["default"] == "false"
     jobs = workflow["jobs"]
-    for name in ("quality", "supply-chain", "kubernetes", "inspector"):
+    for name in ("quality", "ci-plan", "kubernetes", "inspector", "dashboard", "dashboard-web"):
         assert jobs[name]["if"] == (
             "github.event_name != 'workflow_dispatch' || "
             "(!inputs.native_images && !inputs.multiarch_archives)"
         )
+    assert jobs["supply-chain"]["if"] == (
+        "always() && (github.event_name != 'workflow_dispatch' || "
+        "(!inputs.native_images && !inputs.multiarch_archives))"
+    )
     job = jobs["multiarch-archive"]
     assert job["if"] == (
         "github.event_name == 'workflow_dispatch' && inputs.multiarch_archives && "

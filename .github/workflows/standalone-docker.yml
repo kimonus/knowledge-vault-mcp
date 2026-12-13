@@ -1,9 +1,12 @@
 name: Standalone Docker lifecycle
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      release_candidate:
+        type: boolean
+        default: false
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +17,7 @@ jobs:
     # Keep the existing amd64 job on private repositories; the additional native
     # arm64 job is restricted to the free standard runner in public repositories.
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         arch: ${{ fromJSON(github.event.repository.private && '["amd64"]' || '["amd64","arm64"]') }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -25,7 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
@@ -51,11 +53,28 @@ jobs:
           docker compose version
           df -h "$(docker info --format '{{.DockerRootDir}}')"
       - run: uv sync --locked
-      - name: Build local immutable candidates and provision pinned dependencies
+      - name: Build local immutable candidates
+        if: inputs.release_candidate != true
         run: |
           set -eu
           docker build --platform "linux/$TARGET_ARCH" --pull=false -t knowledge-vault:standalone-test .
           docker build --platform "linux/$TARGET_ARCH" --pull=false -f Dockerfile.backup -t knowledge-vault-backup:standalone-test .
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: inputs.release_candidate == true
+        with:
+          name: native-app-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release-native/app
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: inputs.release_candidate == true
+        with:
+          name: native-backup-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release-native/backup
+      - name: Load and verify the exact exported native children, without rebuilding
+        if: inputs.release_candidate == true
+        run: bash scripts/ci/load_native_runtime_images.sh docker knowledge-vault:standalone-test knowledge-vault-backup:standalone-test
+      - name: Provision pinned dependencies and verify image identities
+        run: |
+          set -eu
           docker pull --platform "linux/$TARGET_ARCH" pgvector/pgvector@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf
           docker pull --platform "linux/$TARGET_ARCH" ghcr.io/nginxinc/nginx-unprivileged@sha256:8ff43bb0bd15a960d4cce6bcdfabf97c6aeb29067e3ec401f5d0eb77e66d4f8c
           for image in knowledge-vault:standalone-test knowledge-vault-backup:standalone-test \
@@ -100,11 +119,23 @@ jobs:
       - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
         run: >-
           uv run pytest tests/integration/test_standalone_docker_lifecycle.py
-          tests/integration/test_standalone_upgrade_boundary.py -q
+          tests/integration/test_standalone_upgrade_boundary.py -q --durations=0
           --basetemp="$RUNNER_TEMP/standalone-lifecycle"
           --junitxml="$RUNNER_TEMP/standalone-lifecycle.xml"
+      - name: Refuse unexpectedly skipped native runtime tests
+        run: python3 -m scripts.ci.native_runtime_evidence verify-junit "$RUNNER_TEMP/standalone-lifecycle.xml"
       - name: Verify native backup, restore and retention
         run: sh scripts/ci/test_backup_restore.sh "$KV_DOCKER_TEST_BACKUP_IMAGE"
+      - name: Record exact release runtime receipt
+        if: inputs.release_candidate == true
+        run: python3 -m scripts.ci.native_runtime_evidence receipt docker "$RUNNER_TEMP/standalone-lifecycle.xml"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.release_candidate == true
+        with:
+          name: runtime-docker-${{ matrix.arch }}
+          path: ${{ runner.temp }}/release-native/runtime.json
+          retention-days: 1
+          if-no-files-found: error
       - name: Record bounded native evidence without uploading artifacts
         if: always()
         run: |

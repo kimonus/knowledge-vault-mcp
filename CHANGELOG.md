@@ -10,6 +10,9 @@ stable release.
 
 ### Changed
 
+- Route CI checks by candidate changes, parallelize image/backup validation, and require
+  applicable standalone compatibility before merge or verified main delivery.
+- Cache trusted build layers and scanner/browser downloads without bypassing fresh security checks.
 - Raise default per-principal read and write rate limits to 300 and 120 calls per minute;
   explicit environment overrides and the admin limit remain unchanged.
 

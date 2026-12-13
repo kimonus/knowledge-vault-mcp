@@ -1,9 +1,12 @@
 name: Standalone synthetic restore rehearsal
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      shared_images:
+        type: boolean
+        default: false
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,4 +17,14 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: inputs.shared_images == true
+        with:
+          name: ci-fixture-backup
+          path: ${{ runner.temp }}/ci-fixture-backup
+      - name: Import shared backup candidate
+        if: inputs.shared_images == true
+        run: bash scripts/ci/shared_fixture_image.sh load backup
       - run: sh scripts/ci/standalone_synthetic_restore.sh
+        env:
+          KV_CI_REQUIRE_SHARED_IMAGES: ${{ inputs.shared_images == true }}

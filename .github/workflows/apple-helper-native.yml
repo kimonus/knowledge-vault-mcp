@@ -1,16 +1,6 @@
 name: Apple handoff native Linux mechanisms
 
 on:
-  pull_request:
-    paths:
-      - deploy/standalone/Dockerfile.apple-handoff
-      - deploy/standalone/Dockerfile.apple-handoff.dockerignore
-      - deploy/standalone/apple-handoff.py
-      - scripts/ci/apple_helper_native.py
-      - scripts/ci/install_security_tools.sh
-      - scripts/ci/release_evidence.py
-      - scripts/ci/release_zero_critical.py
-      - .github/workflows/apple-helper-native.yml
   workflow_dispatch:
   workflow_call:
 
@@ -29,13 +19,12 @@ jobs:
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     env:
-      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      SOURCE_SHA: ${{ github.sha }}
       TARGET_ARCH: ${{ matrix.arch }}
       KV_REPOSITORY_VISIBILITY: ${{ github.event.repository.visibility }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install pinned native scanners
         run: sh scripts/ci/install_security_tools.sh "$RUNNER_TEMP/security-tools"

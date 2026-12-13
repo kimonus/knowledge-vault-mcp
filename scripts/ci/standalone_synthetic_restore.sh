@@ -43,7 +43,12 @@ chmod 600 "$work/secrets/pgpass"
 sudo chown 999:999 "$work/secrets/pgpass"
 chmod 644 "$work/secrets/source-password" "$work/secrets/target-password" \
   "$work/secrets/pgservice" "$work/secrets/restic-password"
-docker build -f "$root/Dockerfile.backup" -t "$image" "$root"
+if [ "${KV_CI_REQUIRE_SHARED_IMAGES:-false}" = true ]; then
+    image="${KV_CI_BACKUP_IMAGE:?shared backup candidate missing}"
+    docker image inspect "$image" >/dev/null
+else
+    docker build -f "$root/Dockerfile.backup" -t "$image" "$root"
+fi
 docker pull "$db_image"
 docker network create --internal "$network" >/dev/null
 for side in source target; do

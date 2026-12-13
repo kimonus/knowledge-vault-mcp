@@ -1,18 +1,8 @@
 name: Native release rehearsal (no publication)
 
 on:
-  pull_request:
-    paths:
-      - 'Dockerfile'
-      - 'Dockerfile.backup'
-      - '.github/workflows/release*.yml'
-      - 'scripts/ci/release_*.py'
-      - 'scripts/ci/native_backup_archive.py'
-      - 'scripts/ci/native_oci_layout.py'
-      - 'scripts/ci/oci_index.py'
-      - 'scripts/ci/rehearse_asset_signing.sh'
-      - 'tests/unit/test_release_candidate.py'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -25,7 +15,7 @@ jobs:
   native:
     if: github.event.repository.private == false
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         arch: [amd64, arm64]
         kind: [app, backup]
@@ -35,7 +25,6 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
         with:
           version: v0.37.2
@@ -190,15 +179,28 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  assemble:
+  runtime-docker:
     needs: native
+    if: github.event.repository.private == false
+    uses: ./.github/workflows/standalone-docker.yml
+    with:
+      release_candidate: true
+
+  runtime-podman:
+    needs: native
+    if: github.event.repository.private == false
+    uses: ./.github/workflows/standalone-podman.yml
+    with:
+      release_candidate: true
+
+  assemble:
+    needs: [native, runtime-docker, runtime-podman]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           pattern: native-*
@@ -247,3 +249,23 @@ jobs:
             ${{ runner.temp }}/release-candidate.manifest.json
           retention-days: 1
           if-no-files-found: error
+
+  native-runtime-gate:
+    if: always()
+    needs: [native, runtime-docker, runtime-podman, assemble]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require exact candidate and both native runtime matrices
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          needs = json.loads(os.environ["NEEDS_JSON"])
+          if set(needs) != {"native", "runtime-docker", "runtime-podman", "assemble"}:
+              raise SystemExit("missing release evidence job")
+          for name, result in needs.items():
+              if result["result"] != "success":
+                  raise SystemExit(f"{name}: {result['result']}")
+          PY

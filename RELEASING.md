@@ -1,5 +1,7 @@
 # Releasing
 
+> Native standalone release rehearsal now runs Docker and rootless Podman lifecycle, offline-model, upgrade and recovery tests on both native architectures against the exact exported OCI children. Publication requires authenticated runtime receipts matching each candidate child/config digest (both Docker architectures and both Podman scenario shards per architecture) and the successful exact-run runtime gate; historical source-built checks cannot substitute. See [CI policy](docs/runbooks/ci-policy.md).
+>
 > **Routine delivery:** main CI builds and publishes commit-addressed images and a signed Helm bundle after all normal gates pass. See [README](README.md#development-and-delivery). The following procedure applies only to optional formal tagged distribution, including native multi-platform standalone packages; it is not required for routine homelab delivery.
 
 The standalone app/backup tag path now consumes an exact reviewed native multi-platform
