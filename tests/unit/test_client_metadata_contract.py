@@ -69,7 +69,6 @@ def test_tool_schema_describes_provenance_and_temporal_dependencies():
     )
 
 
-
 def test_preflight_validates_without_database_and_logs_only_safe_fields(monkeypatch, settings):
     service = IngestionService(None, settings)  # type: ignore[arg-type]
     logger = Mock()
@@ -108,7 +107,9 @@ def test_preflight_validates_without_database_and_logs_only_safe_fields(monkeypa
 
 
 def test_commit_rejection_classification_is_bounded():
-    rejection = _rejection(0, "invalid_request", "context_id was not found; create the context first")
+    rejection = _rejection(
+        0, "invalid_request", "context_id was not found; create the context first"
+    )
     assert rejection.reason == "context_not_found"
     assert rejection.field == "context_id"
     assert _rejection(0, "invalid_request", "unknown error").reason == "invalid_reference"
