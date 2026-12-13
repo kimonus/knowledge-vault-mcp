@@ -180,9 +180,7 @@ async def test_mcp_flush_rejects_items_individually_and_explains_errors(
             item("Unverified assertion.", evidence_state="verified"),
         ]
         counters = {
-            stage: ASSERTION_REJECTIONS.labels(
-                stage=stage, reason="provenance_locator_required"
-            )
+            stage: ASSERTION_REJECTIONS.labels(stage=stage, reason="provenance_locator_required")
             for stage in ("preflight", "append", "commit")
         }
         before = {stage: counter._value.get() for stage, counter in counters.items()}
@@ -408,17 +406,18 @@ async def test_metrics_are_recorded_and_route_labels_are_bounded(
 
 
 @pytest.fixture
-def captured_logs(capsys):
+def captured_logs(capsys, request):
     """Route application logging through the production configuration for one test."""
     previous_handlers = logging.getLogger().handlers[:]
     previous_level = logging.getLogger().level
-    configure_logging("INFO", service="knowledge-vault", version="test")
+    configure_logging(getattr(request, "param", "INFO"), service="knowledge-vault", version="test")
     yield capsys
     structlog.reset_defaults()
     logging.getLogger().handlers = previous_handlers
     logging.getLogger().setLevel(previous_level)
 
 
+@pytest.mark.parametrize("captured_logs", ["INFO", "DEBUG"], indirect=True)
 async def test_logs_never_contain_assertion_text_or_exception_messages(
     integration_container, serve, mcp_connect, raw_token, captured_logs, monkeypatch
 ) -> None:
@@ -463,6 +462,7 @@ async def test_logs_never_contain_assertion_text_or_exception_messages(
     assert response.headers["content-type"].startswith("application/problem+json")
     assert MARKER not in response.text
 
+    logging.getLogger("third.party").debug(f"unsafe third-party debug payload: {MARKER}")
     logging.getLogger("third.party").error("stdlib failure for Bearer abcdefghijklmnopqrstuvwxyz")
     try:
         raise ValueError(f"message with {MARKER}")
