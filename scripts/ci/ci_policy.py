@@ -58,6 +58,8 @@ def release_sensitive(path: str) -> bool:
         "Dockerfile.backup",
         ".dockerignore",
         "scripts/ci/rehearse_asset_signing.sh",
+        "scripts/ci/load_native_runtime_images.sh",
+        "scripts/ci/install_security_tools.sh",
         ".github/workflows/standalone-docker.yml",
         ".github/workflows/standalone-podman.yml",
     } or path.startswith(

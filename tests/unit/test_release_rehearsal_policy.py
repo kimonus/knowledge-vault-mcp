@@ -138,8 +138,12 @@ def test_native_rehearsal_requires_exact_runtime_before_assembly_and_publication
             Loader=yaml.BaseLoader,  # noqa: S506
         )
         steps = runtime["jobs"][f"standalone-{engine}"]["steps"]
-        build = next(step for step in steps if step.get("name") == "Build local immutable candidates")
+        build = next(
+            step for step in steps if step.get("name") == "Build local immutable candidates"
+        )
         assert build["if"] == "inputs.release_candidate != true"
-        load = next(step for step in steps if "load_native_runtime_images.sh" in step.get("run", ""))
+        load = next(
+            step for step in steps if "load_native_runtime_images.sh" in step.get("run", "")
+        )
         assert load["if"] == "inputs.release_candidate == true"
         assert any("verify-junit" in step.get("run", "") for step in steps)

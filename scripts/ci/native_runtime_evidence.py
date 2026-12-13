@@ -85,9 +85,7 @@ def verify_import(root: Path, kind: str, arch: str, source: str, tree: str) -> d
 def receipt(
     root: Path, engine: str, arch: str, source: str, tree: str, junit: Path, env: dict
 ) -> dict:
-    images = {
-        kind: verify_import(root, kind, arch, source, tree) for kind in ("app", "backup")
-    }
+    images = {kind: verify_import(root, kind, arch, source, tree) for kind in ("app", "backup")}
     for kind, identity in images.items():
         if env.get(f"KV_DOCKER_TEST_{kind.upper()}_IMAGE") != identity["config_digest"]:
             raise ValueError("runtime test image differs from imported candidate")
@@ -142,6 +140,7 @@ def verify_receipt(value: dict, policy: dict, native: Path, engine: str, arch: s
             "tests",
             "backup_restore_retention",
         }
+        or type(value.get("schema_version")) is not int
         or value.get("schema_version") != 1
         or value.get("source") != policy["source"]
         or value.get("run_id") != policy["rehearsal"]["run_id"]

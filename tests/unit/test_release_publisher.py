@@ -332,7 +332,10 @@ def producer(tmp_path):
                 "engine": engine,
                 "architecture": arch,
                 "images": {
-                    kind: {"child_digest": "sha256:" + "a" * 64, "config_digest": "sha256:" + "b" * 64}
+                    kind: {
+                        "child_digest": "sha256:" + "a" * 64,
+                        "config_digest": "sha256:" + "b" * 64,
+                    }
                     for kind in ("app", "backup")
                 },
                 "tests": sorted(native_runtime_evidence.REQUIRED_TESTS),
@@ -388,7 +391,9 @@ def test_authenticated_runtime_receipt_must_match_exact_candidate(producer):
     artifact = next(entry for entry in item.artifacts if entry["name"] == name)
     artifact["digest"] = release_trust.digest(path.read_bytes())
     with pytest.raises(ValueError, match="runtime evidence differs"):
-        inputs.verify_producer(item.policy, item.api, item.native, item.app, item.backup, item.assets)
+        inputs.verify_producer(
+            item.policy, item.api, item.native, item.app, item.backup, item.assets
+        )
 
 
 def test_authenticated_malformed_zip_cannot_leave_unbound_local_tar(producer):

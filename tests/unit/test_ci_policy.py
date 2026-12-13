@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[2]
         (["Dockerfile.backup"], FLAGS),
         (["unknown.txt", "scripts/ci/release_context.py"], FLAGS),
         (["scripts/ci/native_runtime_evidence.py"], FLAGS),
+        (["scripts/ci/load_native_runtime_images.sh"], FLAGS),
         ([".github/workflows/ci.yml"], FULL),
         (["deploy/standalone/docker.py"], FULL),
         (["unknown.txt"], FULL),
@@ -130,6 +131,9 @@ def test_workflow_gate_covers_every_child_and_delivery():
     assert all("continue-on-error" not in jobs[name] for name in gate_job["needs"])
     assert "paths" not in (workflow["on"]["pull_request"] or {})
     assert "platform-release" in gate_job["needs"]
+    expensive = PLATFORM_JOBS | {"platform-apple", "platform-release", "supply-core", "supply-backup"}
+    for name in expensive:
+        assert set(jobs[name]["needs"]) == {"ci-plan", "supply-static"}
     for name in PLATFORM_JOBS:
         called = ROOT / jobs[name]["uses"].removeprefix("./")
         reusable = yaml.load(called.read_text(), Loader=yaml.BaseLoader)  # noqa: S506

@@ -31,7 +31,7 @@ MAX_ARCHIVE = 40 * 1024**3
 MAX_TOTAL = 64 * 1024**3
 
 
-def archive(api, artifact, output):
+def archive(api, artifact, output, *, max_bytes: int = MAX_ARCHIVE):
     identifier = artifact.get("id")
     expected = artifact.get("digest", "")
     if (
@@ -76,7 +76,7 @@ def archive(api, artifact, output):
         digest, size = hashlib.sha256(), 0
         while chunk := response.read(1024 * 1024):
             size += len(chunk)
-            if size > MAX_ARCHIVE:
+            if size > max_bytes:
                 raise ValueError("native artifact ZIP exceeds bound")
             digest.update(chunk)
             output.write(chunk)
@@ -183,7 +183,7 @@ def download(policy, api, output):
                 raise ValueError("native runtime ZIP exceeds bound")
             path = zips / (name + ".zip")
             with path.open("xb") as stream:
-                archive(api, artifact, stream)
+                archive(api, artifact, stream, max_bytes=native_runtime_evidence.MAX_RECEIPT_BYTES)
             native_runtime_evidence.verify_receipt(
                 native_runtime_evidence.read_zip(path), policy, output, engine, arch
             )

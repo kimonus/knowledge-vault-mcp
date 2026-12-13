@@ -227,9 +227,19 @@ jobs:
           PY
       - name: Test delivery bundle contract
         run: bash scripts/ci/test_delivery_bundle.sh
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.6"
+          enable-cache: true
+      - name: Fast Python preflight before expensive jobs
+        run: |
+          uv sync --locked
+          uv run ruff format --check .
+          uv run ruff check .
+          uv run pytest tests/unit/test_ci_policy.py tests/unit/test_release_rehearsal_policy.py tests/unit/test_native_runtime_evidence.py tests/unit/test_native_backup_archive.py -q
 
   supply-core:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.app == 'true' || needs.ci-plan.outputs.dashboard == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -381,7 +391,7 @@ jobs:
 
 
   supply-backup:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.backup == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -433,57 +443,57 @@ jobs:
           if-no-files-found: error
 
   platform-docker:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true' && (needs.ci-plan.outputs.release != 'true' || github.event.repository.private == true)
     uses: ./.github/workflows/standalone-docker.yml
 
   platform-podman:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true' && needs.ci-plan.outputs.release != 'true' && github.event.repository.private == false
     uses: ./.github/workflows/standalone-podman.yml
 
   platform-compose:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-compose-e2e.yml
 
   platform-backup:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-backup-draft.yml
 
   platform-restore:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-restore-rehearsal.yml
 
   platform-app-recovery:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-app-recovery.yml
 
   platform-network:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-network-isolation.yml
 
   platform-offline:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-offline-runtime.yml
 
   platform-secrets:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-private-secrets.yml
 
   platform-apple:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.apple == 'true' && github.event.repository.private == false
     uses: ./.github/workflows/apple-helper-native.yml
 
   platform-release:
-    needs: ci-plan
+    needs: [ci-plan, supply-static]
     if: needs.ci-plan.outputs.release == 'true' && github.event.repository.private == false
     uses: ./.github/workflows/release-rehearsal.yml
 
