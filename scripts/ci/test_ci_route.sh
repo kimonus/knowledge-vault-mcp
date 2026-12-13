@@ -43,6 +43,7 @@ printf 'changed\n' >> src/knowledge_vault/services/ingestion.py
 commit
 check app
 git checkout -q --detach "$base"
+mkdir -p docs
 git mv src/knowledge_vault/services/ingestion.py docs/moved.md
 commit
 check app

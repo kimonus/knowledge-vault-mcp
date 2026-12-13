@@ -36,7 +36,7 @@ printf 'tampered' >> "$directory/image.tar.gz"
 if fixture load app; then echo 'Tampered archive was accepted' >&2; exit 1; fi
 [[ "$(wc -l < "$MOCK_LOAD_LOG")" == 2 ]]
 # A syntactically valid but different Git source must fail before loading.
-printf '%s\n%s\n' "$(printf 'b%.0s' {1..64})" "$MOCK_IMAGE" > "$directory/identity"
+printf '%s\n%s\n' "$(printf 'b%.0s' {1..40})" "$MOCK_IMAGE" > "$directory/identity"
 (cd "$directory" && sha256sum identity image.tar.gz > SHA256SUMS)
 if fixture load app; then echo 'Wrong source was accepted' >&2; exit 1; fi
 [[ "$(wc -l < "$MOCK_LOAD_LOG")" == 2 ]]
