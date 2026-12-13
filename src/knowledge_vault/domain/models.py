@@ -247,6 +247,8 @@ class RejectedItem(BaseModel):
     index: int
     code: str
     message: str
+    reason: str = "other"
+    field: str | None = None
 
 
 class CommitCounts(BaseModel):

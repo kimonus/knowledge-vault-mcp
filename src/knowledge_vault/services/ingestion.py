@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, Literal, cast
 from uuid import UUID
 
+import structlog
 from pydantic import ValidationError
 from sqlalchemy import CursorResult, delete, func, or_, select, update
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -26,7 +27,11 @@ from knowledge_vault.domain.models import (
     CommitResult,
     RejectedItem,
 )
-from knowledge_vault.observability.metrics import ASSERTION_OUTCOMES, BATCH_TRANSITIONS
+from knowledge_vault.observability.metrics import (
+    ASSERTION_OUTCOMES,
+    ASSERTION_REJECTIONS,
+    BATCH_TRANSITIONS,
+)
 from knowledge_vault.persistence.tables import (
     ArtifactRow,
     AssertionArtifactRow,
@@ -82,6 +87,116 @@ class _Applied:
     conflict_ids: list[UUID]
     superseded_id: UUID | None = None
     ignored_fields: list[str] = field(default_factory=list[str])
+
+
+# Match fixed validator messages, never use arbitrary messages or paths as metric labels.
+_REJECTION_REASONS = {
+    "known provenance requires a locator": ("provenance_locator_required", "provenance"),
+    "verified evidence needs a verification date and provenance": (
+        "verification_metadata_required",
+        "evidence_state",
+    ),
+    "artifact provenance must also be listed in artifact_ids": (
+        "artifact_reference_required",
+        "artifact_ids",
+    ),
+    "state evidence kind must match identity.state_type": ("temporal_kind_mismatch", "temporal"),
+    "historical recollection must use temporal.mode=historical": (
+        "temporal_role_mismatch",
+        "temporal_role",
+    ),
+    "temporal corrections use corrects_key, never supersedes_id": (
+        "temporal_correction_mismatch",
+        "supersedes_id",
+    ),
+    "valid_to must be later than valid_from": ("invalid_validity_interval", "valid_to"),
+    "workflow state does not apply to this assertion kind": (
+        "workflow_kind_mismatch",
+        "workflow_state",
+    ),
+    "context_id was not found; create the context first": ("context_not_found", "context_id"),
+    "evidence_key already identifies a different immutable payload": (
+        "evidence_key_conflict",
+        "temporal",
+    ),
+    "insert a question before explicitly linking its resolution": (
+        "resolution_reference_required",
+        "workflow_state",
+    ),
+    "legacy supersession review requires admin attachment": (
+        "admin_attachment_required",
+        "temporal",
+    ),
+}
+_GENERIC_REASONS = {
+    "missing": "missing_field",
+    "extra_forbidden": "unexpected_field",
+    "enum": "invalid_choice",
+    "literal_error": "invalid_choice",
+    "string_too_long": "limit_exceeded",
+    "too_long": "limit_exceeded",
+    "value_error": "invalid_value",
+    "invalid_request": "invalid_reference",
+}
+
+
+def _rejection(index: int, code: str, message: str, field: str | None = None) -> RejectedItem:
+    normalized = message.removeprefix("Value error, ")
+    match = _REJECTION_REASONS.get(normalized)
+    if match is not None:
+        reason, field = match
+    elif normalized.startswith("suspected ") or normalized.startswith("text contains a prohibited"):
+        reason = "prohibited_value"
+    else:
+        reason = _GENERIC_REASONS.get(code, "other")
+    return RejectedItem(index=index, code=code, message=message, reason=reason, field=field)
+
+
+def _validate_items(raw_items: list[Any]) -> tuple[list[dict[str, Any]], list[RejectedItem]]:
+    staged: list[dict[str, Any]] = []
+    rejected: list[RejectedItem] = []
+    for index, raw in enumerate(raw_items):
+        try:
+            item = AssertionInput.model_validate(raw)
+            staged.append(item.model_dump(mode="json"))
+        except ValidationError as exc:
+            issue = exc.errors(include_input=False)[0]
+            location = issue["loc"]
+            # Unknown input keys may themselves be private data; only expose schema field names.
+            first = location[0] if location else None
+            field = (
+                first if isinstance(first, str) and first in AssertionInput.model_fields else None
+            )
+            rejected_item = _rejection(index, str(issue["type"]), str(issue["msg"]), field)
+            rejected.append(rejected_item)
+            staged.append({"_rejected": rejected_item.model_dump(mode="json")})
+    return staged, rejected
+
+
+def _observe_rejections(
+    stage: Literal["preflight", "append", "commit"],
+    batch_id: UUID | None,
+    rejected: list[RejectedItem],
+    *,
+    part_number: int | None = None,
+) -> None:
+    if not rejected:
+        return
+    for item in rejected:
+        ASSERTION_REJECTIONS.labels(stage=stage, reason=item.reason).inc()
+    # No messages, content, user-supplied keys, principals or source identifiers in logs.
+    structlog.get_logger().warning(
+        "assertions_rejected",
+        operation=stage,
+        batch_id=str(batch_id) if batch_id else None,
+        part_number=part_number,
+        rejected_count=len(rejected),
+        omitted_rejections=max(0, len(rejected) - 20),
+        rejections=[
+            {"index": item.index, "reason": item.reason, "field": item.field}
+            for item in rejected[:20]
+        ],
+    )
 
 
 class IngestionService:
@@ -165,6 +280,14 @@ class IngestionService:
             return batch
         raise ConflictError("begin conflicted with a concurrent request; retry the same call")
 
+    def check_assertions(self, raw_items: list[Any]) -> list[RejectedItem]:
+        """Validate schema and local semantics, without touching the database."""
+        if not 1 <= len(raw_items) <= self._settings.max_part_items:
+            raise InvalidRequestError("assertions exceed the configured part limit")
+        _, rejected = _validate_items(raw_items)
+        _observe_rejections("preflight", None, rejected)
+        return rejected
+
     async def append(
         self,
         principal_id: str,
@@ -177,21 +300,7 @@ class IngestionService:
                 f"a part must contain 1 through {self._settings.max_part_items} items"
             )
         request_hash = _canonical_hash(raw_items)
-        staged: list[dict[str, Any]] = []
-        rejected: list[RejectedItem] = []
-        for index, raw in enumerate(raw_items):
-            try:
-                item = AssertionInput.model_validate(raw)
-                staged.append(item.model_dump(mode="json"))
-            except ValidationError as exc:
-                issue = exc.errors(include_input=False)[0]
-                rejected_item = RejectedItem(
-                    index=index,
-                    code=str(issue["type"]),
-                    message=str(issue["msg"]),
-                )
-                rejected.append(rejected_item)
-                staged.append({"_rejected": rejected_item.model_dump(mode="json")})
+        staged, rejected = _validate_items(raw_items)
 
         async with self._sessions.begin() as session:
             batch = await session.scalar(
@@ -241,6 +350,14 @@ class IngestionService:
         if expired:
             # Raised only after the transaction recording the expiry has committed.
             raise ConflictError("flush batch has expired")
+        _observe_rejections("append", batch_id, rejected, part_number=part_number)
+        structlog.get_logger().debug(
+            "assertion_part_staged",
+            batch_id=str(batch_id),
+            part_number=part_number,
+            accepted=len(raw_items) - len(rejected),
+            rejected=len(rejected),
+        )
         return len(raw_items) - len(rejected), rejected, False
 
     async def commit(self, principal_id: str, batch_id: UUID) -> CommitResult:
@@ -261,6 +378,7 @@ class IngestionService:
                 raise ConflictError("flush batch has expired")
             if fresh:
                 BATCH_TRANSITIONS.labels(state=BatchState.COMMITTED).inc()
+                _observe_rejections("commit", batch_id, result.rejected_items)
                 for outcome, value in result.counts.model_dump().items():
                     if value:
                         ASSERTION_OUTCOMES.labels(outcome=outcome).inc(value)
@@ -372,9 +490,7 @@ class IngestionService:
                                     "evidence_key already identifies a different immutable payload"
                                 )
                     except InvalidRequestError as error:
-                        rejected_items.append(
-                            RejectedItem(index=global_index, code=error.code, message=str(error))
-                        )
+                        rejected_items.append(_rejection(global_index, error.code, str(error)))
                         counts.rejected += 1
                         global_index += 1
                         continue

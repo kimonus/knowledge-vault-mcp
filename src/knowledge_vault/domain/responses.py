@@ -36,6 +36,11 @@ from knowledge_vault.domain.models import (
 from knowledge_vault.domain.temporal import StateIdentity
 
 
+class AssertionValidationResponse(BaseModel):
+    valid: int
+    rejected: list[RejectedItem]
+
+
 class TemporalEvidenceView(BaseModel):
     evidence_key: str
     assertion_id: UUID

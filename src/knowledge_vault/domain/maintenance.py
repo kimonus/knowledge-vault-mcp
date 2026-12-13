@@ -80,16 +80,31 @@ class Provenance(SafeModel):
 
 class KnowledgeMetadata(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    evidence_state: EvidenceState = "unknown"
+    evidence_state: EvidenceState = Field(
+        default="unknown",
+        description=(
+            "Use reported or inferred unless independently verified. verified requires "
+            "last_verified_at and a source or known provenance with a real locator."
+        ),
+    )
     temporal_role: TemporalRole = "unspecified"
     workflow_state: WorkflowState | None = None
-    last_verified_at: datetime | None = None
+    last_verified_at: datetime | None = Field(
+        default=None, description="Required when evidence_state=verified; never invent a date."
+    )
     review_after: datetime | None = None
     context_id: UUID | None = None
     facet: Annotated[str, Field(min_length=1, max_length=80, pattern=r"^[a-z0-9_.-]+$")] | None = (
         None
     )
-    provenance: list[Provenance] = Field(default_factory=list, max_length=16)
+    provenance: list[Provenance] = Field(
+        default_factory=list,
+        max_length=16,
+        description=(
+            "Known kinds require a real locator; omit if unavailable. Artifact locators "
+            "are vault UUIDs that must also occur in artifact_ids."
+        ),
+    )
 
     @field_validator("last_verified_at", "review_after")
     @classmethod

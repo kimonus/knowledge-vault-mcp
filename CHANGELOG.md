@@ -13,6 +13,11 @@ stable release.
 - Raise default per-principal read and write rate limits to 300 and 120 calls per minute;
   explicit environment overrides and the admin limit remain unchanged.
 
+### Added
+
+- Add optional MCP assertion preflight, safe rejection reasons and per-stage ingestion metrics.
+- Explain provenance and verification prerequisites in client-visible instructions and schemas.
+
 ### Fixed
 
 - Accept GHCR's singular blob upload route while retaining repository and host checks.

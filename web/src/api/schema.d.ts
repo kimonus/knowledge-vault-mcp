@@ -756,6 +756,7 @@ export interface components {
             embedding_state: components["schemas"]["assertions_id_response_EmbeddingState"];
             /**
              * Evidence State
+             * @description Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.
              * @default unknown
              * @enum {string}
              */
@@ -779,13 +780,17 @@ export interface components {
             last_confirmed_at: string;
             /**
              * Last Verified At
+             * @description Required when evidence_state=verified; never invent a date.
              * @default null
              */
             last_verified_at?: string | null;
             /** Observed At */
             observed_at: string | null;
             origin: components["schemas"]["assertions_id_response_AssertionOrigin"];
-            /** Provenance */
+            /**
+             * Provenance
+             * @description Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.
+             */
             provenance?: components["schemas"]["assertions_id_response_Provenance"][];
             /**
              * Review After
@@ -1519,6 +1524,7 @@ export interface components {
             context_id?: string | null;
             /**
              * Evidence State
+             * @description Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.
              * @default unknown
              * @enum {string}
              */
@@ -1531,6 +1537,7 @@ export interface components {
             kind: components["schemas"]["state_evidence_query_response_AssertionKind"];
             /**
              * Last Verified At
+             * @description Required when evidence_state=verified; never invent a date.
              * @default null
              */
             last_verified_at?: string | null;
@@ -1540,7 +1547,10 @@ export interface components {
              */
             observed_at?: string | null;
             origin: components["schemas"]["state_evidence_query_response_AssertionOrigin"];
-            /** Provenance */
+            /**
+             * Provenance
+             * @description Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.
+             */
             provenance?: components["schemas"]["state_evidence_query_response_Provenance"][];
             /**
              * Review After
@@ -1867,6 +1877,7 @@ export interface components {
             context_id?: string | null;
             /**
              * Evidence State
+             * @description Use reported or inferred unless independently verified. verified requires last_verified_at and a source or known provenance with a real locator.
              * @default unknown
              * @enum {string}
              */
@@ -1879,6 +1890,7 @@ export interface components {
             kind: components["schemas"]["state_resolve_response_AssertionKind"];
             /**
              * Last Verified At
+             * @description Required when evidence_state=verified; never invent a date.
              * @default null
              */
             last_verified_at?: string | null;
@@ -1888,7 +1900,10 @@ export interface components {
              */
             observed_at?: string | null;
             origin: components["schemas"]["state_resolve_response_AssertionOrigin"];
-            /** Provenance */
+            /**
+             * Provenance
+             * @description Known kinds require a real locator; omit if unavailable. Artifact locators are vault UUIDs that must also occur in artifact_ids.
+             */
             provenance?: components["schemas"]["state_resolve_response_Provenance"][];
             /**
              * Review After

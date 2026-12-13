@@ -72,6 +72,8 @@ such as “use 190 C” without their procedure and conditions. Use typed proven
 evidence with actual conversation/file/observation locators; never upload transcripts. Every
 provenance kind except `unknown` requires a locator. If no locator was supplied, omit provenance
 or use `kind=unknown`; do not invent source IDs, URLs or paths just to fill metadata.
+Use `evidence_state=verified` only with `last_verified_at` and sources or known provenance.
+Artifact provenance locators must be returned vault UUIDs also listed in `artifact_ids`.
 
 Start with `content`, `kind` and `origin`; extra metadata is optional. Decisions, procedures and
 rejected options preserve their rationale directly and normally omit `temporal`. For observed
@@ -179,6 +181,11 @@ and report that reconciliation was skipped. If the tool does not exist on the se
 per subject instead.
 
 ## Commit protocol
+
+If `check_knowledge_assertions` is advertised, optionally preflight each planned part before
+beginning, especially when using structured metadata. Repair reported validation failures without
+inventing evidence; this check does not stage assertions or guarantee commit-time references.
+Use the normal flush protocol on older servers. Report any unresolved validation failures.
 
 1. Choose a new, opaque idempotency key for this logical flush. Keep it unchanged across retries.
 2. Count assertions, split them into parts within the tool's advertised bound, and call
