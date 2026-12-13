@@ -236,7 +236,10 @@ jobs:
           uv sync --locked
           uv run ruff format --check .
           uv run ruff check .
-          uv run pytest tests/unit/test_ci_policy.py tests/unit/test_release_rehearsal_policy.py tests/unit/test_native_runtime_evidence.py tests/unit/test_native_backup_archive.py -q
+          uv run python -m pytest tests/unit/test_ci_policy.py \
+            tests/unit/test_release_rehearsal_policy.py tests/unit/test_multiarch_rehearsal_policy.py \
+            tests/unit/test_native_runtime_evidence.py tests/unit/test_native_backup_archive.py \
+            tests/unit/test_release_publisher.py -q
 
   supply-core:
     needs: [ci-plan, supply-static]
