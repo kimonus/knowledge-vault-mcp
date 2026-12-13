@@ -146,3 +146,5 @@ workflow is therefore not sufficient evidence of publication. Explicit direct
 dependency success conditions replace the implicit transitive success check;
 main-only delivery-verified fails if delivery or bundle is not successful.
 All original digest checks and publication authorization remain unchanged.
+
+<!-- Temporary CI route benchmark; do not merge. -->
