@@ -15,7 +15,7 @@ jobs:
   native:
     if: github.event.repository.private == false
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         arch: [amd64, arm64]
         kind: [app, backup]

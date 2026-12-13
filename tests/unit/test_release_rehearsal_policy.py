@@ -147,3 +147,16 @@ def test_native_rehearsal_requires_exact_runtime_before_assembly_and_publication
         )
         assert load["if"] == "inputs.release_candidate == true"
         assert any("verify-junit" in step.get("run", "") for step in steps)
+
+
+def test_podman_scenarios_are_separate_native_matrix_jobs():
+    runtime = yaml.load(
+        (ROOT / ".github/workflows/standalone-podman.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - scalar-only workflow inspection
+    )
+    job = runtime["jobs"]["standalone-podman"]
+    assert set(job["strategy"]["matrix"]["arch"]) == {"amd64", "arm64"}
+    assert set(job["strategy"]["matrix"]["suite"]) == {"lifecycle", "upgrade"}
+    steps = job["steps"]
+    assert any("--durations=0" in step.get("run", "") for step in steps)
+    assert any("--suite" in step.get("run", "") for step in steps)

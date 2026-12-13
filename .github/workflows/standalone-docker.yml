@@ -17,7 +17,7 @@ jobs:
     # Keep the existing amd64 job on private repositories; the additional native
     # arm64 job is restricted to the free standard runner in public repositories.
     strategy:
-      fail-fast: false
+      fail-fast: ${{ github.event_name == 'pull_request' }}
       matrix:
         arch: ${{ fromJSON(github.event.repository.private && '["amd64"]' || '["amd64","arm64"]') }}
     runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
@@ -119,7 +119,7 @@ jobs:
       - name: Verify managed lifecycle, token rotation, offline search and upgrade boundaries
         run: >-
           uv run pytest tests/integration/test_standalone_docker_lifecycle.py
-          tests/integration/test_standalone_upgrade_boundary.py -q
+          tests/integration/test_standalone_upgrade_boundary.py -q --durations=0
           --basetemp="$RUNNER_TEMP/standalone-lifecycle"
           --junitxml="$RUNNER_TEMP/standalone-lifecycle.xml"
       - name: Refuse unexpectedly skipped native runtime tests

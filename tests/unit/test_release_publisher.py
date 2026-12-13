@@ -84,13 +84,15 @@ def api_policy(evidence):
     ]
     artifacts = [
         {
-            "name": f"{kind}-{arch}",
+            "name": name,
             "expired": False,
             "workflow_run": {"head_sha": source},
             "digest": "sha256:" + "1" * 64,
         }
-        for kind in ("native-app", "native-backup", "runtime-docker", "runtime-podman")
-        for arch in ("amd64", "arm64")
+        for name in [
+            *(f"native-{kind}-{arch}" for kind in ("app", "backup") for arch in ("amd64", "arm64")),
+            *(name for _, _, _, name in native_runtime_evidence.runtime_matrix()),
+        ]
     ]
     jobs = [
         {
@@ -319,37 +321,36 @@ def producer(tmp_path):
                     "workflow_run": {"head_sha": "a" * 40},
                 }
             )
-    for engine in ("docker", "podman"):
-        for arch in ("amd64", "arm64"):
-            name = f"runtime-{engine}-{arch}"
-            path = zips / (name + ".zip")
-            value = {
-                "schema_version": 1,
-                "source": "a" * 40,
-                "run_id": "123",
-                "run_attempt": 1,
-                "engine": engine,
-                "architecture": arch,
-                "images": {
-                    kind: {
-                        "child_digest": "sha256:" + "a" * 64,
-                        "config_digest": "sha256:" + "b" * 64,
-                    }
-                    for kind in ("app", "backup")
-                },
-                "tests": sorted(native_runtime_evidence.REQUIRED_TESTS),
-                "backup_restore_retention": "passed",
-            }
-            with zipfile.ZipFile(path, "w") as archive:
-                archive.writestr("runtime.json", release_manifest.canonical(value))
-            artifacts.append(
-                {
-                    "name": name,
-                    "expired": False,
-                    "digest": release_trust.digest(path.read_bytes()),
-                    "workflow_run": {"head_sha": "a" * 40},
+    for engine, arch, suite, name in native_runtime_evidence.runtime_matrix():
+        path = zips / (name + ".zip")
+        value = {
+            "schema_version": 1,
+            "source": "a" * 40,
+            "run_id": "123",
+            "run_attempt": 1,
+            "engine": engine,
+            "architecture": arch,
+            "suite": suite,
+            "images": {
+                kind: {
+                    "child_digest": "sha256:" + "a" * 64,
+                    "config_digest": "sha256:" + "b" * 64,
                 }
-            )
+                for kind in ("app", "backup")
+            },
+            "tests": sorted(native_runtime_evidence.SUITES[suite]),
+            "backup_restore_retention": "passed",
+        }
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("runtime.json", release_manifest.canonical(value))
+        artifacts.append(
+            {
+                "name": name,
+                "expired": False,
+                "digest": release_trust.digest(path.read_bytes()),
+                "workflow_run": {"head_sha": "a" * 40},
+            }
+        )
     app, backup = tmp_path / "app", tmp_path / "backup"
     for kind, layout in (("app", app), ("backup", backup)):
         assemble(
@@ -381,7 +382,7 @@ def test_original_authenticated_zip_binds_extracted_bytes_reports_and_graph(prod
 
 def test_authenticated_runtime_receipt_must_match_exact_candidate(producer):
     item = producer
-    name = "runtime-podman-arm64"
+    name = "runtime-podman-arm64-upgrade"
     path = item.zips / (name + ".zip")
     receipt = native_runtime_evidence.read_zip(path)
     receipt["images"]["app"]["child_digest"] = "sha256:" + "f" * 64

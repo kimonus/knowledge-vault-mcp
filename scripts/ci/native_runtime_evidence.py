@@ -23,9 +23,23 @@ REQUIRED_TESTS = frozenset(
     }
 )
 HISTORICAL = "test_exact_r2_loses_acknowledged_candidate_write_on_snapshot_recovery"
+UPGRADE_TEST = "test_upgrade_recovery_preserves_candidate_writes_at_every_exposure_boundary"
+SUITES = {
+    "all": REQUIRED_TESTS,
+    "upgrade": frozenset({UPGRADE_TEST}),
+    "lifecycle": REQUIRED_TESTS - {UPGRADE_TEST},
+}
 
 
-def verify_junit(path: Path) -> list[str]:
+def runtime_matrix():
+    """Expected complete publisher receipt inventory, independent of job discovery."""
+    for arch in ("amd64", "arm64"):
+        yield "docker", arch, "all", f"runtime-docker-{arch}"
+        for suite in ("lifecycle", "upgrade"):
+            yield "podman", arch, suite, f"runtime-podman-{arch}-{suite}"
+
+
+def verify_junit(path: Path, suite: str = "all") -> list[str]:
     if not path.is_file() or path.stat().st_size > MAX_RECEIPT_BYTES:
         raise ValueError("native runtime test report missing or oversized")
     root = ET.fromstring(path.read_bytes())  # noqa: S314 - local bounded pytest report
@@ -39,8 +53,11 @@ def verify_junit(path: Path) -> list[str]:
         if not isinstance(name, str):
             raise ValueError("missing native runtime test name")
         passed.append(name)
-    if not REQUIRED_TESTS.issubset(passed) or len(passed) != len(set(passed)):
+    required = SUITES[suite]
+    if not required.issubset(passed) or len(passed) != len(set(passed)):
         raise ValueError("required native runtime tests missing or duplicated")
+    if set(passed) - required - {HISTORICAL}:
+        raise ValueError("unexpected native runtime tests in shard")
     return sorted(passed)
 
 
@@ -83,7 +100,14 @@ def verify_import(root: Path, kind: str, arch: str, source: str, tree: str) -> d
 
 
 def receipt(
-    root: Path, engine: str, arch: str, source: str, tree: str, junit: Path, env: dict
+    root: Path,
+    engine: str,
+    arch: str,
+    source: str,
+    tree: str,
+    junit: Path,
+    env: dict,
+    suite: str = "all",
 ) -> dict:
     images = {kind: verify_import(root, kind, arch, source, tree) for kind in ("app", "backup")}
     for kind, identity in images.items():
@@ -96,8 +120,9 @@ def receipt(
         "run_attempt": int(env["GITHUB_RUN_ATTEMPT"]),
         "engine": engine,
         "architecture": arch,
+        "suite": suite,
         "images": images,
-        "tests": verify_junit(junit),
+        "tests": verify_junit(junit, suite),
         "backup_restore_retention": "passed",
     }
 
@@ -120,7 +145,9 @@ def read_zip(path: Path) -> dict:
         return release_trust.document(incoming.read(item))
 
 
-def verify_receipt(value: dict, policy: dict, native: Path, engine: str, arch: str) -> None:
+def verify_receipt(
+    value: dict, policy: dict, native: Path, engine: str, arch: str, suite: str = "all"
+) -> None:
     expected = {
         kind: image_identity(_read(native / f"native-{kind}-{arch}" / "native-layout.json"), arch)
         for kind in ("app", "backup")
@@ -136,6 +163,7 @@ def verify_receipt(value: dict, policy: dict, native: Path, engine: str, arch: s
             "run_attempt",
             "engine",
             "architecture",
+            "suite",
             "images",
             "tests",
             "backup_restore_retention",
@@ -148,10 +176,12 @@ def verify_receipt(value: dict, policy: dict, native: Path, engine: str, arch: s
         or not 1 <= attempt <= policy["rehearsal"]["attempt"]
         or value.get("engine") != engine
         or value.get("architecture") != arch
+        or value.get("suite") != suite
         or value.get("images") != expected
         or not isinstance(tests, list)
         or not all(isinstance(name, str) for name in tests)
-        or not REQUIRED_TESTS.issubset(tests)
+        or not SUITES[suite].issubset(tests)
+        or bool(set(tests) - SUITES[suite] - {HISTORICAL})
         or len(tests) != len(set(tests))
         or value.get("backup_restore_retention") != "passed"
     ):
@@ -163,14 +193,16 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     junit = sub.add_parser("verify-junit")
     junit.add_argument("junit", type=Path)
+    junit.add_argument("--suite", choices=sorted(SUITES), default="all")
     imported = sub.add_parser("verify-import")
     imported.add_argument("kind", choices=["app", "backup"])
     report = sub.add_parser("receipt")
     report.add_argument("engine", choices=["docker", "podman"])
     report.add_argument("junit", type=Path)
+    report.add_argument("--suite", choices=sorted(SUITES), default="all")
     args = parser.parse_args()
     if args.command == "verify-junit":
-        print("Native runtime tests passed:", ", ".join(verify_junit(args.junit)))
+        print("Native runtime tests passed:", ", ".join(verify_junit(args.junit, args.suite)))
         return
     root = Path(os.environ["RUNNER_TEMP"]) / "release-native"
     arch = os.environ["TARGET_ARCH"]
@@ -183,7 +215,7 @@ def main() -> None:
     if args.command == "verify-import":
         print(verify_import(root, args.kind, arch, source, tree)["config_digest"])
         return
-    value = receipt(root, args.engine, arch, source, tree, args.junit, dict(os.environ))
+    value = receipt(root, args.engine, arch, source, tree, args.junit, dict(os.environ), args.suite)
     with (root / "runtime.json").open("xb") as output:
         output.write(release_manifest.canonical(value))
 

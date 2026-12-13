@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import pytest
-from scripts.ci.native_runtime_evidence import HISTORICAL, REQUIRED_TESTS, verify_junit
+from scripts.ci.native_runtime_evidence import HISTORICAL, REQUIRED_TESTS, SUITES, verify_junit
 
 
 def report(path: Path, failed: str = "", missing: str = "") -> Path:
@@ -27,3 +27,15 @@ def test_historical_reproducer_may_skip_but_required_tests_must_pass(tmp_path):
             verify_junit(report(path, **kwargs))
     with pytest.raises(ValueError):
         verify_junit(tmp_path / "missing.xml")
+
+
+def test_shards_require_their_own_complete_scenarios(tmp_path):
+    path = tmp_path / "shard.xml"
+    assert SUITES["lifecycle"] | SUITES["upgrade"] == REQUIRED_TESTS
+    assert not SUITES["lifecycle"] & SUITES["upgrade"]
+    for suite in ("lifecycle", "upgrade"):
+        cases = "".join(f'<testcase name="{name}"/>' for name in sorted(SUITES[suite]))
+        path.write_text("<testsuite>" + cases + "</testsuite>")
+        assert verify_junit(path, suite) == sorted(SUITES[suite])
+        with pytest.raises(ValueError):
+            verify_junit(path)
