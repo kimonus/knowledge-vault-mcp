@@ -294,3 +294,11 @@ known health result without consuming admission. Exhausted dependency admission 
 success/failure is cached for five seconds, and only one check can run with a two-second deadline.
 A concurrent check returns 503 promptly. These short bounded probes cannot occupy all browser
 upstream slots. Liveness remains dependency-free; keep probe paths internal at ingress/tunnel.
+
+### Backup stage diagnostics
+
+Backup logs identify the configuration, scratch, dump, snapshot, retention, verification and
+heartbeat stages. A fatal failure reports the stage and exit code; a heartbeat write failure is
+reported as a warning without invalidating the verified snapshot. Kubernetes retains a tail of
+container logs on failure via `FallbackToLogsOnError`. Inspect these logs only through authorized
+operator access; database and repository client diagnostics may contain sensitive details.
