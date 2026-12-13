@@ -4,7 +4,8 @@ from hashlib import sha256
 
 CORE_INSTRUCTIONS = (
     "Write only on explicit save/flush requests. Extract exhaustive atomic assertions; preserve "
-    "exact details. Before begin, check_knowledge_candidates; submit new/changed/refined items only. "
+    "exact details. Before begin, check_knowledge_candidates; submit new/changed/refined "
+    "items only. "
     "Known provenance needs a real locator; omit if absent. verified needs last_verified_at and "
     "sources/known provenance. Never store secrets, transcripts or hidden reasoning. Retry "
     "begin/append/commit identically. Read back only readback_ids; report rejections and limits. "
