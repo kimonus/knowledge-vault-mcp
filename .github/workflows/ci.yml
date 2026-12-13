@@ -190,6 +190,7 @@ jobs:
       dashboard: ${{ steps.plan.outputs.dashboard }}
       platform: ${{ steps.plan.outputs.platform }}
       apple: ${{ steps.plan.outputs.apple }}
+      release: ${{ steps.plan.outputs.release }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
         with:
@@ -433,12 +434,12 @@ jobs:
 
   platform-docker:
     needs: ci-plan
-    if: needs.ci-plan.outputs.platform == 'true'
+    if: needs.ci-plan.outputs.platform == 'true' && (needs.ci-plan.outputs.release != 'true' || github.event.repository.private == true)
     uses: ./.github/workflows/standalone-docker.yml
 
   platform-podman:
     needs: ci-plan
-    if: needs.ci-plan.outputs.platform == 'true' && github.event.repository.private == false
+    if: needs.ci-plan.outputs.platform == 'true' && needs.ci-plan.outputs.release != 'true' && github.event.repository.private == false
     uses: ./.github/workflows/standalone-podman.yml
 
   platform-compose:
@@ -481,6 +482,11 @@ jobs:
     if: needs.ci-plan.outputs.apple == 'true' && github.event.repository.private == false
     uses: ./.github/workflows/apple-helper-native.yml
 
+  platform-release:
+    needs: ci-plan
+    if: needs.ci-plan.outputs.release == 'true' && github.event.repository.private == false
+    uses: ./.github/workflows/release-rehearsal.yml
+
   # Preserve the protected check name and release-context evidence contract.
   # Never let a skipped or cancelled child silently turn into a green gate.
   supply-chain:
@@ -502,6 +508,7 @@ jobs:
       - platform-offline
       - platform-secrets
       - platform-apple
+      - platform-release
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

@@ -18,7 +18,14 @@ import zipfile
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from scripts.ci import oci_index, release_context, release_manifest, release_package, release_trust
+from scripts.ci import (
+    native_runtime_evidence,
+    oci_index,
+    release_context,
+    release_manifest,
+    release_package,
+    release_trust,
+)
 
 MAX_ARCHIVE = 40 * 1024**3
 MAX_TOTAL = 64 * 1024**3
@@ -167,9 +174,61 @@ def download(policy, api, output):
                     "run_id": policy["rehearsal"]["run_id"],
                 }
             )
+    for engine in ("docker", "podman"):
+        for arch in ("amd64", "arm64"):
+            name = f"runtime-{engine}-{arch}"
+            artifact = runtime_artifact(entries, name, policy["source"])
+            size = artifact.get("size_in_bytes")
+            if type(size) is not int or not 0 < size <= native_runtime_evidence.MAX_RECEIPT_BYTES:
+                raise ValueError("native runtime ZIP exceeds bound")
+            path = zips / (name + ".zip")
+            with path.open("xb") as stream:
+                archive(api, artifact, stream)
+            native_runtime_evidence.verify_receipt(
+                native_runtime_evidence.read_zip(path), policy, output, engine, arch
+            )
+            receipts.append(
+                {
+                    "artifact_id": artifact["id"],
+                    "name": name,
+                    "zip_digest": artifact["digest"],
+                    "source": policy["source"],
+                    "run_id": policy["rehearsal"]["run_id"],
+                }
+            )
     (output / "authenticated-inputs.json").write_bytes(
         release_manifest.canonical({"artifacts": receipts})
     )
+
+
+def runtime_artifact(entries, name: str, source: str):
+    matches = [item for item in entries if item.get("name") == name]
+    if (
+        len(matches) != 1
+        or matches[0].get("expired") is not False
+        or matches[0].get("workflow_run", {}).get("head_sha") != source
+        or not release_trust.DIGEST.fullmatch(matches[0].get("digest", ""))
+    ):
+        raise ValueError("native runtime artifact run/source/expiry differs")
+    return matches[0]
+
+
+def verify_runtime_producer(policy, entries, native: Path) -> None:
+    for engine in ("docker", "podman"):
+        for arch in ("amd64", "arm64"):
+            name = f"runtime-{engine}-{arch}"
+            artifact = runtime_artifact(entries, name, policy["source"])
+            path = native.parent / "native-zips" / (name + ".zip")
+            if (
+                path.is_symlink()
+                or not path.is_file()
+                or path.stat().st_size > native_runtime_evidence.MAX_RECEIPT_BYTES
+                or "sha256:" + release_package.checksum(path) != artifact["digest"]
+            ):
+                raise ValueError("native runtime ZIP differs from authenticated GitHub digest")
+            native_runtime_evidence.verify_receipt(
+                native_runtime_evidence.read_zip(path), policy, native, engine, arch
+            )
 
 
 def verify_producer(policy, api, native: Path, app: Path, backup: Path, assets: Path):
@@ -248,6 +307,7 @@ def verify_producer(policy, api, native: Path, app: Path, backup: Path, assets: 
         root = oci_index._parse_json(release_trust.read(layout / "index.json"))
         if root["manifests"][0]["digest"] != release_trust.digest(combined):
             raise ValueError("combined candidate differs from authenticated native graph")
+    verify_runtime_producer(policy, entries, native)
 
 
 def verify_receipts(policy, root: Path, repository: Path):

@@ -10,8 +10,9 @@ import subprocess
 from collections.abc import Iterable
 from pathlib import Path
 
-FLAGS = frozenset({"app", "backup", "dashboard", "platform", "apple"})
-ROUTINE = FLAGS - {"apple"}
+FLAGS = frozenset({"app", "backup", "dashboard", "platform", "apple", "release"})
+FULL = FLAGS - {"release"}
+ROUTINE = FULL - {"apple"}
 PLATFORM_JOBS = frozenset(
     {
         "platform-app-recovery",
@@ -51,12 +52,36 @@ APPLE_ONLY = frozenset(
 )
 
 
+def release_sensitive(path: str) -> bool:
+    return path in {
+        "Dockerfile",
+        "Dockerfile.backup",
+        ".dockerignore",
+        "scripts/ci/rehearse_asset_signing.sh",
+        ".github/workflows/standalone-docker.yml",
+        ".github/workflows/standalone-podman.yml",
+    } or path.startswith(
+        (
+            ".github/workflows/release",
+            "scripts/ci/release_",
+            "scripts/ci/native_",
+            "scripts/ci/oci_",
+            "tests/unit/test_release_",
+            "tests/unit/test_native_",
+            "tests/unit/test_oci_",
+        )
+    )
+
+
 def classify(paths: Iterable[str]) -> frozenset[str]:
     """Union the affected checks; unknown or empty diffs request the full plan."""
     selected: set[str] = set()
     changed = False
     for path in paths:
         changed = True
+        if release_sensitive(path):
+            selected.update(FLAGS)
+            continue
         if path == "CHANGELOG.md" or (path.startswith("docs/") and path.endswith(".md")):
             continue
         if path in APP_ONLY:
@@ -69,7 +94,7 @@ def classify(paths: Iterable[str]) -> frozenset[str]:
             selected.add("dashboard")
         else:
             # API, auth, schema, charts, base images, locks, CI and unclassified paths fail closed.
-            return FLAGS
+            selected.update(FULL)
     return frozenset(selected) if changed else FLAGS
 
 
@@ -77,7 +102,7 @@ def plan(event: str, event_path: Path) -> frozenset[str]:
     if event != "pull_request":
         # Routine main delivery always runs every runtime platform gate. Weekly/manual full
         # validation also covers the separately distributed Apple helper.
-        return ROUTINE if event == "push" else FLAGS
+        return ROUTINE if event == "push" else FULL
     try:
         payload = json.loads(event_path.read_text())
         base = payload["pull_request"]["base"]["sha"]
@@ -105,6 +130,7 @@ def gate(needs: dict, public: bool) -> None:
         "supply-core",
         "supply-backup",
         "platform-apple",
+        "platform-release",
     }
     if set(needs) != expected or needs["ci-plan"]["result"] != "success":
         raise ValueError("missing, unexpected or failed CI planner/child")
@@ -123,6 +149,10 @@ def gate(needs: dict, public: bool) -> None:
             required.remove("platform-podman")
     if "apple" in enabled and public:
         required.add("platform-apple")
+    if "release" in enabled and public:
+        # The rehearsal executes the same native lifecycle tests against original OCI children.
+        required.difference_update({"platform-docker", "platform-podman"})
+        required.add("platform-release")
     for name in sorted(expected):
         wanted = "success" if name in required else "skipped"
         actual = needs[name]["result"]

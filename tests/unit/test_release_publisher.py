@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from scripts.ci import native_runtime_evidence
 from scripts.ci import release_assets as assets
 from scripts.ci import release_context as context
 from scripts.ci import release_inputs as inputs
@@ -84,13 +85,22 @@ def api_policy(evidence):
     ]
     artifacts = [
         {
-            "name": f"native-{kind}-{arch}",
+            "name": f"{kind}-{arch}",
             "expired": False,
             "workflow_run": {"head_sha": source},
             "digest": "sha256:" + "1" * 64,
         }
-        for kind in ("app", "backup")
+        for kind in ("native-app", "native-backup", "runtime-docker", "runtime-podman")
         for arch in ("amd64", "arm64")
+    ]
+    jobs = [
+        {
+            "name": "native-runtime-gate",
+            "head_sha": source,
+            "run_attempt": 1,
+            "status": "completed",
+            "conclusion": "success",
+        }
     ]
 
     class API:
@@ -98,7 +108,7 @@ def api_policy(evidence):
             return documents[suffix]
 
         def pages(self, suffix, field):
-            return runs if field == "check_runs" else artifacts
+            return {"check_runs": runs, "jobs": jobs, "artifacts": artifacts}[field]
 
     return SimpleNamespace(
         policy=policy,
@@ -107,6 +117,7 @@ def api_policy(evidence):
         documents=documents,
         checks=runs,
         artifacts=artifacts,
+        jobs=jobs,
     )
 
 
@@ -135,6 +146,9 @@ def test_context_produces_exact_consumer_statements(api_policy):
         "duplicate",
         "artifact-expired",
         "artifact-source",
+        "missing-runtime-gate",
+        "failed-runtime-gate",
+        "missing-runtime-artifact",
     ],
 )
 def test_context_refuses_untrusted_source_execution_or_protection(api_policy, failure):
@@ -169,6 +183,12 @@ def test_context_refuses_untrusted_source_execution_or_protection(api_policy, fa
         item.artifacts[0]["expired"] = True
     if failure == "artifact-source":
         item.artifacts[0]["workflow_run"]["head_sha"] = "f" * 40
+    if failure == "missing-runtime-gate":
+        item.jobs.clear()
+    if failure == "failed-runtime-gate":
+        item.jobs[0]["conclusion"] = "skipped"
+    if failure == "missing-runtime-artifact":
+        item.artifacts.pop()
     with pytest.raises(context.ContextError):
         context.produce(item.policy, item.api, item.environment)
 
@@ -275,6 +295,15 @@ def producer(tmp_path):
                 "source-receipt.json",
             ):
                 (directory / filename).write_bytes(b'{"synthetic":true}\n')
+            (directory / "native-layout.json").write_bytes(
+                release_manifest.canonical(
+                    {
+                        "architecture": "linux/" + arch,
+                        "child_digest": "sha256:" + "a" * 64,
+                        "config_digest": "sha256:" + "b" * 64,
+                    }
+                )
+            )
             for filename in ("advisories.json", "sbom.cdx.json"):
                 (reports / f"{kind}-{arch}.{filename}").write_bytes(
                     (directory / filename).read_bytes()
@@ -283,6 +312,34 @@ def producer(tmp_path):
             with zipfile.ZipFile(path, "w") as archive:
                 for member in directory.iterdir():
                     archive.write(member, member.name)
+            artifacts.append(
+                {
+                    "name": name,
+                    "expired": False,
+                    "digest": release_trust.digest(path.read_bytes()),
+                    "workflow_run": {"head_sha": "a" * 40},
+                }
+            )
+    for engine in ("docker", "podman"):
+        for arch in ("amd64", "arm64"):
+            name = f"runtime-{engine}-{arch}"
+            path = zips / (name + ".zip")
+            value = {
+                "schema_version": 1,
+                "source": "a" * 40,
+                "run_id": "123",
+                "run_attempt": 1,
+                "engine": engine,
+                "architecture": arch,
+                "images": {
+                    kind: {"child_digest": "sha256:" + "a" * 64, "config_digest": "sha256:" + "b" * 64}
+                    for kind in ("app", "backup")
+                },
+                "tests": sorted(native_runtime_evidence.REQUIRED_TESTS),
+                "backup_restore_retention": "passed",
+            }
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("runtime.json", release_manifest.canonical(value))
             artifacts.append(
                 {
                     "name": name,
@@ -304,7 +361,7 @@ def producer(tmp_path):
             return artifacts
 
     return SimpleNamespace(
-        policy={"source": "a" * 40, "rehearsal": {"run_id": "123"}},
+        policy={"source": "a" * 40, "rehearsal": {"run_id": "123", "attempt": 1}},
         api=API(),
         native=native,
         app=app,
@@ -318,6 +375,20 @@ def producer(tmp_path):
 def test_original_authenticated_zip_binds_extracted_bytes_reports_and_graph(producer):
     item = producer
     inputs.verify_producer(item.policy, item.api, item.native, item.app, item.backup, item.assets)
+
+
+def test_authenticated_runtime_receipt_must_match_exact_candidate(producer):
+    item = producer
+    name = "runtime-podman-arm64"
+    path = item.zips / (name + ".zip")
+    receipt = native_runtime_evidence.read_zip(path)
+    receipt["images"]["app"]["child_digest"] = "sha256:" + "f" * 64
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr("runtime.json", release_manifest.canonical(receipt))
+    artifact = next(entry for entry in item.artifacts if entry["name"] == name)
+    artifact["digest"] = release_trust.digest(path.read_bytes())
+    with pytest.raises(ValueError, match="runtime evidence differs"):
+        inputs.verify_producer(item.policy, item.api, item.native, item.app, item.backup, item.assets)
 
 
 def test_authenticated_malformed_zip_cannot_leave_unbound_local_tar(producer):

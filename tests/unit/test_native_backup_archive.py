@@ -11,7 +11,11 @@ from scripts.ci import oci_index
 
 
 def backup_export(
-    path: Path, architecture: str = "amd64", case: str = "valid", count: int = 1
+    path: Path,
+    architecture: str = "amd64",
+    case: str = "valid",
+    count: int = 1,
+    kind: str = "backup",
 ) -> dict:
     objects = {}
 
@@ -33,13 +37,18 @@ def backup_export(
         raw_layers.append(uncompressed)
         layers.append(store(gzip.compress(uncompressed, mtime=0)))
         diff_ids.append("sha256:" + hashlib.sha256(uncompressed).hexdigest())
+    user, entrypoint = (
+        ("10001:10001", "knowledge-vault-api")
+        if kind == "app"
+        else ("999:999", "/usr/local/bin/knowledge-vault-backup")
+    )
     config = store(
         {
             "os": "linux",
             "architecture": architecture,
             "config": {
-                "User": "0:0" if case == "root" else "999:999",
-                "Entrypoint": ["/usr/local/bin/knowledge-vault-backup"],
+                "User": "0:0" if case == "root" else user,
+                "Entrypoint": [entrypoint],
             },
             "rootfs": {
                 "type": "layers",
@@ -162,3 +171,16 @@ def test_multiple_layers_keep_order_and_enforce_aggregate_expansion_limit(tmp_pa
     with pytest.raises(ValueError, match="limit"):
         converter.convert(tmp_path / "native.tar", "amd64", tmp_path / "second.tar")
     assert not (tmp_path / "second.tar").exists()
+
+
+def test_exact_app_import_cannot_be_substituted_for_backup(tmp_path):
+    source = tmp_path / "app.tar"
+    expected = backup_export(source, kind="app")
+    output = tmp_path / "app-load.tar"
+    report = converter.convert(source, "amd64", output, kind="app")
+    assert report["oci_child_digest"] == expected["manifest_digest"]
+    assert report["config_digest"] == expected["config_digest"]
+    with pytest.raises(ValueError):
+        converter.convert(source, "amd64", tmp_path / "wrong.tar")
+    with pytest.raises(ValueError):
+        converter.convert(source, "amd64", tmp_path / "wrong.tar", kind="other")

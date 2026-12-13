@@ -7,7 +7,16 @@ from unittest.mock import patch
 import pytest
 import yaml
 
-from scripts.ci.ci_policy import ALWAYS_JOBS, FLAGS, PLATFORM_JOBS, ROUTINE, classify, gate, plan
+from scripts.ci.ci_policy import (
+    ALWAYS_JOBS,
+    FLAGS,
+    FULL,
+    PLATFORM_JOBS,
+    ROUTINE,
+    classify,
+    gate,
+    plan,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -21,15 +30,17 @@ ROOT = Path(__file__).resolve().parents[2]
         (["web/src/App.tsx", "dashboard/Dockerfile"], {"dashboard"}),
         (["deploy/standalone/apple-handoff.py"], {"apple"}),
         (["scripts/backup.sh", "web/src/App.tsx"], {"backup", "dashboard"}),
-        (["src/knowledge_vault/auth/tokens.py"], FLAGS),
-        (["src/knowledge_vault/domain/models.py"], FLAGS),
-        (["src/knowledge_vault/api/app.py"], FLAGS),
-        (["charts/knowledge-vault/values.yaml"], FLAGS),
-        (["uv.lock"], FLAGS),
+        (["src/knowledge_vault/auth/tokens.py"], FULL),
+        (["src/knowledge_vault/domain/models.py"], FULL),
+        (["src/knowledge_vault/api/app.py"], FULL),
+        (["charts/knowledge-vault/values.yaml"], FULL),
+        (["uv.lock"], FULL),
         (["Dockerfile.backup"], FLAGS),
-        ([".github/workflows/ci.yml"], FLAGS),
-        (["deploy/standalone/docker.py"], FLAGS),
-        (["unknown.txt"], FLAGS),
+        (["unknown.txt", "scripts/ci/release_context.py"], FLAGS),
+        (["scripts/ci/native_runtime_evidence.py"], FLAGS),
+        ([".github/workflows/ci.yml"], FULL),
+        (["deploy/standalone/docker.py"], FULL),
+        (["unknown.txt"], FULL),
         ([], FLAGS),
     ],
 )
@@ -43,6 +54,7 @@ def fixture(enabled, public=True):
         "supply-core",
         "supply-backup",
         "platform-apple",
+        "platform-release",
     }
     needs = {name: {"result": "skipped", "outputs": {}} for name in names}
     required = set(ALWAYS_JOBS) | {"ci-plan"}
@@ -54,6 +66,9 @@ def fixture(enabled, public=True):
         required.update(PLATFORM_JOBS - (set() if public else {"platform-podman"}))
     if "apple" in enabled and public:
         required.add("platform-apple")
+    if "release" in enabled and public:
+        required.difference_update({"platform-docker", "platform-podman"})
+        required.add("platform-release")
     for name in required:
         needs[name]["result"] = "success"
     needs["ci-plan"]["outputs"] = {flag: str(flag in enabled).lower() for flag in FLAGS}
@@ -68,7 +83,7 @@ def test_gate_accepts_exact_plans(enabled, public):
 
 @pytest.mark.parametrize("result", ["skipped", "cancelled", "failure", "pending"])
 def test_required_failure_never_passes(result):
-    needs = fixture(FLAGS)
+    needs = fixture(FULL)
     needs["platform-podman"]["result"] = result
     with pytest.raises(ValueError, match="platform-podman"):
         gate(needs, True)
@@ -93,8 +108,8 @@ def test_missing_plan_and_unexpected_skip_fail_closed():
 def test_non_pr_is_full_and_bad_pr_metadata_fails_closed(tmp_path):
     missing = tmp_path / "missing.json"
     assert plan("push", missing) == ROUTINE
-    assert plan("schedule", missing) == FLAGS
-    assert plan("workflow_dispatch", missing) == FLAGS
+    assert plan("schedule", missing) == FULL
+    assert plan("workflow_dispatch", missing) == FULL
     assert plan("pull_request", missing) == FLAGS
     missing.write_text('{"pull_request":{"base":{"sha":"bad"}}}')
     assert plan("pull_request", missing) == FLAGS
@@ -114,6 +129,7 @@ def test_workflow_gate_covers_every_child_and_delivery():
     assert "supply-chain" in jobs["delivery"]["needs"]
     assert all("continue-on-error" not in jobs[name] for name in gate_job["needs"])
     assert "paths" not in (workflow["on"]["pull_request"] or {})
+    assert "platform-release" in gate_job["needs"]
     for name in PLATFORM_JOBS:
         called = ROOT / jobs[name]["uses"].removeprefix("./")
         reusable = yaml.load(called.read_text(), Loader=yaml.BaseLoader)  # noqa: S506

@@ -1,4 +1,4 @@
-"""Convert one verified native OCI backup child to Docker's local load format.
+"""Convert one verified native OCI app or backup child to Docker's local load format.
 
 No registry or daemon is contacted. Original config bytes and uncompressed layer identities
 are preserved; OCI manifest/envelope identity is reported separately from the Docker image ID.
@@ -26,9 +26,16 @@ LAYERS = {
 }
 
 
-def convert(archive: Path, architecture: str, output: Path) -> dict:
+def convert(archive: Path, architecture: str, output: Path, *, kind: str = "backup") -> dict:
     if architecture not in {"amd64", "arm64"}:
         raise ValueError("unsupported native architecture")
+    if kind not in {"app", "backup"}:
+        raise ValueError("unsupported native image kind")
+    user, entrypoint = (
+        ("10001:10001", "knowledge-vault-api")
+        if kind == "app"
+        else ("999:999", "/usr/local/bin/knowledge-vault-backup")
+    )
     # The fresh parent is caller-owned; no member paths are extracted from either tar.
     with tempfile.TemporaryDirectory(prefix="kv-native-backup-", dir=output.parent) as temporary:
         directory = Path(temporary)
@@ -65,10 +72,10 @@ def convert(archive: Path, architecture: str, output: Path) -> dict:
             or config.get("os") != "linux"
             or config.get("architecture") != architecture
             or not isinstance(config.get("config"), dict)
-            or config["config"].get("User") != "999:999"
-            or config["config"].get("Entrypoint") != ["/usr/local/bin/knowledge-vault-backup"]
+            or config["config"].get("User") != user
+            or config["config"].get("Entrypoint") != [entrypoint]
         ):
-            raise ValueError("expected the native non-root backup configuration")
+            raise ValueError("expected the native non-root image configuration")
         layers = manifest.get("layers")
         rootfs = config.get("rootfs")
         if (
@@ -154,9 +161,10 @@ def main() -> None:
     parser.add_argument("architecture", choices=["amd64", "arm64"])
     parser.add_argument("output", type=Path)
     parser.add_argument("report", type=Path)
+    parser.add_argument("--kind", choices=["app", "backup"], default="backup")
     args = parser.parse_args()
     try:
-        report = convert(args.archive, args.architecture, args.output)
+        report = convert(args.archive, args.architecture, args.output, kind=args.kind)
         with args.report.open("x") as output:
             json.dump(report, output, sort_keys=True)
             output.write("\n")
