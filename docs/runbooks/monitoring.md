@@ -308,7 +308,8 @@ operator access; database and repository client diagnostics may contain sensitiv
 `knowledge_vault_assertion_rejections_total{stage,reason}` counts preflight, fresh append and fresh commit
 rejections separately. Do not sum stages: the same rejection may appear at several stages. `assertions_rejected` warnings contain a server batch ID, indexes, fixed reason codes and
 safe schema fields (first 20 per event), never assertion content or validation messages. `tool_rejected` warnings
-record MCP-level rejection independently of HTTP status. DEBUG adds staging summaries and tool completion timings; INFO is
+record MCP-level rejection independently of HTTP status. DEBUG adds application staging summaries and tool completion timings; third-party logging remains
+at INFO or stricter to avoid SDK payload dumps. INFO is
 the normal production level. HTTP activity analytics count authenticated application HTTP API
 operations, not health probes or MCP transport requests. Unknown client family indicates an
 unconfigured operator principal mapping, not failed authentication.
