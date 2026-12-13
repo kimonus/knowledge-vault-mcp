@@ -24,6 +24,7 @@ async def test_tool_discovery_contract(settings) -> None:
         "fetch",
         "begin_knowledge_flush",
         "append_knowledge",
+        "check_knowledge_assertions",
         "commit_knowledge_flush",
         "abort_knowledge_flush",
         "begin_knowledge_artifact",
@@ -71,6 +72,8 @@ async def test_tool_discovery_contract(settings) -> None:
     assert tools["forget_knowledge"].annotations.destructive_hint is True
     append_schema = tools["append_knowledge"].input_schema
     assertion_schema = append_schema["properties"]["assertions"]["items"]
+    assert "last_verified_at" in (tools["append_knowledge"].description or "")
+    assert "real locator" in (tools["append_knowledge"].description or "")
     assert "decisions" in assertion_schema["properties"]["temporal"]["description"]
     assert "not verified truth" in assertion_schema["properties"]["status"]["description"]
     assert "locator" in append_schema["$defs"]["Provenance"]["properties"]["kind"]["description"]
@@ -160,6 +163,16 @@ async def test_authenticated_mcp_tool_lifecycle(integration_container) -> None:
     )
     context_token = auth_context_var.set(AuthenticatedUser(access_token))
     try:
+        checked = await server.call_tool(
+            "check_knowledge_assertions",
+            {"assertions": [
+                {"content": "Valid claim.", "kind": "user_fact", "origin": "user"},
+                {"content": "Invalid claim.", "kind": "user_fact", "origin": "user",
+                 "evidence_state": "verified"},
+            ]},
+        )
+        assert checked.structured_content["valid"] == 1
+        assert checked.structured_content["rejected"][0]["reason"] == "verification_metadata_required"
         begin = await server.call_tool(
             "begin_knowledge_flush",
             {"idempotency_key": "mcp-lifecycle", "declared_parts": 1, "declared_items": 1},
