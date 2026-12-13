@@ -136,3 +136,13 @@ before merge or delivery intentionally lengthens that path. Formal native
 rehearsal also transfers original images. Do not trade away these checks
 to achieve a time target. Reassess routing/cache overhead from actual runs.
 Keep issue #169 open until measured results and post-merge gates are verified.
+
+### Main delivery completion regression
+
+PR #172 merged at 447e3c74. Main run 49166394430 completed its 25
+verification jobs successfully in 15:38 (106.85 runner-minutes), but
+unexpectedly skipped delivery and delivery-bundle. An overall successful
+workflow is therefore not sufficient evidence of publication. Explicit direct
+dependency success conditions replace the implicit transitive success check;
+main-only delivery-verified fails if delivery or bundle is not successful.
+All original digest checks and publication authorization remain unchanged.

@@ -925,7 +925,14 @@ jobs:
             "$RUNNER_TEMP/${IMAGE_KIND}.oci.tar" "$RUNNER_TEMP/${IMAGE_KIND}-metadata"
 
   delivery:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.quality.result == 'success' &&
+      needs.dashboard.result == 'success' &&
+      needs.dashboard-web.result == 'success' &&
+      needs.supply-chain.result == 'success' &&
+      needs.kubernetes.result == 'success' &&
+      needs.inspector.result == 'success'
     needs: [quality, dashboard, dashboard-web, supply-chain, kubernetes, inspector]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -993,7 +1000,9 @@ jobs:
           if-no-files-found: error
 
   delivery-bundle:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.delivery.result == 'success'
     needs: delivery
     runs-on: ubuntu-24.04
     permissions:
@@ -1021,3 +1030,19 @@ jobs:
           name: knowledge-vault-delivery-${{ github.sha }}
           path: delivery-bundle/
           if-no-files-found: error
+
+  delivery-verified:
+    # Main push cannot be green with missing or skipped publication evidence.
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [delivery, delivery-bundle]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Require completed verified delivery and bundle
+        env:
+          DELIVERY: ${{ needs.delivery.result }}
+          BUNDLE: ${{ needs.delivery-bundle.result }}
+        run: |
+          test "$DELIVERY" = success
+          test "$BUNDLE" = success

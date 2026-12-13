@@ -169,3 +169,30 @@ def test_shared_candidate_gate_never_accepts_missing_or_failed_build():
         needs["ci-fixture-images"]["result"] = result
         with pytest.raises(ValueError, match="ci-fixture-images"):
             gate(needs, True)
+
+
+def test_main_delivery_explicitly_checks_direct_dependencies_and_completion():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/ci.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - BaseLoader creates only scalars
+    )
+    jobs = workflow["jobs"]
+    delivery = jobs["delivery"]
+    main = "github.event_name == 'push' && github.ref == 'refs/heads/main'"
+    expected = ["quality", "dashboard", "dashboard-web", "supply-chain", "kubernetes", "inspector"]
+    assert delivery["needs"] == expected
+    assert delivery["if"] == " && ".join(
+        ["!cancelled()", main, *(f"needs.{name}.result == 'success'" for name in expected)]
+    )
+    assert jobs["delivery-bundle"]["if"] == (
+        "!cancelled() && " + main + " && needs.delivery.result == 'success'"
+    )
+    completion = jobs["delivery-verified"]
+    assert completion["if"] == "always() && " + main
+    assert completion["needs"] == ["delivery", "delivery-bundle"]
+    step = completion["steps"][0]
+    assert step["env"] == {
+        "DELIVERY": "${{ needs.delivery.result }}",
+        "BUNDLE": "${{ needs.delivery-bundle.result }}",
+    }
+    assert step["run"].splitlines() == ['test "$DELIVERY" = success', 'test "$BUNDLE" = success']
