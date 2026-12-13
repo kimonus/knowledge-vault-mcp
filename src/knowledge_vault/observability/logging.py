@@ -108,15 +108,18 @@ def configure_logging(
             processors=[structlog.stdlib.ProcessorFormatter.remove_processors_meta, *final],
         )
     )
+    configured_level = getattr(logging, level.upper(), logging.INFO)
+    # SDKs may print entire request or response payloads at DEBUG. Enable application DEBUG
+    # via structlog independently; keep foreign logging at INFO or stricter.
+    foreign_level = max(configured_level, logging.INFO)
+    handler.setLevel(foreign_level)
     root = logging.getLogger()
     root.handlers = [handler]
-    root.setLevel(getattr(logging, level.upper(), logging.INFO))
+    root.setLevel(foreign_level)
 
     structlog.configure(
         processors=[*shared, *final],
-        wrapper_class=structlog.make_filtering_bound_logger(
-            getattr(logging, level.upper(), logging.INFO)
-        ),
+        wrapper_class=structlog.make_filtering_bound_logger(configured_level),
         logger_factory=structlog.PrintLoggerFactory(),
         cache_logger_on_first_use=True,
     )
