@@ -180,7 +180,9 @@ async def test_authenticated_mcp_tool_lifecycle(integration_container) -> None:
             },
         )
         assert checked.structured_content["valid"] == 1
-        assert checked.structured_content["rejected"][0]["reason"] == "verification_metadata_required"
+        assert (
+            checked.structured_content["rejected"][0]["reason"] == "verification_metadata_required"
+        )
         begin = await server.call_tool(
             "begin_knowledge_flush",
             {"idempotency_key": "mcp-lifecycle", "declared_parts": 1, "declared_items": 1},
