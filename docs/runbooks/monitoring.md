@@ -294,3 +294,15 @@ known health result without consuming admission. Exhausted dependency admission 
 success/failure is cached for five seconds, and only one check can run with a two-second deadline.
 A concurrent check returns 503 promptly. These short bounded probes cannot occupy all browser
 upstream slots. Liveness remains dependency-free; keep probe paths internal at ingress/tunnel.
+
+
+### Assertion rejection diagnostics
+
+`knowledge_vault_assertion_rejections_total{stage,reason}` counts fresh append and commit
+rejections separately. Do not sum stages: committed rejections may have already been counted at
+append. `assertions_rejected` warnings contain a server batch ID, indexes, fixed reason codes and
+safe schema fields, never assertion content or validation messages. `tool_rejected` warnings
+record MCP-level rejection independently of HTTP status. DEBUG adds staging summaries; INFO is
+the normal production level. HTTP activity analytics count authenticated application HTTP API
+operations, not health probes or MCP transport requests. Unknown client family indicates an
+unconfigured operator principal mapping, not failed authentication.
