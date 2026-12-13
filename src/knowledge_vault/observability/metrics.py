@@ -23,6 +23,11 @@ BATCH_TRANSITIONS = Counter(
 ASSERTION_OUTCOMES = Counter(
     "knowledge_vault_assertion_outcomes_total", "Assertion ingestion outcomes", ("outcome",)
 )
+ASSERTION_REJECTIONS = Counter(
+    "knowledge_vault_assertion_rejections_total",
+    "Assertion rejections by stage and bounded reason; committed and appended are separate",
+    ("stage", "reason"),
+)
 ARTIFACT_OUTCOMES = Counter(
     "knowledge_vault_artifact_outcomes_total", "Artifact upload outcomes", ("outcome",)
 )
