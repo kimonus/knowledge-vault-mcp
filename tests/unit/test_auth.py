@@ -91,3 +91,21 @@ def test_rate_limit_guard_reports_when_to_retry() -> None:
 def test_environment_must_be_a_known_value() -> None:
     with pytest.raises(ValidationError):
         Settings(environment="prod")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    ("scope", "limit"), [(Scope.READ, 300), (Scope.WRITE, 120), (Scope.ADMIN, 10)]
+)
+def test_default_rate_limit_budget(
+    monkeypatch: pytest.MonkeyPatch, scope: Scope, limit: int
+) -> None:
+    for name in ("READ", "WRITE", "ADMIN"):
+        monkeypatch.delenv(f"KNOWLEDGE_VAULT_RATE_{name}_PER_MINUTE", raising=False)
+    guard = RateLimitGuard(Settings(environment="test", _env_file=None))
+    monkeypatch.setattr("knowledge_vault.auth.rate_limit.time.monotonic", lambda: 100.0)
+    for _ in range(limit):
+        guard.enforce("me", scope)
+    with pytest.raises(RateLimitedError) as excinfo:
+        guard.enforce("me", scope)
+    assert excinfo.value.retry_after_seconds == 60
+    guard.enforce("another-principal", scope)
