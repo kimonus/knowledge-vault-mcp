@@ -26,6 +26,7 @@ from knowledge_vault.domain.responses import (
     AppendArtifactResponse,
     AppendResponse,
     ArtifactContentResponse,
+    AssertionValidationResponse,
     AssertionResponse,
     BeginArtifactResponse,
     BeginFlushResponse,
@@ -174,12 +175,14 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
                     elif str(exc) == "unauthorized: authentication is required":
                         await container.analytics.record_security("unauthorized")
                     TOOL_CALLS.labels(tool=name, outcome="rejected").inc()
+                    logger.warning("tool_rejected", operation=name, reason="tool_error")
                     raise
                 except KnowledgeVaultError as exc:
                     outcome = "rejected"
                     if exc.code == "rate_limited":
                         await container.analytics.record_security("rate_limited")
                     TOOL_CALLS.labels(tool=name, outcome="rejected").inc()
+                    logger.warning("tool_rejected", operation=name, reason=exc.code)
                     raise ToolError(f"{exc.code}: {exc}") from exc
                 except Exception as exc:
                     TOOL_CALLS.labels(tool=name, outcome="error").inc()
@@ -335,11 +338,35 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
 
     @tool(
         description=(
+            "Check planned assertions before beginning a flush. No staging or persistence. "
+            "Uses the same schema and local semantic checks as append; database reference "
+            "and concurrency checks still occur at commit. Repair rejected items first. "
+            "Requires write scope; pass at most the configured part size."
+        ),
+        annotations=READ_ONLY,
+    )
+    async def check_knowledge_assertions(
+        assertions: Annotated[
+            list[SkipValidation[AssertionInput]],
+            Field(min_length=1, max_length=settings.max_part_items),
+        ],
+    ) -> AssertionValidationResponse:
+        principal(Scope.WRITE)
+        raw_items = cast(list[Any], assertions)
+        rejected = container.ingestion.check_assertions(raw_items)
+        return AssertionValidationResponse(valid=len(raw_items) - len(rejected), rejected=rejected)
+
+    @tool(
+        description=(
             f"Append one numbered part to an open flush; at most {settings.max_part_items} atomic "
             "assertions. Each item is validated on its own: an invalid or secret-shaped item is "
             "listed in `rejected` with its index and still counts toward the declared totals, "
             "while the other items are accepted. Repeating the same part is safe; a different "
-            "payload for an accepted part number is rejected. Commit only after all parts."
+            "payload for an accepted part number is rejected. Commit only after all parts. "
+            "Start with content, kind, origin. Known provenance requires a real locator; omit "
+            "if unavailable. verified requires last_verified_at and sources or known provenance. "
+            "Artifact provenance uses a vault UUID also in artifact_ids. Check planned items "
+            "with check_knowledge_assertions before beginning; never invent missing metadata."
         ),
         annotations=WRITE_IDEMPOTENT,
     )
