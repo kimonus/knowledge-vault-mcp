@@ -241,9 +241,62 @@ jobs:
             tests/unit/test_native_runtime_evidence.py tests/unit/test_native_backup_archive.py \
             tests/unit/test_release_publisher.py -q
 
-  supply-core:
+  ci-fixture-images:
     needs: [ci-plan, supply-static]
-    if: needs.ci-plan.outputs.app == 'true' || needs.ci-plan.outputs.dashboard == 'true'
+    if: needs.ci-plan.outputs.platform == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: ${{ github.event_name == 'pull_request' }}
+      matrix:
+        include:
+          - kind: app
+            file: Dockerfile
+            tag: knowledge-vault:ci
+          - kind: backup
+            file: Dockerfile.backup
+            tag: knowledge-vault-backup:ci
+    env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
+      DOCKER_BUILD_SUMMARY: "false"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        with:
+          version: v0.37.2
+          cache-binary: false
+          driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ${{ matrix.file }}
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: ${{ matrix.tag }}
+          cache-from: type=gha,scope=kv-ci-${{ matrix.kind }}-v1
+          cache-to: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && format('type=gha,scope=kv-ci-{0}-v1,mode=max,ignore-error=true', matrix.kind) || '' }}
+      - name: Export candidate with source and content identity
+        env:
+          KIND: ${{ matrix.kind }}
+        run: bash scripts/ci/shared_fixture_image.sh export "$KIND"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-fixture-${{ matrix.kind }}
+          path: ${{ runner.temp }}/ci-fixture-${{ matrix.kind }}/*
+          compression-level: 0
+          retention-days: 1
+          if-no-files-found: error
+
+  supply-core:
+    needs: [ci-plan, supply-static, ci-fixture-images]
+    if: >-
+      !cancelled() && needs.ci-plan.result == 'success' && needs.supply-static.result == 'success' &&
+      ((needs.ci-plan.outputs.platform == 'true' && needs.ci-fixture-images.result == 'success') ||
+       (needs.ci-plan.outputs.platform == 'false' && needs.ci-fixture-images.result == 'skipped')) &&
+      (needs.ci-plan.outputs.app == 'true' || needs.ci-plan.outputs.dashboard == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
@@ -271,7 +324,16 @@ jobs:
           version: v0.37.2
           cache-binary: false
           driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: needs.ci-plan.outputs.platform == 'true'
+        with:
+          name: ci-fixture-app
+          path: ${{ runner.temp }}/ci-fixture-app
+      - name: Import shared app candidate
+        if: needs.ci-plan.outputs.platform == 'true'
+        run: bash scripts/ci/shared_fixture_image.sh load app
       - name: Build app candidate locally
+        if: needs.ci-plan.outputs.platform == 'false'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -394,8 +456,12 @@ jobs:
 
 
   supply-backup:
-    needs: [ci-plan, supply-static]
-    if: needs.ci-plan.outputs.backup == 'true'
+    needs: [ci-plan, supply-static, ci-fixture-images]
+    if: >-
+      !cancelled() && needs.ci-plan.result == 'success' && needs.supply-static.result == 'success' &&
+      ((needs.ci-plan.outputs.platform == 'true' && needs.ci-fixture-images.result == 'success') ||
+       (needs.ci-plan.outputs.platform == 'false' && needs.ci-fixture-images.result == 'skipped')) &&
+      (needs.ci-plan.outputs.backup == 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -423,7 +489,16 @@ jobs:
           version: v0.37.2
           cache-binary: false
           driver-opts: image=moby/buildkit@sha256:6eceb8971ce4fceb3daca562832642706238b7eea72941fcf9896c93c3c4a53e
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: needs.ci-plan.outputs.platform == 'true'
+        with:
+          name: ci-fixture-backup
+          path: ${{ runner.temp }}/ci-fixture-backup
+      - name: Import shared backup candidate
+        if: needs.ci-plan.outputs.platform == 'true'
+        run: bash scripts/ci/shared_fixture_image.sh load backup
       - name: Build backup candidate locally
+        if: needs.ci-plan.outputs.platform == 'false'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
@@ -456,39 +531,53 @@ jobs:
     uses: ./.github/workflows/standalone-podman.yml
 
   platform-compose:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-compose-e2e.yml
+    with:
+      shared_images: true
 
   platform-backup:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-backup-draft.yml
+    with:
+      shared_images: true
 
   platform-restore:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-restore-rehearsal.yml
+    with:
+      shared_images: true
 
   platform-app-recovery:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-app-recovery.yml
+    with:
+      shared_images: true
 
   platform-network:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-network-isolation.yml
+    with:
+      shared_images: true
 
   platform-offline:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-offline-runtime.yml
+    with:
+      shared_images: true
 
   platform-secrets:
-    needs: [ci-plan, supply-static]
+    needs: [ci-plan, supply-static, ci-fixture-images]
     if: needs.ci-plan.outputs.platform == 'true'
     uses: ./.github/workflows/standalone-private-secrets.yml
+    with:
+      shared_images: true
 
   platform-apple:
     needs: [ci-plan, supply-static]
@@ -507,6 +596,7 @@ jobs:
     needs:
       - ci-plan
       - supply-static
+      - ci-fixture-images
       - supply-core
       - supply-backup
       - dashboard

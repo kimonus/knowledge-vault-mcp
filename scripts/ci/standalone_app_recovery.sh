@@ -31,7 +31,12 @@ chmod 600 "$work/recovery-secrets/pgpass"
 sudo chown 999:999 "$work/recovery-secrets/pgpass"
 chmod 644 "$work/recovery-secrets/target-password" "$work/recovery-secrets/database-url" "$work/recovery-secrets/pgservice" "$work/recovery-secrets/restic-password"
 backup_image="kv-app-recovery-backup:${GITHUB_RUN_ID:?}"
-docker build -f "$root/Dockerfile.backup" -t "$backup_image" "$root"
+if [ "${KV_CI_REQUIRE_SHARED_IMAGES:-false}" = true ]; then
+    backup_image="${KV_CI_BACKUP_IMAGE:?shared backup candidate missing}"
+    docker image inspect "$backup_image" >/dev/null
+else
+    docker build -f "$root/Dockerfile.backup" -t "$backup_image" "$root"
+fi
 docker run --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   --mount "type=bind,src=$work/repository,dst=/repository" --mount "type=bind,src=$work/backup-scratch,dst=/scratch" \
   --mount "type=bind,src=$work/recovery-secrets/restic-password,dst=/run/fixture/restic-password,readonly" \

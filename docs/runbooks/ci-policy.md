@@ -58,14 +58,18 @@ only when permitted. They are not substitutes for required CI. Selected
 platform jobs are no longer nine unconditional parallel PR workflows.
 Private repositories retain native Docker amd64; public-only jobs are
 explicitly skipped, not treated as platform support evidence. Native
-formal publication requires all four runtime receipts. Main incident issues
+formal publication requires both Docker receipts and four Podman shard receipts. Main incident issues
 are maintainer-owned: diagnose, fix or revert, confirm full green main CI and
 verified delivery, then close. No automatic live deployment or rollback.
 
 ## Artifact and cache trust
 
-Core and dashboard share the app build where the Minikube rehearsal needs
-it. Backup builds independently. Buildx is pinned. GHA cache scopes separate
+On full platform routes, one disposable amd64 app build and one backup build
+produce run-local archives for the seven Compose/backup/recovery jobs and
+supply-core/supply-backup. Import verifies the archive checksum, exact Git
+source and image config ID; selected consumers refuse a missing archive rather
+than rebuilding. Isolated app/dashboard/backup routes keep their direct build.
+Native engine builds and original release OCI candidates remain independent. Buildx is pinned. GHA cache scopes separate
 app, backup and dashboard; main push writes trusted image-layer caches,
 PRs only read. Trivy database cache uses a UTC-day key and normal refresh
 (no stale-database override); Playwright uses the frontend lock hash.
@@ -73,6 +77,12 @@ Cache hits never bypass current scans, tests, signing or provenance.
 Main delivery retains exact published-digest security verification.
 Separate SBOM artifacts are named sbom-core, sbom-backup and sbom-dashboard.
 
+Podman lifecycle/offline and upgrade/recovery scenarios run on separate hosted
+runners for each architecture; the upgrade test retains its ordered boundaries.
+Both shards must pass and emit exact receipts. Pytest reports per-test timings.
+PR native matrices fail fast on failure, while main/manual runs retain all
+architecture diagnostics. This trades an extra native runner setup per arch for
+shorter wall time; source-built Podman runs repeat their native build per shard.
 Formal standalone rehearsal loads the original exported OCI children into
 each native engine. It does not rebuild those children. Required JUnit
 tests must pass, with only the explicitly historical reproduction allowed
@@ -107,6 +117,11 @@ for run in "$@"; do
     --jq '.jobs[] | select(.started_at != null and .completed_at != null and .conclusion != "skipped") | {name,started_at,completed_at,conclusion}'
 done | jq -s 'map(. + {seconds: ((.completed_at|fromdateiso8601)-(.started_at|fromdateiso8601))}) | {jobs:.,runner_minutes: (map(.seconds)|add/60),execution_span_minutes: ((map(.completed_at|fromdateiso8601)|max)-(map(.started_at|fromdateiso8601)|min))/60}'
 ```
+
+PR #172 run 49160763391: 25:15 wall time and 93.80 runner-minutes (failed
+Syft checks, so not a successful full-run comparison). Podman amd64 spent
+1087 seconds in pytest alone, out of 1213 seconds total. The new shard and
+shared-image design must be benchmarked against this result.
 
 Record cold and warm caches, selected route, queue delay (run created_at
 versus first started_at), exact source and run URLs. Compare doc-only,

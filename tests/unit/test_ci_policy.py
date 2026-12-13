@@ -54,6 +54,7 @@ def fixture(enabled, public=True):
         | PLATFORM_JOBS
         | {
             "ci-plan",
+            "ci-fixture-images",
             "supply-core",
             "supply-backup",
             "platform-apple",
@@ -67,6 +68,7 @@ def fixture(enabled, public=True):
     if "backup" in enabled:
         required.add("supply-backup")
     if "platform" in enabled:
+        required.add("ci-fixture-images")
         required.update(PLATFORM_JOBS - (set() if public else {"platform-podman"}))
     if "apple" in enabled and public:
         required.add("platform-apple")
@@ -95,7 +97,7 @@ def test_required_failure_never_passes(result):
 
 def test_missing_plan_and_unexpected_skip_fail_closed():
     original = fixture({"backup"})
-    for name in ("supply-static", "ci-plan", "platform-docker"):
+    for name in ("supply-static", "ci-plan", "platform-docker", "ci-fixture-images"):
         needs = deepcopy(original)
         del needs[name]
         with pytest.raises(ValueError):
@@ -141,8 +143,16 @@ def test_workflow_gate_covers_every_child_and_delivery():
         "supply-core",
         "supply-backup",
     }
+    shared = (PLATFORM_JOBS - {"platform-docker", "platform-podman"}) | {
+        "supply-core",
+        "supply-backup",
+    }
     for name in expensive:
-        assert set(jobs[name]["needs"]) == {"ci-plan", "supply-static"}
+        expected = {"ci-plan", "supply-static"}
+        if name in shared:
+            expected.add("ci-fixture-images")
+        assert set(jobs[name]["needs"]) == expected
+    assert set(jobs["ci-fixture-images"]["needs"]) == {"ci-plan", "supply-static"}
     for name in PLATFORM_JOBS:
         called = ROOT / jobs[name]["uses"].removeprefix("./")
         reusable = yaml.load(called.read_text(), Loader=yaml.BaseLoader)  # noqa: S506

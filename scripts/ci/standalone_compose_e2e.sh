@@ -99,7 +99,12 @@ if [ "${KV_TEST_PRIVATE_SECRETS:-}" = 1 ]; then
 else
     chmod 644 "$KV_SECRETS_DIR"/*
 fi
-docker build --pull=false -t "$KV_APP_IMAGE" "$root"
+if [ "${KV_CI_REQUIRE_SHARED_IMAGES:-false}" = true ]; then
+    KV_APP_IMAGE="${KV_CI_APP_IMAGE:?shared app candidate missing}"
+    docker image inspect "$KV_APP_IMAGE" >/dev/null
+else
+    docker build --pull=false -t "$KV_APP_IMAGE" "$root"
+fi
 KV_APP_IMAGE=$(docker image inspect --format '{{.Id}}' "$KV_APP_IMAGE")
 export KV_APP_IMAGE
 if [ "${KV_TEST_FULL_PROFILE:-}" = 1 ]; then

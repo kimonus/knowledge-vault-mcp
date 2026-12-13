@@ -1,6 +1,10 @@
 name: Standalone network isolation
 on:
   workflow_call:
+    inputs:
+      shared_images:
+        type: boolean
+        default: false
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,4 +18,14 @@ jobs:
         with:
           version: "0.13.6"
       - run: uv sync --locked
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        if: inputs.shared_images == true
+        with:
+          name: ci-fixture-app
+          path: ${{ runner.temp }}/ci-fixture-app
+      - name: Import shared app candidate
+        if: inputs.shared_images == true
+        run: bash scripts/ci/shared_fixture_image.sh load app
       - run: KV_TEST_NETWORK_ISOLATION=1 sh scripts/ci/standalone_compose_e2e.sh
+        env:
+          KV_CI_REQUIRE_SHARED_IMAGES: ${{ inputs.shared_images == true }}

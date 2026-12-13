@@ -132,6 +132,7 @@ def gate(needs: dict, public: bool) -> None:
         | PLATFORM_JOBS
         | {
             "ci-plan",
+            "ci-fixture-images",
             "supply-core",
             "supply-backup",
             "platform-apple",
@@ -150,6 +151,7 @@ def gate(needs: dict, public: bool) -> None:
     if "backup" in enabled:
         required.add("supply-backup")
     if "platform" in enabled:
+        required.add("ci-fixture-images")
         required.update(PLATFORM_JOBS)
         if not public:
             required.remove("platform-podman")
