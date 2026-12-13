@@ -158,3 +158,14 @@ def test_workflow_gate_covers_every_child_and_delivery():
         reusable = yaml.load(called.read_text(), Loader=yaml.BaseLoader)  # noqa: S506
         assert "workflow_call" in reusable["on"]
         assert "pull_request" not in reusable["on"] and "push" not in reusable["on"]
+        if name in shared:
+            assert jobs[name]["with"]["shared_images"] == "true"
+            assert reusable["on"]["workflow_call"]["inputs"]["shared_images"]["default"] == "false"
+
+
+def test_shared_candidate_gate_never_accepts_missing_or_failed_build():
+    for result in ("skipped", "failure", "cancelled"):
+        needs = fixture(FULL)
+        needs["ci-fixture-images"]["result"] = result
+        with pytest.raises(ValueError, match="ci-fixture-images"):
+            gate(needs, True)

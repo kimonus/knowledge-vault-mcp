@@ -227,6 +227,10 @@ jobs:
           PY
       - name: Test delivery bundle contract
         run: bash scripts/ci/test_delivery_bundle.sh
+      - name: Test fixture image integrity and real Git path routing
+        run: |
+          bash scripts/ci/test_shared_fixture_image.sh
+          bash scripts/ci/test_ci_route.sh
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
           version: "0.13.6"

@@ -80,6 +80,8 @@ Separate SBOM artifacts are named sbom-core, sbom-backup and sbom-dashboard.
 Podman lifecycle/offline and upgrade/recovery scenarios run on separate hosted
 runners for each architecture; the upgrade test retains its ordered boundaries.
 Both shards must pass and emit exact receipts. Pytest reports per-test timings.
+Static preflight exercises archive corruption, wrong source/image identity and
+real Git diff routes (including a rename out of an app-only path).
 PR native matrices fail fast on failure, while main/manual runs retain all
 architecture diagnostics. This trades an extra native runner setup per arch for
 shorter wall time; source-built Podman runs repeat their native build per shard.
