@@ -65,3 +65,5 @@ psql --dbname="${DATABASE_URL}" --quiet --no-psqlrc --set=ON_ERROR_STOP=1 --comm
   ON CONFLICT (name) DO UPDATE SET succeeded_at = EXCLUDED.succeeded_at, detail = NULL" \
   || printf 'backup stage=heartbeat status=warning\n' >&2
 printf 'backup stage=complete status=success\n' >&2
+
+# Temporary CI route benchmark; do not merge.
