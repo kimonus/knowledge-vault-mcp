@@ -127,13 +127,17 @@ def plan(event: str, event_path: Path) -> frozenset[str]:
 
 def gate(needs: dict, public: bool) -> None:
     """Require every child, with an explicit, exact expected result for each."""
-    expected = ALWAYS_JOBS | PLATFORM_JOBS | {
-        "ci-plan",
-        "supply-core",
-        "supply-backup",
-        "platform-apple",
-        "platform-release",
-    }
+    expected = (
+        ALWAYS_JOBS
+        | PLATFORM_JOBS
+        | {
+            "ci-plan",
+            "supply-core",
+            "supply-backup",
+            "platform-apple",
+            "platform-release",
+        }
+    )
     if set(needs) != expected or needs["ci-plan"]["result"] != "success":
         raise ValueError("missing, unexpected or failed CI planner/child")
     outputs = needs["ci-plan"]["outputs"]

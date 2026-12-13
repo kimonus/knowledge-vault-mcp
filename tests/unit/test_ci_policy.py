@@ -50,13 +50,17 @@ def test_routing(paths, expected):
 
 
 def fixture(enabled, public=True):
-    names = ALWAYS_JOBS | PLATFORM_JOBS | {
-        "ci-plan",
-        "supply-core",
-        "supply-backup",
-        "platform-apple",
-        "platform-release",
-    }
+    names = (
+        ALWAYS_JOBS
+        | PLATFORM_JOBS
+        | {
+            "ci-plan",
+            "supply-core",
+            "supply-backup",
+            "platform-apple",
+            "platform-release",
+        }
+    )
     needs = {name: {"result": "skipped", "outputs": {}} for name in names}
     required = set(ALWAYS_JOBS) | {"ci-plan"}
     if {"app", "dashboard"} & enabled:
@@ -131,7 +135,12 @@ def test_workflow_gate_covers_every_child_and_delivery():
     assert all("continue-on-error" not in jobs[name] for name in gate_job["needs"])
     assert "paths" not in (workflow["on"]["pull_request"] or {})
     assert "platform-release" in gate_job["needs"]
-    expensive = PLATFORM_JOBS | {"platform-apple", "platform-release", "supply-core", "supply-backup"}
+    expensive = PLATFORM_JOBS | {
+        "platform-apple",
+        "platform-release",
+        "supply-core",
+        "supply-backup",
+    }
     for name in expensive:
         assert set(jobs[name]["needs"]) == {"ci-plan", "supply-static"}
     for name in PLATFORM_JOBS:
