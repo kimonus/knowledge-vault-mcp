@@ -100,8 +100,10 @@ class KnowledgeMetadata(BaseModel):
     provenance: list[Provenance] = Field(
         default_factory=list,
         max_length=16,
-        description="Known kinds require a real locator; omit if unavailable. Artifact locators "
-        "are vault UUIDs that must also occur in artifact_ids.",
+        description=(
+            "Known kinds require a real locator; omit if unavailable. Artifact locators "
+            "are vault UUIDs that must also occur in artifact_ids."
+        ),
     )
 
     @field_validator("last_verified_at", "review_after")
