@@ -3,7 +3,6 @@
 from pathlib import Path
 
 import pytest
-
 from scripts.ci.native_runtime_evidence import HISTORICAL, REQUIRED_TESTS, verify_junit
 
 

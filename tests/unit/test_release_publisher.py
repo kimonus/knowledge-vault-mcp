@@ -9,11 +9,10 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from scripts.ci import native_runtime_evidence
+from scripts.ci import native_runtime_evidence, release_manifest, release_publish, release_trust
 from scripts.ci import release_assets as assets
 from scripts.ci import release_context as context
 from scripts.ci import release_inputs as inputs
-from scripts.ci import release_manifest, release_publish, release_trust
 from scripts.ci.release_candidate import assemble
 from test_release_candidate import native_export
 from test_release_trust import evidence as trust_evidence

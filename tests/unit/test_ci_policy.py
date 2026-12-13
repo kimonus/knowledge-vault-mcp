@@ -6,7 +6,6 @@ from unittest.mock import patch
 
 import pytest
 import yaml
-
 from scripts.ci.ci_policy import (
     ALWAYS_JOBS,
     FLAGS,
@@ -124,8 +123,9 @@ def test_non_pr_is_full_and_bad_pr_metadata_fails_closed(tmp_path):
 
 
 def test_workflow_gate_covers_every_child_and_delivery():
-    workflow = yaml.load(  # noqa: S506 - BaseLoader creates only scalars
-        (ROOT / ".github/workflows/ci.yml").read_text(), Loader=yaml.BaseLoader
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/ci.yml").read_text(),
+        Loader=yaml.BaseLoader,  # noqa: S506 - BaseLoader creates only scalars
     )
     jobs = workflow["jobs"]
     gate_job = jobs["supply-chain"]

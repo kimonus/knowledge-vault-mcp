@@ -111,11 +111,11 @@ def plan(event: str, event_path: Path) -> frozenset[str]:
         if not isinstance(base, str) or re.fullmatch(r"[a-f0-9]{40}", base) is None:
             return FLAGS
         # The PR checkout is the tested merge candidate, not an unmerged head-only snapshot.
-        subprocess.run(  # noqa: S603, S607 - fixed git command, validated SHA
-            ["git", "merge-base", "--is-ancestor", base, "HEAD"], check=True
+        subprocess.run(  # noqa: S603 - fixed git command, validated SHA
+            ["/usr/bin/git", "merge-base", "--is-ancestor", base, "HEAD"], check=True
         )
-        result = subprocess.run(  # noqa: S603, S607 - fixed git command, validated SHA
-            ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
+        result = subprocess.run(  # noqa: S603 - fixed git command, validated SHA
+            ["/usr/bin/git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
             check=True,
             capture_output=True,
         )

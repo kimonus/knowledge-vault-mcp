@@ -8,7 +8,7 @@ import os
 import re
 import stat
 import subprocess
-import xml.etree.ElementTree as ET  # noqa: S405 - bounded local JUnit output
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 
@@ -176,12 +176,8 @@ def main() -> None:
     arch = os.environ["TARGET_ARCH"]
     if arch not in {"amd64", "arm64"}:
         raise ValueError("unknown runtime architecture")
-    source = subprocess.check_output(  # noqa: S603, S607 - fixed local Git object
-        ["git", "rev-parse", "HEAD"], text=True
-    ).strip()
-    tree = subprocess.check_output(  # noqa: S603, S607 - fixed local Git object
-        ["git", "rev-parse", "HEAD^{tree}"], text=True
-    ).strip()
+    source = subprocess.check_output(["/usr/bin/git", "rev-parse", "HEAD"], text=True).strip()
+    tree = subprocess.check_output(["/usr/bin/git", "rev-parse", "HEAD^{tree}"], text=True).strip()
     if any(re.fullmatch(r"[a-f0-9]{40}", value) is None for value in (source, tree)):
         raise ValueError("invalid native runtime source")
     if args.command == "verify-import":
