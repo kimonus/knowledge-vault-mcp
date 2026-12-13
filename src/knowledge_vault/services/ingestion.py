@@ -164,7 +164,9 @@ def _validate_items(raw_items: list[Any]) -> tuple[list[dict[str, Any]], list[Re
             location = issue["loc"]
             # Unknown input keys may themselves be private data; only expose schema field names.
             first = location[0] if location else None
-            field = first if isinstance(first, str) and first in AssertionInput.model_fields else None
+            field = (
+                first if isinstance(first, str) and first in AssertionInput.model_fields else None
+            )
             rejected_item = _rejection(index, str(issue["type"]), str(issue["msg"]), field)
             rejected.append(rejected_item)
             staged.append({"_rejected": rejected_item.model_dump(mode="json")})
