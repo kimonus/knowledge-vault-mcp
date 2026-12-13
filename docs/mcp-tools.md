@@ -7,6 +7,10 @@ must not be confused with existing ranked `search_knowledge` pagination or its u
 
 ## Constructing valid assertion metadata
 
+Before opening a flush, `check_knowledge_assertions` can validate a bounded part without staging
+anything. It requires write scope and returns `valid` and `rejected` with item indexes, reasons
+and safe top-level fields. Database-dependent checks still occur at commit.
+
 Start with `content`, `kind` and `origin`; optional metadata must be source-supported. Known
 provenance kinds require actual locators; omit provenance or use `kind=unknown` if none was
 supplied. Never invent a URL or conversation ID. Ordinary decisions/procedures/rejected options
