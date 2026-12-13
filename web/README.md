@@ -13,3 +13,5 @@ Tests use synthetic fixtures generated through the actual Python domain response
 `PYTHONPATH=src .venv/bin/python web/scripts/fixtures.py` from the repository root. Never replace
 these with exported personal knowledge. Browser tests additionally exercise the actual core
 against disposable pgvector. No development/test fixture is packaged in the runtime image.
+
+<!-- Temporary CI route benchmark; do not merge. -->
