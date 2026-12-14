@@ -105,6 +105,9 @@ def api_policy(evidence):
     ]
 
     class API:
+        def branch_rules(self):
+            return documents.get("/rules/branches/main", [])
+
         def get(self, suffix):
             return documents[suffix]
 
@@ -128,6 +131,40 @@ def test_context_produces_exact_consumer_statements(api_policy):
     assert result == release_trust.statements(
         item.policy, release_trust.digest(release_manifest.canonical(item.policy))
     )
+
+
+@pytest.mark.parametrize("failure", [None, "missing", "not-strict", "wrong-app", "unbound", "api"])
+def test_context_effective_ruleset(api_policy, failure):
+    item = api_policy
+    item.documents["/branches/main"]["protection"] = {"enabled": False}
+    entries = [{"context": name, "integration_id": 15368} for name in release_trust.CHECKS]
+    parameters = {
+        "strict_required_status_checks_policy": True,
+        "required_status_checks": entries,
+    }
+    item.documents["/rules/branches/main"] = [
+        {"type": "required_status_checks", "parameters": parameters}
+    ]
+    if failure == "missing":
+        entries.pop()
+    elif failure == "not-strict":
+        parameters["strict_required_status_checks_policy"] = False
+    elif failure == "wrong-app":
+        entries[0]["integration_id"] = 123
+    elif failure == "unbound":
+        entries[0].pop("integration_id")
+    elif failure == "api":
+        def unavailable():
+            raise context.ContextError("API refused")
+
+        item.api.branch_rules = unavailable
+    if failure is None:
+        assert context.produce(item.policy, item.api, item.environment) == release_trust.statements(
+            item.policy, release_trust.digest(release_manifest.canonical(item.policy))
+        )
+    else:
+        with pytest.raises(context.ContextError):
+            context.produce(item.policy, item.api, item.environment)
 
 
 @pytest.mark.parametrize(
