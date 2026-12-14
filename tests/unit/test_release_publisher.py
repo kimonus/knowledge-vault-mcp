@@ -154,6 +154,7 @@ def test_context_effective_ruleset(api_policy, failure):
     elif failure == "unbound":
         entries[0].pop("integration_id")
     elif failure == "api":
+
         def unavailable():
             raise context.ContextError("API refused")
 
