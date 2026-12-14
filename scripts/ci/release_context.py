@@ -29,6 +29,12 @@ class GitHub:
         self.token = token
 
     def get(self, suffix: str) -> dict:
+        value = self._get(suffix)
+        if not isinstance(value, dict):
+            raise ContextError("GitHub object required")
+        return value
+
+    def _get(self, suffix: str) -> dict | list:
         if not suffix.startswith("/") or ".." in suffix or "#" in suffix:
             raise ContextError("invalid GitHub resource")
         connection = http.client.HTTPSConnection("api.github.com", timeout=30)
@@ -48,13 +54,24 @@ class GitHub:
             if response.status != 200 or len(raw) > 4 * release_trust.MAX_BYTES:
                 raise ContextError("authenticated GitHub API refused or exceeded bound")
             value = oci_index._parse_json(raw)
-            if not isinstance(value, dict):
-                raise ContextError("GitHub object required")
+            if not isinstance(value, (dict, list)):
+                raise ContextError("GitHub JSON container required")
             return value
         except (OSError, http.client.HTTPException, ValueError) as exc:
             raise ContextError("authenticated GitHub evidence unavailable") from exc
         finally:
             connection.close()
+
+    def branch_rules(self) -> list:
+        result = []
+        for page in range(1, 21):
+            entries = self._get(f"/rules/branches/main?per_page=100&page={page}")
+            if not isinstance(entries, list) or not all(isinstance(item, dict) for item in entries):
+                raise ContextError("GitHub branch rules missing")
+            result.extend(entries)
+            if len(entries) < 100:
+                return result
+        raise ContextError("GitHub pagination exceeds bound")
 
     def pages(self, suffix: str, field: str) -> list:
         result = []
@@ -97,7 +114,36 @@ def produce(policy: dict, api: GitHub, environment: dict) -> tuple[dict, dict]:
     contexts = required.get("contexts", [])
     checks = required.get("checks", [])
     names = set(contexts) | {item.get("context") for item in checks if isinstance(item, dict)}
-    if (
+    if protection.get("enabled") is False:
+        # This endpoint returns only active rules applicable to main, not evaluate-mode rules.
+        # Require a strict rule with every required context bound to GitHub Actions.
+        checks = []
+        for rule in api.branch_rules():
+            if rule.get("type") != "required_status_checks":
+                continue
+            parameters = rule.get("parameters", {})
+            if parameters.get("strict_required_status_checks_policy") is not True:
+                continue
+            entries = parameters.get("required_status_checks", [])
+            if not isinstance(entries, list):
+                raise ContextError("invalid required status checks rule")
+            candidate = [
+                {"context": item.get("context"), "app_id": item.get("integration_id")}
+                for item in entries
+                if isinstance(item, dict)
+            ]
+            if set(release_trust.CHECKS).issubset(
+                {item["context"] for item in candidate if item["app_id"] == 15368}
+            ) and all(
+                item["app_id"] == 15368
+                for item in candidate
+                if item["context"] in release_trust.CHECKS
+            ):
+                checks = candidate
+                break
+        if not checks:
+            raise ContextError("main rules lack strict GitHub Actions required checks")
+    elif (
         not set(release_trust.CHECKS).issubset(names)
         or protection.get("enabled") is not True
         or required.get("enforcement_level") != "everyone"
