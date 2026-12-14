@@ -1,5 +1,7 @@
 """Best-effort, content-free MCP accounting. The database is the sole durable store."""
 
+# Temporary CI route benchmark; do not merge.
+
 import asyncio
 import json
 import re
@@ -733,5 +735,3 @@ class AnalyticsService:
             USAGE_EVENTS.labels(outcome="analytics_failure").inc()
             structlog.get_logger().warning("analytics_summary_failed", **describe_exception(exc))
             return None
-
-# Temporary CI route benchmark; do not merge.
