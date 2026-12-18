@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.11
-FROM ghcr.io/astral-sh/uv:0.13.15@sha256:9e1afff0fa28872489c48436636abdb8b81f1a7cb4ad2052e73cb28b834f0027 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.17@sha256:8378047194bd6f361220fb1a9af9cebb3f348ae967f2c7d5997d47fc3dd64fe9 AS uv
 
 FROM python:3.12.16-slim-trixie@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS python-base
 RUN apt-get update \
@@ -7,6 +7,7 @@ RUN apt-get update \
       libc-bin=2.41-12+deb13u6 libc6=2.41-12+deb13u6 \
       libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
       openssl-provider-legacy=3.5.10-1~deb13u1 libzstd1=1.5.7+dfsg-1+deb13u1 \
+      login.defs=1:4.17.5-0+deb13u1 passwd=1:4.17.5-0+deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
 FROM python-base AS builder

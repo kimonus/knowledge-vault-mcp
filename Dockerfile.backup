@@ -6,8 +6,8 @@ WORKDIR /src
 # hadolint ignore=DL3062
 RUN git clone --filter=blob:none https://github.com/restic/restic.git . \
     && git checkout --detach "${RESTIC_COMMIT}" \
-    && go get golang.org/x/crypto@v0.58.0 golang.org/x/net@v0.62.0 \
-      golang.org/x/text@v0.43.0 google.golang.org/grpc@v1.83.2 \
+    && go get golang.org/x/crypto@v0.60.0 golang.org/x/net@v0.64.0 \
+      golang.org/x/text@v0.44.0 google.golang.org/grpc@v1.83.2 \
       github.com/klauspost/compress@v1.20.2 \
     && go mod tidy \
     && go run build.go \
@@ -22,6 +22,7 @@ RUN apt-get update \
       libsqlite3-0=3.46.1-7+deb13u2 zlib1g=1:1.3.dfsg+really1.3.1-1+deb13u1 \
       libssl3t64=3.5.10-1~deb13u1 openssl=3.5.10-1~deb13u1 \
       libzstd1=1.5.7+dfsg-1+deb13u1 \
+      login.defs=1:4.17.5-0+deb13u1 passwd=1:4.17.5-0+deb13u1 \
     && apt-get purge --yes postgresql-17 libxml2 \
     && test "$(dpkg-query -W -f='${Status}' postgresql-client-17)" = 'install ok installed' \
     && test "$(dpkg-query -W -f='${Status}' libxml2 2>/dev/null || true)" != 'install ok installed' \
