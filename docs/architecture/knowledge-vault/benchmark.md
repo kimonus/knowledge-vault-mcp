@@ -1,5 +1,8 @@
 # Document E — Knowledge quality benchmark specification
 
+For PostgreSQL retrieval performance at larger corpus sizes and the HNSW comparison, see the
+[retrieval scalability benchmark](retrieval-scalability.md).
+
 ## Purpose and independent ground truth
 
 For this single-user deployment, M1 defaults to `solo_operator` engineering validation: one
