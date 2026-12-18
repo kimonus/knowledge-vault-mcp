@@ -1,0 +1,2519 @@
+{
+  "revision": "5c9942deca0e9998286c67d788c22f615f3fbe86",
+  "image": "pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf",
+  "runner_sha256": "224d4a645de5c87fc085d80a686785eb35c96d8b09500645bd00a5891c466a09",
+  "postgresql": "PostgreSQL 17.8 (Debian 17.8-1.pgdg13+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "pgvector": "0.8.1",
+  "migration": "0007_usage_analytics",
+  "assertion_indexes": {
+    "assertions_content_hash_key": "CREATE UNIQUE INDEX assertions_content_hash_key ON public.assertions USING btree (content_hash)",
+    "assertions_pkey": "CREATE UNIQUE INDEX assertions_pkey ON public.assertions USING btree (id)",
+    "ix_assertion_context_facet": "CREATE INDEX ix_assertion_context_facet ON public.assertions USING btree (context_id, facet)",
+    "ix_assertion_review": "CREATE INDEX ix_assertion_review ON public.assertions USING btree (review_after, id)",
+    "ix_assertions_current": "CREATE INDEX ix_assertions_current ON public.assertions USING btree (status, created_at)",
+    "ix_assertions_embedding_state": "CREATE INDEX ix_assertions_embedding_state ON public.assertions USING btree (embedding_state)",
+    "ix_assertions_kind_origin": "CREATE INDEX ix_assertions_kind_origin ON public.assertions USING btree (kind, origin)",
+    "ix_assertions_search_vector": "CREATE INDEX ix_assertions_search_vector ON public.assertions USING gin (search_vector)",
+    "ix_assertions_topics": "CREATE INDEX ix_assertions_topics ON public.assertions USING gin (topics)"
+  },
+  "host": {
+    "architecture": "x86_64",
+    "logical_cpus": 8,
+    "python": "3.12.14"
+  },
+  "database_limits": {
+    "cpu": 2,
+    "memory_bytes": 1572864000
+  },
+  "configuration": {
+    "shared_buffers": "128MB",
+    "maintenance_work_mem": "768MB",
+    "max_parallel_maintenance_workers": 0,
+    "track_io_timing": true,
+    "ann_m": 8,
+    "ann_ef_construction": 32,
+    "ann_ef_search": 100,
+    "ann_iterative_scan": "strict_order"
+  },
+  "samples_per_operation": 6,
+  "results": [
+    {
+      "assertions": 5000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 14.223,
+            "p95_ms": 19.343,
+            "p99_ms": 19.343,
+            "first_ms": 79.703,
+            "operations_per_s": 65.16,
+            "mean_serialization_ms": 0.058,
+            "mean_driver_sql_ms": 5.49,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 8.165,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 33.863,
+            "p95_ms": 35.42,
+            "p99_ms": 35.42,
+            "first_ms": 42.237,
+            "operations_per_s": 29.78,
+            "mean_serialization_ms": 0.211,
+            "mean_driver_sql_ms": 12.572,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 12.421,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 40.567,
+            "p95_ms": 50.029,
+            "p99_ms": 50.029,
+            "first_ms": 49.622,
+            "operations_per_s": 23.68,
+            "mean_serialization_ms": 0.11,
+            "mean_driver_sql_ms": 22.874,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.843,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "vector_unfiltered": {
+            "p50_ms": 13.505,
+            "p95_ms": 31.942,
+            "p99_ms": 31.942,
+            "operations_per_s": 58.38
+          },
+          "page2_unfiltered": {
+            "p50_ms": 52.042,
+            "p95_ms": 56.898,
+            "p99_ms": 56.898,
+            "first_ms": 40.347,
+            "operations_per_s": 20.49,
+            "mean_serialization_ms": 0.11,
+            "mean_driver_sql_ms": 28.73,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.709,
+            "mean_embedding_lookup_ms": 0.004,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 9.851,
+            "p95_ms": 15.312,
+            "p99_ms": 15.312,
+            "first_ms": 12.842,
+            "operations_per_s": 92.74,
+            "mean_serialization_ms": 0.058,
+            "mean_driver_sql_ms": 4.053,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 4.812,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 25.43,
+            "p95_ms": 36.319,
+            "p99_ms": 36.319,
+            "first_ms": 23.725,
+            "operations_per_s": 37.23,
+            "mean_serialization_ms": 0.152,
+            "mean_driver_sql_ms": 10.303,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.155,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "vector_filtered": {
+            "p50_ms": 1.704,
+            "p95_ms": 1.919,
+            "p99_ms": 1.919,
+            "operations_per_s": 576.41
+          },
+          "page2_filtered": {
+            "p50_ms": 20.802,
+            "p95_ms": 24.086,
+            "p99_ms": 24.086,
+            "first_ms": 17.237,
+            "operations_per_s": 47.48,
+            "mean_serialization_ms": 0.095,
+            "mean_driver_sql_ms": 7.757,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.525,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 14.239,
+            "p95_ms": 18.673,
+            "p99_ms": 18.673,
+            "first_ms": 16.38,
+            "operations_per_s": 66.23,
+            "mean_serialization_ms": 0.024,
+            "mean_driver_sql_ms": 11.705,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 132.244,
+            "p95_ms": 167.359,
+            "p99_ms": 167.359,
+            "first_ms": 132.059,
+            "operations_per_s": 7.07,
+            "mean_serialization_ms": 0.068,
+            "mean_driver_sql_ms": 112.845,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 641.83,
+            "p95_ms": 669.548,
+            "p99_ms": 669.548,
+            "first_ms": 612.28,
+            "operations_per_s": 1.54,
+            "mean_serialization_ms": 0.22,
+            "mean_driver_sql_ms": 548.548,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.008
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 79.719,
+          "p95_ms": 174.792,
+          "p99_ms": 183.204,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 44.05,
+          "commit_insert_ms": 14.516
+        },
+        "resources": {
+          "db_cpu_s": 9.359,
+          "db_memory_bytes": 141492224,
+          "container_peak_bytes": 144879616,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 180224,
+            "assertions_content_hash_key": 630784,
+            "ix_assertions_topics": 131072,
+            "ix_assertions_search_vector": 2203648,
+            "ix_assertions_current": 57344,
+            "ix_assertions_kind_origin": 57344,
+            "ix_assertions_embedding_state": 57344,
+            "assertion_sources_pkey": 57344,
+            "uq_source_assertion_url": 155648,
+            "assertion_sources": 196608,
+            "ix_assertion_sources_assertion_id": 57344,
+            "assertions": 4194304,
+            "ix_assertion_review": 229376,
+            "ix_assertion_context_facet": 49152
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.365166,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 9.251861,
+          "check.count": 26.0,
+          "check.sum": 7.029764
+        }
+      },
+      "index_build_ms": 297.779,
+      "ann": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 14.989,
+            "p95_ms": 15.461,
+            "p99_ms": 15.461,
+            "first_ms": 49.436,
+            "operations_per_s": 72.62,
+            "mean_serialization_ms": 0.057,
+            "mean_driver_sql_ms": 4.9,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.783,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 28.682,
+            "p95_ms": 34.939,
+            "p99_ms": 34.939,
+            "first_ms": 24.012,
+            "operations_per_s": 34.12,
+            "mean_serialization_ms": 0.171,
+            "mean_driver_sql_ms": 10.415,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 10.845,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 36.305,
+            "p95_ms": 54.752,
+            "p99_ms": 54.752,
+            "first_ms": 48.508,
+            "operations_per_s": 24.63,
+            "mean_serialization_ms": 0.195,
+            "mean_driver_sql_ms": 15.943,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 10.112,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "vector_unfiltered": {
+            "p50_ms": 3.474,
+            "p95_ms": 3.913,
+            "p99_ms": 3.913,
+            "operations_per_s": 281.46
+          },
+          "page2_unfiltered": {
+            "p50_ms": 24.008,
+            "p95_ms": 29.923,
+            "p99_ms": 29.923,
+            "first_ms": 22.924,
+            "operations_per_s": 40.43,
+            "mean_serialization_ms": 0.092,
+            "mean_driver_sql_ms": 9.854,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 5.822,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 9.532,
+            "p95_ms": 11.131,
+            "p99_ms": 11.131,
+            "first_ms": 12.456,
+            "operations_per_s": 102.29,
+            "mean_serialization_ms": 0.058,
+            "mean_driver_sql_ms": 3.483,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 4.367,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 18.427,
+            "p95_ms": 19.488,
+            "p99_ms": 19.488,
+            "first_ms": 18.89,
+            "operations_per_s": 53.77,
+            "mean_serialization_ms": 0.093,
+            "mean_driver_sql_ms": 7.469,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 5.539,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 1.677,
+            "p95_ms": 1.869,
+            "p99_ms": 1.869,
+            "operations_per_s": 587.96
+          },
+          "page2_filtered": {
+            "p50_ms": 21.092,
+            "p95_ms": 27.534,
+            "p99_ms": 27.534,
+            "first_ms": 25.626,
+            "operations_per_s": 42.53,
+            "mean_serialization_ms": 0.118,
+            "mean_driver_sql_ms": 9.847,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.11,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 5.242,
+            "p95_ms": 7.247,
+            "p99_ms": 7.247,
+            "first_ms": 43.612,
+            "operations_per_s": 175.06,
+            "mean_serialization_ms": 0.024,
+            "mean_driver_sql_ms": 2.764,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 40.771,
+            "p95_ms": 47.261,
+            "p99_ms": 47.261,
+            "first_ms": 52.85,
+            "operations_per_s": 23.38,
+            "mean_serialization_ms": 0.057,
+            "mean_driver_sql_ms": 22.655,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 553.027,
+            "p95_ms": 589.401,
+            "p99_ms": 589.401,
+            "first_ms": 546.779,
+            "operations_per_s": 1.8,
+            "mean_serialization_ms": 0.206,
+            "mean_driver_sql_ms": 453.214,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.009
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 0.609375,
+            "hybrid_ndcg_at_10": 0.6170682016459452,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 1.0,
+            "full_pool_recall": 0.985,
+            "page2_exact_overlap": 0.60625
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 0.709375,
+            "full_pool_recall": 0.924375,
+            "page2_exact_overlap": 0.6437499999999999
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 60.279,
+          "p95_ms": 109.962,
+          "p99_ms": 112.498,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 54.71,
+          "commit_insert_ms": 53.135
+        },
+        "resources": {
+          "db_cpu_s": 6.131,
+          "db_memory_bytes": 180981760,
+          "container_peak_bytes": 184885248,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 180224,
+            "assertions_content_hash_key": 630784,
+            "ix_assertions_topics": 131072,
+            "ix_assertions_search_vector": 2203648,
+            "ix_assertions_current": 57344,
+            "ix_assertions_kind_origin": 57344,
+            "ix_assertions_embedding_state": 57344,
+            "assertion_sources_pkey": 57344,
+            "uq_source_assertion_url": 155648,
+            "assertion_sources": 196608,
+            "ix_assertion_sources_assertion_id": 57344,
+            "assertions": 4259840,
+            "ix_assertion_review": 237568,
+            "ix_assertion_context_facet": 57344,
+            "benchmark_cosine_hnsw": 10117120
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.29782,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 7.230681,
+          "check.count": 26.0,
+          "check.sum": 5.549706
+        }
+      },
+      "planner_indexes": {
+        "original_sql_with_hnsw_installed": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "ix_assertions_topics"
+          ],
+          "check_50": []
+        },
+        "experimental_sql": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "ix_assertions_topics"
+          ],
+          "check_50": [
+            "benchmark_cosine_hnsw"
+          ]
+        }
+      }
+    },
+    {
+      "assertions": 10000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 7.928,
+            "p95_ms": 9.156,
+            "p99_ms": 9.156,
+            "first_ms": 25.867,
+            "operations_per_s": 123.44,
+            "mean_serialization_ms": 0.033,
+            "mean_driver_sql_ms": 3.012,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 4.098,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 15.139,
+            "p95_ms": 19.849,
+            "p99_ms": 19.849,
+            "first_ms": 25.524,
+            "operations_per_s": 61.73,
+            "mean_serialization_ms": 0.095,
+            "mean_driver_sql_ms": 6.778,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.116,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 47.963,
+            "p95_ms": 58.782,
+            "p99_ms": 58.782,
+            "first_ms": 86.217,
+            "operations_per_s": 20.24,
+            "mean_serialization_ms": 0.094,
+            "mean_driver_sql_ms": 32.918,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.08,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 22.155,
+            "p95_ms": 22.889,
+            "p99_ms": 22.889,
+            "operations_per_s": 44.89
+          },
+          "page2_unfiltered": {
+            "p50_ms": 54.727,
+            "p95_ms": 62.465,
+            "p99_ms": 62.465,
+            "first_ms": 49.639,
+            "operations_per_s": 17.72,
+            "mean_serialization_ms": 0.111,
+            "mean_driver_sql_ms": 38.209,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.935,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 10.496,
+            "p95_ms": 13.294,
+            "p99_ms": 13.294,
+            "first_ms": 25.444,
+            "operations_per_s": 90.93,
+            "mean_serialization_ms": 0.07,
+            "mean_driver_sql_ms": 3.759,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.423,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 18.054,
+            "p95_ms": 24.522,
+            "p99_ms": 24.522,
+            "first_ms": 20.016,
+            "operations_per_s": 52.0,
+            "mean_serialization_ms": 0.105,
+            "mean_driver_sql_ms": 7.361,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.386,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "vector_filtered": {
+            "p50_ms": 2.01,
+            "p95_ms": 3.353,
+            "p99_ms": 3.353,
+            "operations_per_s": 445.64
+          },
+          "page2_filtered": {
+            "p50_ms": 18.271,
+            "p95_ms": 19.659,
+            "p99_ms": 19.659,
+            "first_ms": 17.376,
+            "operations_per_s": 53.65,
+            "mean_serialization_ms": 0.092,
+            "mean_driver_sql_ms": 7.287,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 5.783,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 21.669,
+            "p95_ms": 22.735,
+            "p99_ms": 22.735,
+            "first_ms": 23.071,
+            "operations_per_s": 45.99,
+            "mean_serialization_ms": 0.022,
+            "mean_driver_sql_ms": 18.446,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 213.062,
+            "p95_ms": 258.325,
+            "p99_ms": 258.325,
+            "first_ms": 208.809,
+            "operations_per_s": 4.51,
+            "mean_serialization_ms": 0.055,
+            "mean_driver_sql_ms": 195.258,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 1068.78,
+            "p95_ms": 1093.396,
+            "p99_ms": 1093.396,
+            "first_ms": 1064.68,
+            "operations_per_s": 0.93,
+            "mean_serialization_ms": 0.204,
+            "mean_driver_sql_ms": 971.537,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.007
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 80.547,
+          "p95_ms": 310.969,
+          "p99_ms": 316.381,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 33.09,
+          "commit_insert_ms": 17.922
+        },
+        "resources": {
+          "db_cpu_s": 16.047,
+          "db_memory_bytes": 212860928,
+          "container_peak_bytes": 216571904,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 466944,
+            "assertions_content_hash_key": 1212416,
+            "ix_assertions_topics": 147456,
+            "ix_assertions_search_vector": 2768896,
+            "ix_assertions_current": 98304,
+            "ix_assertions_kind_origin": 90112,
+            "ix_assertions_embedding_state": 90112,
+            "assertion_sources_pkey": 98304,
+            "uq_source_assertion_url": 393216,
+            "assertion_sources": 385024,
+            "ix_assertion_sources_assertion_id": 98304,
+            "assertions": 8454144,
+            "ix_assertion_review": 598016,
+            "ix_assertion_context_facet": 90112
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.23873,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 10.983003,
+          "check.count": 26.0,
+          "check.sum": 11.588632
+        }
+      }
+    },
+    {
+      "assertions": 25000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 8.202,
+            "p95_ms": 9.653,
+            "p99_ms": 9.653,
+            "first_ms": 25.773,
+            "operations_per_s": 119.05,
+            "mean_serialization_ms": 0.034,
+            "mean_driver_sql_ms": 3.081,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 4.338,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 18.68,
+            "p95_ms": 24.4,
+            "p99_ms": 24.4,
+            "first_ms": 28.657,
+            "operations_per_s": 50.72,
+            "mean_serialization_ms": 0.091,
+            "mean_driver_sql_ms": 9.386,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.674,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 81.463,
+            "p95_ms": 95.838,
+            "p99_ms": 95.838,
+            "first_ms": 87.441,
+            "operations_per_s": 11.58,
+            "mean_serialization_ms": 0.097,
+            "mean_driver_sql_ms": 69.824,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.915,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 52.333,
+            "p95_ms": 55.597,
+            "p99_ms": 55.597,
+            "operations_per_s": 18.76
+          },
+          "page2_unfiltered": {
+            "p50_ms": 82.775,
+            "p95_ms": 89.476,
+            "p99_ms": 89.476,
+            "first_ms": 81.41,
+            "operations_per_s": 11.9,
+            "mean_serialization_ms": 0.093,
+            "mean_driver_sql_ms": 67.966,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.339,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 10.657,
+            "p95_ms": 11.267,
+            "p99_ms": 11.267,
+            "first_ms": 17.049,
+            "operations_per_s": 92.16,
+            "mean_serialization_ms": 0.087,
+            "mean_driver_sql_ms": 3.661,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.08,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 19.142,
+            "p95_ms": 19.712,
+            "p99_ms": 19.712,
+            "first_ms": 21.538,
+            "operations_per_s": 52.17,
+            "mean_serialization_ms": 0.096,
+            "mean_driver_sql_ms": 7.776,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 5.766,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 2.595,
+            "p95_ms": 3.098,
+            "p99_ms": 3.098,
+            "operations_per_s": 372.19
+          },
+          "page2_filtered": {
+            "p50_ms": 19.426,
+            "p95_ms": 22.669,
+            "p99_ms": 22.669,
+            "first_ms": 33.04,
+            "operations_per_s": 49.38,
+            "mean_serialization_ms": 0.1,
+            "mean_driver_sql_ms": 8.101,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.483,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 45.686,
+            "p95_ms": 46.626,
+            "p99_ms": 46.626,
+            "first_ms": 52.965,
+            "operations_per_s": 21.82,
+            "mean_serialization_ms": 0.022,
+            "mean_driver_sql_ms": 42.516,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 467.651,
+            "p95_ms": 474.708,
+            "p99_ms": 474.708,
+            "first_ms": 474.359,
+            "operations_per_s": 2.13,
+            "mean_serialization_ms": 0.056,
+            "mean_driver_sql_ms": 448.671,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 2437.285,
+            "p95_ms": 2528.355,
+            "p99_ms": 2528.355,
+            "first_ms": 2425.539,
+            "operations_per_s": 0.41,
+            "mean_serialization_ms": 0.21,
+            "mean_driver_sql_ms": 2339.178,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.008
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 215.479,
+          "p95_ms": 870.336,
+          "p99_ms": 874.191,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 9.69,
+          "commit_insert_ms": 34.338
+        },
+        "resources": {
+          "db_cpu_s": 39.728,
+          "db_memory_bytes": 356806656,
+          "container_peak_bytes": 369721344,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 1310720,
+            "assertions_content_hash_key": 3153920,
+            "ix_assertions_topics": 368640,
+            "ix_assertions_search_vector": 6004736,
+            "ix_assertions_current": 204800,
+            "ix_assertions_kind_origin": 188416,
+            "ix_assertions_embedding_state": 188416,
+            "assertion_sources_pkey": 212992,
+            "uq_source_assertion_url": 1089536,
+            "assertion_sources": 942080,
+            "ix_assertion_sources_assertion_id": 212992,
+            "assertions": 21037056,
+            "ix_assertion_review": 1695744,
+            "ix_assertion_context_facet": 180224
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.269767,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 21.803403,
+          "check.count": 26.0,
+          "check.sum": 26.240133
+        }
+      }
+    },
+    {
+      "assertions": 50000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 13.266,
+            "p95_ms": 13.941,
+            "p99_ms": 13.941,
+            "first_ms": 43.34,
+            "operations_per_s": 84.45,
+            "mean_serialization_ms": 0.044,
+            "mean_driver_sql_ms": 4.224,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.944,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 27.167,
+            "p95_ms": 36.916,
+            "p99_ms": 36.916,
+            "first_ms": 39.634,
+            "operations_per_s": 33.85,
+            "mean_serialization_ms": 0.128,
+            "mean_driver_sql_ms": 16.666,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 7.457,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 98.421,
+            "p95_ms": 126.171,
+            "p99_ms": 126.171,
+            "first_ms": 121.742,
+            "operations_per_s": 9.57,
+            "mean_serialization_ms": 0.15,
+            "mean_driver_sql_ms": 81.648,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 12.332,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 94.463,
+            "p95_ms": 98.023,
+            "p99_ms": 98.023,
+            "operations_per_s": 10.76
+          },
+          "page2_unfiltered": {
+            "p50_ms": 92.558,
+            "p95_ms": 116.025,
+            "p99_ms": 116.025,
+            "first_ms": 94.289,
+            "operations_per_s": 10.48,
+            "mean_serialization_ms": 0.094,
+            "mean_driver_sql_ms": 76.854,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.282,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 13.807,
+            "p95_ms": 16.912,
+            "p99_ms": 16.912,
+            "first_ms": 14.922,
+            "operations_per_s": 70.67,
+            "mean_serialization_ms": 0.104,
+            "mean_driver_sql_ms": 5.386,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.912,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 21.641,
+            "p95_ms": 32.556,
+            "p99_ms": 32.556,
+            "first_ms": 22.257,
+            "operations_per_s": 42.41,
+            "mean_serialization_ms": 0.096,
+            "mean_driver_sql_ms": 10.062,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.115,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 3.62,
+            "p95_ms": 4.568,
+            "p99_ms": 4.568,
+            "operations_per_s": 261.22
+          },
+          "page2_filtered": {
+            "p50_ms": 21.352,
+            "p95_ms": 25.971,
+            "p99_ms": 25.971,
+            "first_ms": 22.614,
+            "operations_per_s": 44.44,
+            "mean_serialization_ms": 0.093,
+            "mean_driver_sql_ms": 9.482,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.286,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 87.032,
+            "p95_ms": 88.635,
+            "p99_ms": 88.635,
+            "first_ms": 88.709,
+            "operations_per_s": 11.47,
+            "mean_serialization_ms": 0.022,
+            "mean_driver_sql_ms": 83.779,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 922.523,
+            "p95_ms": 945.961,
+            "p99_ms": 945.961,
+            "first_ms": 917.917,
+            "operations_per_s": 1.08,
+            "mean_serialization_ms": 0.055,
+            "mean_driver_sql_ms": 904.659,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 4574.142,
+            "p95_ms": 4653.029,
+            "p99_ms": 4653.029,
+            "first_ms": 4586.211,
+            "operations_per_s": 0.22,
+            "mean_serialization_ms": 0.208,
+            "mean_driver_sql_ms": 4492.949,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.007
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 244.236,
+          "p95_ms": 1498.23,
+          "p99_ms": 1517.686,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 4.78,
+          "commit_insert_ms": 13.781
+        },
+        "resources": {
+          "db_cpu_s": 85.686,
+          "db_memory_bytes": 598884352,
+          "container_peak_bytes": 617668608,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 2736128,
+            "assertions_content_hash_key": 6316032,
+            "ix_assertions_topics": 598016,
+            "ix_assertions_search_vector": 8036352,
+            "ix_assertions_current": 368640,
+            "ix_assertions_kind_origin": 344064,
+            "ix_assertions_embedding_state": 352256,
+            "assertion_sources_pkey": 409600,
+            "uq_source_assertion_url": 2252800,
+            "assertion_sources": 1875968,
+            "ix_assertion_sources_assertion_id": 409600,
+            "assertions": 41484288,
+            "ix_assertion_review": 3530752,
+            "ix_assertion_context_facet": 344064
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.354257,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 32.729541,
+          "check.count": 26.0,
+          "check.sum": 49.490844
+        }
+      },
+      "index_build_ms": 3116.767,
+      "ann": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 8.024,
+            "p95_ms": 11.604,
+            "p99_ms": 11.604,
+            "first_ms": 40.927,
+            "operations_per_s": 112.58,
+            "mean_serialization_ms": 0.033,
+            "mean_driver_sql_ms": 3.373,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 4.6,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 25.438,
+            "p95_ms": 29.841,
+            "p99_ms": 29.841,
+            "first_ms": 31.848,
+            "operations_per_s": 38.67,
+            "mean_serialization_ms": 0.101,
+            "mean_driver_sql_ms": 14.687,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.248,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 33.542,
+            "p95_ms": 70.025,
+            "p99_ms": 70.025,
+            "first_ms": 34.291,
+            "operations_per_s": 25.39,
+            "mean_serialization_ms": 0.096,
+            "mean_driver_sql_ms": 17.665,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.033,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 1.835,
+            "p95_ms": 1.941,
+            "p99_ms": 1.941,
+            "operations_per_s": 539.28
+          },
+          "page2_unfiltered": {
+            "p50_ms": 31.405,
+            "p95_ms": 62.647,
+            "p99_ms": 62.647,
+            "first_ms": 31.548,
+            "operations_per_s": 27.45,
+            "mean_serialization_ms": 0.1,
+            "mean_driver_sql_ms": 16.033,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.72,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 13.557,
+            "p95_ms": 13.881,
+            "p99_ms": 13.881,
+            "first_ms": 16.942,
+            "operations_per_s": 74.56,
+            "mean_serialization_ms": 0.086,
+            "mean_driver_sql_ms": 5.552,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.563,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 23.194,
+            "p95_ms": 41.721,
+            "p99_ms": 41.721,
+            "first_ms": 23.17,
+            "operations_per_s": 35.59,
+            "mean_serialization_ms": 0.12,
+            "mean_driver_sql_ms": 13.324,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.872,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 3.582,
+            "p95_ms": 6.078,
+            "p99_ms": 6.078,
+            "operations_per_s": 244.41
+          },
+          "page2_filtered": {
+            "p50_ms": 22.225,
+            "p95_ms": 40.288,
+            "p99_ms": 40.288,
+            "first_ms": 21.679,
+            "operations_per_s": 38.41,
+            "mean_serialization_ms": 0.106,
+            "mean_driver_sql_ms": 11.816,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.639,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 4.696,
+            "p95_ms": 5.371,
+            "p99_ms": 5.371,
+            "first_ms": 6.59,
+            "operations_per_s": 209.4,
+            "mean_serialization_ms": 0.02,
+            "mean_driver_sql_ms": 2.084,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 41.152,
+            "p95_ms": 49.759,
+            "p99_ms": 49.759,
+            "first_ms": 50.756,
+            "operations_per_s": 23.59,
+            "mean_serialization_ms": 0.062,
+            "mean_driver_sql_ms": 22.093,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 1259.596,
+            "p95_ms": 1272.177,
+            "p99_ms": 1272.177,
+            "first_ms": 1259.847,
+            "operations_per_s": 0.8,
+            "mean_serialization_ms": 0.2,
+            "mean_driver_sql_ms": 1158.199,
+            "mean_sql_calls": 141,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.008
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9733534114083774,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 0.846875,
+            "full_pool_recall": 0.81625,
+            "page2_exact_overlap": 0.934375
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 1.0,
+            "full_pool_recall": 0.780625,
+            "page2_exact_overlap": 0.9343750000000001
+          },
+          "duplicates": {
+            "returned": 218,
+            "false_negatives": 32,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 73.063,
+          "p95_ms": 112.429,
+          "p99_ms": 113.228,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 26.85,
+          "commit_insert_ms": 50.03
+        },
+        "resources": {
+          "db_cpu_s": 14.408,
+          "db_memory_bytes": 657018880,
+          "container_peak_bytes": 704131072,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 2736128,
+            "assertions_content_hash_key": 6316032,
+            "ix_assertions_topics": 598016,
+            "ix_assertions_search_vector": 8036352,
+            "ix_assertions_current": 368640,
+            "ix_assertions_kind_origin": 344064,
+            "ix_assertions_embedding_state": 352256,
+            "assertion_sources_pkey": 409600,
+            "uq_source_assertion_url": 2252800,
+            "assertion_sources": 1875968,
+            "ix_assertion_sources_assertion_id": 417792,
+            "assertions": 41484288,
+            "ix_assertion_review": 3530752,
+            "ix_assertion_context_facet": 344064,
+            "benchmark_cosine_hnsw": 23019520
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.31978,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 8.551877,
+          "check.count": 26.0,
+          "check.sum": 11.73341
+        }
+      },
+      "planner_indexes": {
+        "original_sql_with_hnsw_installed": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "ix_assertions_topics"
+          ],
+          "check_50": [
+            "benchmark_cosine_hnsw"
+          ]
+        },
+        "experimental_sql": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "ix_assertions_topics"
+          ],
+          "check_50": [
+            "benchmark_cosine_hnsw"
+          ]
+        }
+      }
+    },
+    {
+      "assertions": 100000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 12.986,
+            "p95_ms": 16.623,
+            "p99_ms": 16.623,
+            "first_ms": 60.103,
+            "operations_per_s": 74.77,
+            "mean_serialization_ms": 0.051,
+            "mean_driver_sql_ms": 4.541,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 7.283,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 37.25,
+            "p95_ms": 38.167,
+            "p99_ms": 38.167,
+            "first_ms": 50.953,
+            "operations_per_s": 27.74,
+            "mean_serialization_ms": 0.094,
+            "mean_driver_sql_ms": 23.53,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 7.883,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 207.742,
+            "p95_ms": 247.263,
+            "p99_ms": 247.263,
+            "first_ms": 210.147,
+            "operations_per_s": 4.7,
+            "mean_serialization_ms": 0.099,
+            "mean_driver_sql_ms": 190.515,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 11.526,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 200.756,
+            "p95_ms": 205.01,
+            "p99_ms": 205.01,
+            "operations_per_s": 4.98
+          },
+          "page2_unfiltered": {
+            "p50_ms": 199.881,
+            "p95_ms": 208.272,
+            "p99_ms": 208.272,
+            "first_ms": 198.83,
+            "operations_per_s": 4.99,
+            "mean_serialization_ms": 0.131,
+            "mean_driver_sql_ms": 181.572,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.246,
+            "mean_embedding_lookup_ms": 0.004,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 16.111,
+            "p95_ms": 23.223,
+            "p99_ms": 23.223,
+            "first_ms": 20.322,
+            "operations_per_s": 56.18,
+            "mean_serialization_ms": 0.094,
+            "mean_driver_sql_ms": 6.811,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.714,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 26.569,
+            "p95_ms": 38.197,
+            "p99_ms": 38.197,
+            "first_ms": 40.898,
+            "operations_per_s": 32.37,
+            "mean_serialization_ms": 0.101,
+            "mean_driver_sql_ms": 15.298,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.546,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 5.112,
+            "p95_ms": 5.326,
+            "p99_ms": 5.326,
+            "operations_per_s": 194.69
+          },
+          "page2_filtered": {
+            "p50_ms": 26.484,
+            "p95_ms": 37.288,
+            "p99_ms": 37.288,
+            "first_ms": 30.665,
+            "operations_per_s": 34.99,
+            "mean_serialization_ms": 0.103,
+            "mean_driver_sql_ms": 14.008,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 6.967,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 181.095,
+            "p95_ms": 278.002,
+            "p99_ms": 278.002,
+            "first_ms": 101.925,
+            "operations_per_s": 5.42,
+            "mean_serialization_ms": 0.025,
+            "mean_driver_sql_ms": 180.982,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 1754.569,
+            "p95_ms": 1812.755,
+            "p99_ms": 1812.755,
+            "first_ms": 1694.268,
+            "operations_per_s": 0.57,
+            "mean_serialization_ms": 0.09,
+            "mean_driver_sql_ms": 1722.15,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.007
+          },
+          "check_50": {
+            "p50_ms": 8794.542,
+            "p95_ms": 9424.429,
+            "p99_ms": 9424.429,
+            "first_ms": 8877.395,
+            "operations_per_s": 0.11,
+            "mean_serialization_ms": 0.332,
+            "mean_driver_sql_ms": 8736.297,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.012
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 636.637,
+          "p95_ms": 3377.646,
+          "p99_ms": 3790.717,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 2.12,
+          "commit_insert_ms": 16.955
+        },
+        "resources": {
+          "db_cpu_s": 276.25,
+          "db_memory_bytes": 954654720,
+          "container_peak_bytes": 973991936,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 5570560,
+            "assertions_content_hash_key": 12689408,
+            "ix_assertions_topics": 1163264,
+            "ix_assertions_search_vector": 11567104,
+            "ix_assertions_current": 704512,
+            "ix_assertions_kind_origin": 679936,
+            "ix_assertions_embedding_state": 671744,
+            "assertion_sources_pkey": 1122304,
+            "uq_source_assertion_url": 4603904,
+            "assertion_sources": 3743744,
+            "ix_assertion_sources_assertion_id": 1130496,
+            "assertions": 82509824,
+            "ix_assertion_review": 7184384,
+            "ix_assertion_context_facet": 663552
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.451319,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 67.654027,
+          "check.count": 26.0,
+          "check.sum": 94.959309
+        }
+      }
+    },
+    {
+      "assertions": 250000,
+      "exact": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 10.65,
+            "p95_ms": 18.386,
+            "p99_ms": 18.386,
+            "first_ms": 252.546,
+            "operations_per_s": 74.25,
+            "mean_serialization_ms": 0.045,
+            "mean_driver_sql_ms": 4.295,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 7.554,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 55.486,
+            "p95_ms": 63.776,
+            "p99_ms": 63.776,
+            "first_ms": 1037.777,
+            "operations_per_s": 17.65,
+            "mean_serialization_ms": 0.099,
+            "mean_driver_sql_ms": 44.738,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.956,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 570.648,
+            "p95_ms": 604.572,
+            "p99_ms": 604.572,
+            "first_ms": 605.787,
+            "operations_per_s": 1.76,
+            "mean_serialization_ms": 0.176,
+            "mean_driver_sql_ms": 531.475,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 20.916,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "vector_unfiltered": {
+            "p50_ms": 511.921,
+            "p95_ms": 583.161,
+            "p99_ms": 583.161,
+            "operations_per_s": 1.88
+          },
+          "page2_unfiltered": {
+            "p50_ms": 528.938,
+            "p95_ms": 568.511,
+            "p99_ms": 568.511,
+            "first_ms": 559.179,
+            "operations_per_s": 1.84,
+            "mean_serialization_ms": 0.158,
+            "mean_driver_sql_ms": 517.353,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 11.0,
+            "mean_embedding_lookup_ms": 0.004,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 17.107,
+            "p95_ms": 19.527,
+            "p99_ms": 19.527,
+            "first_ms": 18.469,
+            "operations_per_s": 56.5,
+            "mean_serialization_ms": 0.108,
+            "mean_driver_sql_ms": 6.794,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.52,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 36.689,
+            "p95_ms": 42.13,
+            "p99_ms": 42.13,
+            "first_ms": 59.307,
+            "operations_per_s": 26.65,
+            "mean_serialization_ms": 0.105,
+            "mean_driver_sql_ms": 20.734,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.93,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 13.61,
+            "p95_ms": 19.14,
+            "p99_ms": 19.14,
+            "operations_per_s": 65.36
+          },
+          "page2_filtered": {
+            "p50_ms": 35.119,
+            "p95_ms": 45.079,
+            "p99_ms": 45.079,
+            "first_ms": 35.483,
+            "operations_per_s": 27.14,
+            "mean_serialization_ms": 0.097,
+            "mean_driver_sql_ms": 20.735,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.229,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 401.078,
+            "p95_ms": 465.944,
+            "p99_ms": 465.944,
+            "first_ms": 339.739,
+            "operations_per_s": 2.41,
+            "mean_serialization_ms": 0.032,
+            "mean_driver_sql_ms": 409.396,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "check_10": {
+            "p50_ms": 4223.294,
+            "p95_ms": 4402.146,
+            "p99_ms": 4402.146,
+            "first_ms": 4302.804,
+            "operations_per_s": 0.23,
+            "mean_serialization_ms": 0.085,
+            "mean_driver_sql_ms": 4247.662,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.005
+          },
+          "check_50": {
+            "p50_ms": 21224.396,
+            "p95_ms": 21394.289,
+            "p99_ms": 21394.289,
+            "first_ms": 21620.916,
+            "operations_per_s": 0.05,
+            "mean_serialization_ms": 0.297,
+            "mean_driver_sql_ms": 21085.008,
+            "mean_sql_calls": 151,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.012
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9828920819566879,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 1.0,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0
+          },
+          "duplicates": {
+            "returned": 250,
+            "false_negatives": 0,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 1317.967,
+          "p95_ms": 9234.083,
+          "p99_ms": 10694.323,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 0.82,
+          "commit_insert_ms": 38.688
+        },
+        "resources": {
+          "db_cpu_s": 675.443,
+          "db_memory_bytes": 1539694592,
+          "container_peak_bytes": 1557311488,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 14082048,
+            "assertions_content_hash_key": 31440896,
+            "ix_assertions_topics": 3358720,
+            "ix_assertions_search_vector": 22011904,
+            "ix_assertions_current": 1687552,
+            "ix_assertions_kind_origin": 1671168,
+            "ix_assertions_embedding_state": 1630208,
+            "assertion_sources_pkey": 3260416,
+            "uq_source_assertion_url": 11616256,
+            "assertion_sources": 9330688,
+            "ix_assertion_sources_assertion_id": 3260416,
+            "assertions": 205717504,
+            "ix_assertion_review": 18128896,
+            "ix_assertion_context_facet": 1630208
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 1.570885,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 165.665541,
+          "check.count": 26.0,
+          "check.sum": 229.199419
+        }
+      },
+      "index_build_ms": 17336.808,
+      "ann": {
+        "latency": {
+          "fetch": {
+            "p50_ms": 11.812,
+            "p95_ms": 13.023,
+            "p99_ms": 13.023,
+            "first_ms": 33.992,
+            "operations_per_s": 90.02,
+            "mean_serialization_ms": 0.045,
+            "mean_driver_sql_ms": 4.013,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 5.409,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "lexical_unfiltered": {
+            "p50_ms": 51.386,
+            "p95_ms": 57.326,
+            "p99_ms": 57.326,
+            "first_ms": 78.363,
+            "operations_per_s": 18.96,
+            "mean_serialization_ms": 0.095,
+            "mean_driver_sql_ms": 41.757,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 6.56,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_unfiltered": {
+            "p50_ms": 62.703,
+            "p95_ms": 99.797,
+            "p99_ms": 99.797,
+            "first_ms": 60.897,
+            "operations_per_s": 14.39,
+            "mean_serialization_ms": 0.108,
+            "mean_driver_sql_ms": 47.088,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.298,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_unfiltered": {
+            "p50_ms": 1.931,
+            "p95_ms": 2.03,
+            "p99_ms": 2.03,
+            "operations_per_s": 526.31
+          },
+          "page2_unfiltered": {
+            "p50_ms": 60.905,
+            "p95_ms": 105.802,
+            "p99_ms": 105.802,
+            "first_ms": 66.924,
+            "operations_per_s": 14.54,
+            "mean_serialization_ms": 0.111,
+            "mean_driver_sql_ms": 46.535,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.371,
+            "mean_embedding_lookup_ms": 0.003,
+            "available_cases": 32
+          },
+          "lexical_filtered": {
+            "p50_ms": 23.434,
+            "p95_ms": 30.456,
+            "p99_ms": 30.456,
+            "first_ms": 22.112,
+            "operations_per_s": 42.62,
+            "mean_serialization_ms": 0.117,
+            "mean_driver_sql_ms": 9.662,
+            "mean_sql_calls": 9,
+            "mean_accounting_ms": 7.24,
+            "mean_embedding_lookup_ms": 0.0
+          },
+          "hybrid_filtered": {
+            "p50_ms": 41.142,
+            "p95_ms": 51.584,
+            "p99_ms": 51.584,
+            "first_ms": 34.607,
+            "operations_per_s": 24.18,
+            "mean_serialization_ms": 0.111,
+            "mean_driver_sql_ms": 22.465,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 8.275,
+            "mean_embedding_lookup_ms": 0.003
+          },
+          "vector_filtered": {
+            "p50_ms": 6.501,
+            "p95_ms": 8.04,
+            "p99_ms": 8.04,
+            "operations_per_s": 144.3
+          },
+          "page2_filtered": {
+            "p50_ms": 34.832,
+            "p95_ms": 47.649,
+            "p99_ms": 47.649,
+            "first_ms": 34.524,
+            "operations_per_s": 26.66,
+            "mean_serialization_ms": 0.105,
+            "mean_driver_sql_ms": 20.479,
+            "mean_sql_calls": 12,
+            "mean_accounting_ms": 7.612,
+            "mean_embedding_lookup_ms": 0.004,
+            "available_cases": 32
+          },
+          "check_1": {
+            "p50_ms": 6.58,
+            "p95_ms": 8.105,
+            "p99_ms": 8.105,
+            "first_ms": 8.056,
+            "operations_per_s": 149.82,
+            "mean_serialization_ms": 0.022,
+            "mean_driver_sql_ms": 3.452,
+            "mean_sql_calls": 4,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.002
+          },
+          "check_10": {
+            "p50_ms": 846.808,
+            "p95_ms": 880.3,
+            "p99_ms": 880.3,
+            "first_ms": 849.845,
+            "operations_per_s": 1.17,
+            "mean_serialization_ms": 0.056,
+            "mean_driver_sql_ms": 834.184,
+            "mean_sql_calls": 31,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.004
+          },
+          "check_50": {
+            "p50_ms": 5919.056,
+            "p95_ms": 6043.891,
+            "p99_ms": 6043.891,
+            "first_ms": 5808.856,
+            "operations_per_s": 0.17,
+            "mean_serialization_ms": 0.238,
+            "mean_driver_sql_ms": 5809.839,
+            "mean_sql_calls": 149,
+            "mean_accounting_ms": 0.0,
+            "mean_embedding_lookup_ms": 0.009
+          }
+        },
+        "quality": {
+          "unfiltered": {
+            "hybrid_recall_at_10": 1.0,
+            "hybrid_ndcg_at_10": 0.9694274944127004,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 0.778125,
+            "full_pool_recall": 0.595625,
+            "page2_exact_overlap": 0.95625
+          },
+          "filtered": {
+            "hybrid_recall_at_10": 0.890625,
+            "hybrid_ndcg_at_10": 0.9053053508052294,
+            "query_count": 32,
+            "missing_second_pages": 0,
+            "pagination_overlap": 0,
+            "vector_recall_at_10": 0.7125,
+            "full_pool_recall": 0.603125,
+            "page2_exact_overlap": 0.446875
+          },
+          "duplicates": {
+            "returned": 209,
+            "false_negatives": 41,
+            "false_positives": 0,
+            "exact_hash_match": true
+          }
+        },
+        "mixed": {
+          "p50_ms": 243.663,
+          "p95_ms": 592.916,
+          "p99_ms": 599.197,
+          "reads": 24,
+          "writes": 100,
+          "reads_per_s": 4.1,
+          "commit_insert_ms": 239.403
+        },
+        "resources": {
+          "db_cpu_s": 80.734,
+          "db_memory_bytes": 1190088704,
+          "container_peak_bytes": 1572868096,
+          "client_peak_rss_kib": 763368,
+          "relation_bytes": {
+            "assertions_pkey": 14082048,
+            "assertions_content_hash_key": 31440896,
+            "ix_assertions_topics": 3358720,
+            "ix_assertions_search_vector": 22011904,
+            "ix_assertions_current": 1695744,
+            "ix_assertions_kind_origin": 1671168,
+            "ix_assertions_embedding_state": 1630208,
+            "assertion_sources_pkey": 3260416,
+            "uq_source_assertion_url": 11616256,
+            "assertion_sources": 9330688,
+            "ix_assertion_sources_assertion_id": 3260416,
+            "assertions": 205717504,
+            "ix_assertion_review": 18128896,
+            "ix_assertion_context_facet": 1630208,
+            "benchmark_cosine_hnsw": 107028480
+          }
+        },
+        "observability_delta": {
+          "text.count": 16.0,
+          "text.sum": 0.618965,
+          "hybrid.count": 248.0,
+          "hybrid.sum": 18.419846,
+          "check.count": 26.0,
+          "check.sum": 67.080629
+        }
+      },
+      "planner_indexes": {
+        "original_sql_with_hnsw_installed": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "check_50": [
+            "benchmark_cosine_hnsw"
+          ]
+        },
+        "experimental_sql": {
+          "hybrid_unfiltered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "hybrid_filtered": [
+            "benchmark_cosine_hnsw"
+          ],
+          "check_50": [
+            "benchmark_cosine_hnsw"
+          ]
+        }
+      },
+      "representative_plans": {
+        "exact_fetch": {
+          "planning_ms": 0.218,
+          "execution_ms": 0.02,
+          "plan": {
+            "Node Type": "Index Scan",
+            "Index Name": "assertions_pkey",
+            "Relation Name": "assertions",
+            "Plan Rows": 1,
+            "Actual Rows": 1,
+            "Actual Loops": 1,
+            "Actual Total Time": 0.007,
+            "Shared Hit Blocks": 4,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared I/O Read Time": 0.0
+          }
+        },
+        "exact_lexical_unfiltered": {
+          "planning_ms": 0.104,
+          "execution_ms": 34.533,
+          "plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 50,
+            "Actual Rows": 50,
+            "Actual Loops": 1,
+            "Actual Total Time": 34.513,
+            "Shared Hit Blocks": 7958,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared I/O Read Time": 0.0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 7592,
+                "Actual Rows": 50,
+                "Actual Loops": 1,
+                "Actual Total Time": 34.51,
+                "Sort Key": [
+                  "(ts_rank_cd(search_vector, '''router'' & ''current'' & ''record'''::tsquery)) DESC",
+                  "id"
+                ],
+                "Sort Method": "top-N heapsort",
+                "Shared Hit Blocks": 7958,
+                "Shared Read Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared I/O Read Time": 0.0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "assertions",
+                    "Plan Rows": 7592,
+                    "Actual Rows": 7474,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 30.606,
+                    "Rows Removed by Filter": 339,
+                    "Shared Hit Blocks": 7958,
+                    "Shared Read Blocks": 0,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared I/O Read Time": 0.0,
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Index Scan",
+                        "Index Name": "ix_assertions_search_vector",
+                        "Plan Rows": 7932,
+                        "Actual Rows": 7835,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 3.422,
+                        "Shared Hit Blocks": 123,
+                        "Shared Read Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared I/O Read Time": 0.0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "exact_vector_unfiltered": {
+          "planning_ms": 0.099,
+          "execution_ms": 425.225,
+          "plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 50,
+            "Actual Rows": 50,
+            "Actual Loops": 1,
+            "Actual Total Time": 425.202,
+            "Shared Hit Blocks": 845866,
+            "Shared Read Blocks": 73278,
+            "Shared Dirtied Blocks": 0,
+            "Shared I/O Read Time": 193.677,
+            "Plans": [
+              {
+                "Node Type": "Gather Merge",
+                "Plan Rows": 179362,
+                "Actual Rows": 50,
+                "Actual Loops": 1,
+                "Actual Total Time": 425.197,
+                "Shared Hit Blocks": 845866,
+                "Shared Read Blocks": 73278,
+                "Shared Dirtied Blocks": 0,
+                "Shared I/O Read Time": 193.677,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Plan Rows": 89681,
+                    "Actual Rows": 42,
+                    "Actual Loops": 3,
+                    "Actual Total Time": 417.722,
+                    "Sort Key": [
+                      "((embedding <=> <query vector>))",
+                      "id"
+                    ],
+                    "Sort Method": "top-N heapsort",
+                    "Shared Hit Blocks": 845866,
+                    "Shared Read Blocks": 73278,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared I/O Read Time": 193.677,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "assertions",
+                        "Plan Rows": 89681,
+                        "Actual Rows": 74488,
+                        "Actual Loops": 3,
+                        "Actual Total Time": 335.336,
+                        "Rows Removed by Filter": 8845,
+                        "Shared Hit Blocks": 845787,
+                        "Shared Read Blocks": 73269,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared I/O Read Time": 193.649
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "exact_vector_filtered": {
+          "planning_ms": 0.091,
+          "execution_ms": 10.432,
+          "plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 50,
+            "Actual Rows": 50,
+            "Actual Loops": 1,
+            "Actual Total Time": 10.416,
+            "Shared Hit Blocks": 12298,
+            "Shared Read Blocks": 0,
+            "Shared Dirtied Blocks": 0,
+            "Shared I/O Read Time": 0.0,
+            "Plans": [
+              {
+                "Node Type": "Sort",
+                "Plan Rows": 2461,
+                "Actual Rows": 50,
+                "Actual Loops": 1,
+                "Actual Total Time": 10.413,
+                "Sort Key": [
+                  "((embedding <=> <query vector>))",
+                  "id"
+                ],
+                "Sort Method": "top-N heapsort",
+                "Shared Hit Blocks": 12298,
+                "Shared Read Blocks": 0,
+                "Shared Dirtied Blocks": 0,
+                "Shared I/O Read Time": 0.0,
+                "Plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "assertions",
+                    "Plan Rows": 2461,
+                    "Actual Rows": 2425,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 8.91,
+                    "Rows Removed by Filter": 277,
+                    "Shared Hit Blocks": 12298,
+                    "Shared Read Blocks": 0,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared I/O Read Time": 0.0,
+                    "Plans": [
+                      {
+                        "Node Type": "Bitmap Index Scan",
+                        "Index Name": "ix_assertions_topics",
+                        "Plan Rows": 2858,
+                        "Actual Rows": 2710,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.249,
+                        "Shared Hit Blocks": 3,
+                        "Shared Read Blocks": 0,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared I/O Read Time": 0.0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "exact_candidate_near_query": {
+          "planning_ms": 0.45,
+          "execution_ms": 423.999,
+          "plan": {
+            "Node Type": "Limit",
+            "Plan Rows": 3,
+            "Actual Rows": 3,
+            "Actual Loops": 1,
+            "Actual Total Time": 423.927,
+            "Shared Hit Blocks": 845059,
+            "Shared Read Blocks": 74097,
+            "Shared Dirtied Blocks": 0,
+            "Shared I/O Read Time": 276.438,
+            "Plans": [
+              {
+                "Node Type": "Gather Merge",
+                "Plan Rows": 59788,
+                "Actual Rows": 3,
+                "Actual Loops": 1,
+                "Actual Total Time": 423.918,
+                "Shared Hit Blocks": 845059,
+                "Shared Read Blocks": 74097,
+                "Shared Dirtied Blocks": 0,
+                "Shared I/O Read Time": 276.438,
+                "Plans": [
+                  {
+                    "Node Type": "Sort",
+                    "Plan Rows": 29894,
+                    "Actual Rows": 2,
+                    "Actual Loops": 3,
+                    "Actual Total Time": 412.45,
+                    "Sort Key": [
+                      "((embedding <=> <query vector>))",
+                      "id"
+                    ],
+                    "Sort Method": "quicksort",
+                    "Shared Hit Blocks": 845059,
+                    "Shared Read Blocks": 74097,
+                    "Shared Dirtied Blocks": 0,
+                    "Shared I/O Read Time": 276.438,
+                    "Plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "assertions",
+                        "Plan Rows": 29894,
+                        "Actual Rows": 2,
+                        "Actual Loops": 3,
+                        "Actual Total Time": 412.213,
+                        "Rows Removed by Filter": 83332,
+                        "Shared Hit Blocks": 844982,
+                        "Shared Read Blocks": 74086,
+                        "Shared Dirtied Blocks": 0,
+                        "Shared I/O Read Time": 276.323
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "original_sql_with_hnsw_installed": {
+          "hybrid_unfiltered": {
+            "planning_ms": 0.359,
+            "execution_ms": 0.696,
+            "plan": {
+              "Node Type": "Limit",
+              "Plan Rows": 50,
+              "Actual Rows": 50,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.676,
+              "Shared Hit Blocks": 774,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.0,
+              "Plans": [
+                {
+                  "Node Type": "Incremental Sort",
+                  "Plan Rows": 214915,
+                  "Actual Rows": 50,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.673,
+                  "Sort Key": [
+                    "((embedding <=> <query vector>))",
+                    "id"
+                  ],
+                  "Shared Hit Blocks": 774,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 214915,
+                      "Actual Rows": 56,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.624,
+                      "Rows Removed by Filter": 6,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 774,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "hybrid_filtered": {
+            "planning_ms": 0.171,
+            "execution_ms": 4.777,
+            "plan": {
+              "Node Type": "Limit",
+              "Plan Rows": 50,
+              "Actual Rows": 50,
+              "Actual Loops": 1,
+              "Actual Total Time": 4.751,
+              "Shared Hit Blocks": 6449,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.0,
+              "Plans": [
+                {
+                  "Node Type": "Incremental Sort",
+                  "Plan Rows": 2343,
+                  "Actual Rows": 50,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 4.747,
+                  "Sort Key": [
+                    "((embedding <=> <query vector>))",
+                    "id"
+                  ],
+                  "Shared Hit Blocks": 6449,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 2343,
+                      "Actual Rows": 51,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 4.69,
+                      "Rows Removed by Filter": 4353,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 6449,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "check_50": {
+            "planning_ms": 0.104,
+            "execution_ms": 0.438,
+            "plan": {
+              "Node Type": "Limit",
+              "Plan Rows": 3,
+              "Actual Rows": 3,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.424,
+              "Shared Hit Blocks": 524,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.0,
+              "Plans": [
+                {
+                  "Node Type": "Incremental Sort",
+                  "Plan Rows": 71638,
+                  "Actual Rows": 3,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.423,
+                  "Sort Key": [
+                    "((embedding <=> <query vector>))",
+                    "id"
+                  ],
+                  "Shared Hit Blocks": 524,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 71638,
+                      "Actual Rows": 4,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.412,
+                      "Rows Removed by Filter": 0,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 524,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.0
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "experimental_sql": {
+          "hybrid_unfiltered": {
+            "planning_ms": 0.134,
+            "execution_ms": 0.596,
+            "plan": {
+              "Node Type": "Incremental Sort",
+              "Plan Rows": 50,
+              "Actual Rows": 50,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.577,
+              "Sort Key": [
+                "((assertions.embedding <=> <query vector>))",
+                "assertions.id"
+              ],
+              "Shared Hit Blocks": 743,
+              "Shared Read Blocks": 0,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.0,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Plan Rows": 50,
+                  "Actual Rows": 50,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.534,
+                  "Shared Hit Blocks": 743,
+                  "Shared Read Blocks": 0,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.0,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 214915,
+                      "Actual Rows": 50,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.53,
+                      "Rows Removed by Filter": 5,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 743,
+                      "Shared Read Blocks": 0,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.0
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "hybrid_filtered": {
+            "planning_ms": 0.107,
+            "execution_ms": 4.987,
+            "plan": {
+              "Node Type": "Incremental Sort",
+              "Plan Rows": 50,
+              "Actual Rows": 50,
+              "Actual Loops": 1,
+              "Actual Total Time": 4.97,
+              "Sort Key": [
+                "((assertions.embedding <=> <query vector>))",
+                "assertions.id"
+              ],
+              "Shared Hit Blocks": 6252,
+              "Shared Read Blocks": 178,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.268,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Plan Rows": 50,
+                  "Actual Rows": 50,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 4.925,
+                  "Shared Hit Blocks": 6252,
+                  "Shared Read Blocks": 178,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.268,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 2343,
+                      "Actual Rows": 50,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 4.92,
+                      "Rows Removed by Filter": 4339,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 6252,
+                      "Shared Read Blocks": 178,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.268
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "check_50": {
+            "planning_ms": 0.211,
+            "execution_ms": 1.009,
+            "plan": {
+              "Node Type": "Incremental Sort",
+              "Plan Rows": 3,
+              "Actual Rows": 3,
+              "Actual Loops": 1,
+              "Actual Total Time": 0.984,
+              "Sort Key": [
+                "((assertions.embedding <=> <query vector>))",
+                "assertions.id"
+              ],
+              "Shared Hit Blocks": 335,
+              "Shared Read Blocks": 180,
+              "Shared Dirtied Blocks": 0,
+              "Shared I/O Read Time": 0.357,
+              "Plans": [
+                {
+                  "Node Type": "Limit",
+                  "Plan Rows": 3,
+                  "Actual Rows": 3,
+                  "Actual Loops": 1,
+                  "Actual Total Time": 0.971,
+                  "Shared Hit Blocks": 335,
+                  "Shared Read Blocks": 180,
+                  "Shared Dirtied Blocks": 0,
+                  "Shared I/O Read Time": 0.357,
+                  "Plans": [
+                    {
+                      "Node Type": "Index Scan",
+                      "Index Name": "benchmark_cosine_hnsw",
+                      "Relation Name": "assertions",
+                      "Plan Rows": 71638,
+                      "Actual Rows": 3,
+                      "Actual Loops": 1,
+                      "Actual Total Time": 0.97,
+                      "Rows Removed by Filter": 0,
+                      "Order By": [
+                        "(embedding <=> <query vector>)"
+                      ],
+                      "Shared Hit Blocks": 335,
+                      "Shared Read Blocks": 180,
+                      "Shared Dirtied Blocks": 0,
+                      "Shared I/O Read Time": 0.357
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}
