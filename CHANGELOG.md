@@ -26,6 +26,12 @@ stable release.
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
 - Report backup execution stages and failure exit codes; retain failure diagnostics in Kubernetes.
 
+### Security
+
+- Upgrade Debian shadow packages in the application, backup, Dashboard, and Apple handoff images
+  for CVE-2026-150246. Upgrade the backup image's pinned `golang.org/x/net` for CVE-2026-97044
+  and CVE-2026-97047. Follow the existing release procedure to replace the affected images.
+
 ## [0.9.4] - 2026-12-12
 
 ### Added
