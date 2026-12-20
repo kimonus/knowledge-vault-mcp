@@ -111,8 +111,8 @@ async def test_each_candidate_gets_its_closest_stored_assertions(integration_con
     assert [result.index for result in page.results] == list(range(7))
     same, reworded, unrelated, secret, blank, superseded, long = page.results
 
-    # Identical after normalization: submitting it would only confirm the stored record.
-    assert [(m.id, m.exact, m.similarity) for m in same.matches] == [(ids["channel"], True, 1.0)]
+    # Similar fingerprint, not identical original text: do not infer identity.
+    assert [(m.id, m.exact, m.similarity) for m in same.matches] == [(ids["channel"], False, None)]
 
     # Reworded and extended: found by meaning, and marked as not identical.
     assert reworded.matches[0].id == ids["channel"]

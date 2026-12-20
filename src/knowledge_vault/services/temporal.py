@@ -335,7 +335,7 @@ class TemporalService:
             raise InvalidRequestError("reviewed evidence requires a dated source observation")
         if item.artifact_ids or item.supersedes_id or temporal.corrects_key:
             raise InvalidRequestError("attachment cannot alter artifacts or corrections")
-        payload = item.model_dump(mode="json")
+        payload = item.receipt_payload()
         payload_hash = hashlib.sha256(
             json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
         ).hexdigest()

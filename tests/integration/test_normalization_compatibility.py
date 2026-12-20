@@ -39,15 +39,18 @@ async def test_legacy_casefold_hash_still_matches_candidates_and_commit_replay(
         ],
     )
     result = await container.ingestion.commit("test-user", batch.id)
-    assert result.counts.inserted == 0
-    assert result.counts.confirmed_existing == 2
-    assert set(result.assertion_ids) == {identifier}
+    assert result.counts.inserted == 1
+    assert result.counts.confirmed_existing == 1
+    assert result.assertion_ids[0] == identifier
+    assert result.assertion_ids[1] != identifier
     assert await container.ingestion.commit("test-user", batch.id) == result
     candidates = await container.search.check_candidates(["\u1e96", "h\u0331"])
-    assert all(
-        any(m.id == identifier and m.exact for m in page.matches) for page in candidates.results
-    )
+    assert all(page.identity_ambiguous for page in candidates.results)
+    assert [page.matches[0].id for page in candidates.results] == result.assertion_ids
+    assert all(page.matches[0].exact for page in candidates.results)
     async with container.database.sessions() as session:
-        row = (await session.scalars(select(AssertionRow))).one()
+        row = (
+            await session.scalars(select(AssertionRow).where(AssertionRow.id == identifier))
+        ).one()
         assert row.id == identifier and row.content_hash == legacy_hash
         assert row.normalized_content == "h\u0331"

@@ -94,12 +94,14 @@ class AdministrationService:
             raise InvalidRequestError(
                 "a correction must identify supersedes_id or temporal.corrects_key"
             )
-        payload = correction.model_dump(mode="json")
+        payload = correction.receipt_payload()
         batch = await self._ingestion.begin(
             principal_id, idempotency_key, 1, 1, receipt_payload=payload
         )
         try:
-            await self._ingestion.append(principal_id, batch.id, 1, [payload])
+            await self._ingestion.append(
+                principal_id, batch.id, 1, [correction.model_dump(mode="json", exclude_unset=True)]
+            )
         except ConflictError:
             # Prior/concurrent identical calls may have committed; begin checked the digest.
             return await self._ingestion.commit(principal_id, batch.id)

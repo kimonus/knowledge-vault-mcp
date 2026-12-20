@@ -95,7 +95,7 @@ async def test_migration_batch_idempotency_dedup_search_worker_and_forgetting(
     duplicate_result = await ingestion.commit(principal, duplicate.id)
     assert duplicate_result.counts.confirmed_existing == 1
     existing = await container.search.get(result.assertion_ids[0])
-    assert existing.confirmation_count == 2
+    assert existing.confirmation_count == 1
 
     pending_page = await container.search.search("Warsaw", limit=10)
     assert pending_page.embedding_degraded is False
@@ -314,7 +314,8 @@ async def test_boundary_validation_enrichment_filters_and_pagination(integration
     enriched_result = await ingestion.commit(principal, second.id)
     assert enriched_result.counts.enriched_updated == 1
     view = await container.search.get(first_result.assertion_ids[0])
-    assert view.confidence == 0.9
+    assert view.confidence == 0.2
+    assert "confidence" in enriched_result.items[0].ignored_fields
     assert set(view.topics) == {"work", "python"}
 
     invalid_correction = await ingestion.begin(principal, "missing-supersession", 1, 1)

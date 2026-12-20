@@ -201,7 +201,8 @@ class AssertionRow(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     content: Mapped[str] = mapped_column(Text)
     normalized_content: Mapped[str] = mapped_column(Text)
-    content_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    content_hash: Mapped[str] = mapped_column(String(64), index=True)
+    claim_key: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), unique=True)
     kind: Mapped[str] = mapped_column(String(40))
     origin: Mapped[str] = mapped_column(String(30))
     status: Mapped[str] = mapped_column(String(20), default="current")
@@ -248,6 +249,15 @@ class AssertionRow(Base):
     artifacts: Mapped[list["ArtifactRow"]] = relationship(
         secondary="assertion_artifacts", viewonly=True, lazy="selectin"
     )
+
+
+class IngestionOccurrenceRow(Base):
+    __tablename__ = "ingestion_occurrences"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    assertion_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("assertions.id", ondelete="CASCADE"), index=True
+    )
+    payload_hash: Mapped[str] = mapped_column(String(64))
 
 
 class TemporalEvidenceRow(Base):

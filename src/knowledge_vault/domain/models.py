@@ -120,6 +120,20 @@ class AssertionInput(KnowledgeMetadata):
     valid_to: Timestamp | None = None
     observed_at: Timestamp | None = None
     sensitivity: Sensitivity = Sensitivity.NORMAL
+    claim_key: UUID | None = Field(
+        default=None,
+        description=(
+            "Stable identity of one claim/instance, not a delivery ID. "
+            "Reuse for the same exact claim; distinct events use distinct keys."
+        ),
+    )
+    occurrence_id: UUID | None = Field(
+        default=None,
+        description=(
+            "Stable ID of a source occurrence; reuse for exact delivery retries across batches. "
+            "A new ID is not proof of independent verification."
+        ),
+    )
     supersedes_id: UUID | None = None
     # IDs returned by commit_knowledge_artifact; the assertion describes those artifacts.
     artifact_ids: list[UUID] = Field(default_factory=list, max_length=8)
@@ -135,6 +149,8 @@ class AssertionInput(KnowledgeMetadata):
     @model_validator(mode="after")
     def validate_semantics(self) -> "AssertionInput":
         if self.temporal:
+            if self.occurrence_id:
+                raise ValueError("temporal evidence uses evidence_key instead of occurrence_id")
             if any(
                 value and not 2 <= value.year <= 9998
                 for value in (self.valid_from, self.valid_to, self.observed_at)
@@ -180,6 +196,11 @@ class AssertionInput(KnowledgeMetadata):
             raise ValueError("workflow state does not apply to this assertion kind")
         return self
 
+    def receipt_payload(self) -> dict[str, Any]:
+        # Preserve the v0007 canonical payload for historical temporal/correction receipts.
+        excluded = {name for name in ("claim_key", "occurrence_id") if getattr(self, name) is None}
+        return self.model_dump(mode="json", exclude=excluded)
+
     @property
     def normalized_content(self) -> str:
         return normalize_content(self.content)
@@ -218,6 +239,7 @@ class AssertionView(KnowledgeMetadata):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
+    claim_key: UUID | None = None
     content: str
     kind: AssertionKind
     origin: AssertionOrigin
@@ -274,6 +296,8 @@ class CommitItem(BaseModel):
     ignored_fields: list[str] = Field(default_factory=list)
     evidence_key: str | None = None
     evidence_outcome: Literal["inserted", "replayed"] | None = None
+    identity_basis: Literal["scoped", "unscoped_text", "claim_key"] | None = None
+    occurrence_outcome: Literal["inserted", "replayed"] | None = None
 
 
 class CommitResult(BaseModel):
@@ -331,8 +355,10 @@ class CandidateMatch(BaseModel):
     truncated: bool = False
     kind: AssertionKind
     status: AssertionStatus
-    # True when the content is identical after normalization: submitting the candidate would
-    # confirm this record instead of inserting a new one.
+    context_id: UUID | None = None
+    facet: str | None = None
+    claim_key: UUID | None = None
+    # True for identical original text only. It is not proof of claim identity.
     exact: bool = False
     # Cosine similarity of the embeddings; null when the match was found by words only.
     similarity: float | None = Field(default=None, ge=-1.0, le=1.0)
@@ -347,6 +373,7 @@ class CandidateCheck(BaseModel):
     # Position of the candidate in the request.
     index: int
     matches: list[CandidateMatch] = Field(default_factory=list)
+    identity_ambiguous: bool = False
     # Set when the candidate could not be checked; the other candidates are unaffected.
     error: CandidateError | None = None
 
