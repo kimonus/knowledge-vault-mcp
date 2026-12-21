@@ -184,7 +184,8 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   rejected_items uses the same indexes. An inserted item is stored exactly as submitted, so
   reading it back returns what you sent. The commit result is the verification: call
   get_knowledge only for the IDs in `readback_ids` (records that kept their stored values for
-  the fields named in ignored_fields, created a possible conflict, or matched unscoped text).
+  the fields named in ignored_fields, created a possible conflict, matched unscoped text,
+  or replayed an occurrence or temporal evidence receipt).
   When `readback_ids`
   is empty, do not read anything back and report the flush as verified by the commit result. You
   may also read one record whose outcome is not the one you planned. Do not mistake a merged or

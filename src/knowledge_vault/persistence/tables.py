@@ -261,6 +261,15 @@ class IngestionOccurrenceRow(Base):
     diagnostics: Mapped[dict[str, Any]] = mapped_column(json_type())
 
 
+# Reserved storage-only key. Client AssertionInput forbids extra fields, and projections
+# must consume only the original assertion payload (the bytes covered by payload_hash).
+TEMPORAL_DIAGNOSTICS_KEY = "_ingestion_diagnostics"
+
+
+def temporal_assertion_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in payload.items() if key != TEMPORAL_DIAGNOSTICS_KEY}
+
+
 class TemporalEvidenceRow(Base):
     __tablename__ = "temporal_evidence"
     __table_args__ = (

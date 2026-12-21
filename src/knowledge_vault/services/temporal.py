@@ -24,6 +24,7 @@ from knowledge_vault.persistence.tables import (
     AssertionRow,
     TemporalEvidenceRow,
     TemporalRetirementRow,
+    temporal_assertion_payload,
 )
 from knowledge_vault.services.errors import ConflictError, InvalidRequestError, NotFoundError
 
@@ -482,7 +483,7 @@ class TemporalService:
                 row.evidence_key,
                 row.assertion_id,
                 row.recorded_at,
-                AssertionInput.model_validate(row.payload),
+                AssertionInput.model_validate(temporal_assertion_payload(row.payload)),
                 retired=retired_claim,
             )
             for row, retired_claim in rows

@@ -24,6 +24,14 @@ payloads are not rewritten. If identity cannot be distinguished, the caller must
 no historical recovery is attempted. Sensitivity is a metadata classification, not a substitute
 for read scope. An explicit revision-checked maintenance action can lower it.
 
+Logical repeat enrichment versions the locked assertion along with its child evidence;
+the existing parent trigger and an explicit increment agree on OLD+1. Replays do not
+increment the revision or confirmation count. New flush temporal receipts carry reserved
+storage-only diagnostics within the existing immutable JSON payload, excluded from its
+original assertion digest and projection. Older receipts remain readable: replay compares
+current metadata if historical diagnostics were not retained and always requests readback.
+No additional migration or historical receipt rewrite is needed.
+
 ## Deployment (not authorized by B1)
 
 1. Verify and restore-test a pre-upgrade backup. Ensure all writers are stopped; do not allow

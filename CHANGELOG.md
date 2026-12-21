@@ -27,6 +27,8 @@ stable release.
   original technical wording, scopes, omission semantics and safer repeat metadata handling.
   Migration 0008 requires stopped writers and drained/aborted staging; previous writer versions
   are not safe on the expanded schema. See the ingestion integrity rollout runbook.
+- Invalidate stale maintenance revisions when ingestion enriches sources or links evidence;
+  preserve ignored-field diagnostics and require readback on temporal evidence replay.
 
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
 - Report backup execution stages and failure exit codes; retain failure diagnostics in Kubernetes.

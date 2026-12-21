@@ -34,6 +34,7 @@ from knowledge_vault.observability.metrics import (
     BATCH_TRANSITIONS,
 )
 from knowledge_vault.persistence.tables import (
+    TEMPORAL_DIAGNOSTICS_KEY,
     ArtifactRow,
     AssertionArtifactRow,
     AssertionRow,
@@ -573,7 +574,31 @@ class IngestionService:
                             identity_basis=prior_occurrence.diagnostics.get("identity_basis"),
                         )
                     elif prior_evidence:
-                        applied = _Applied(prior_evidence.assertion_id, "confirmed_existing", [])
+                        diagnostics: dict[str, Any] | None = prior_evidence.payload.get(
+                            TEMPORAL_DIAGNOSTICS_KEY
+                        )
+                        if diagnostics is None:
+                            # Older receipts (including reviewed attachments) cannot tell
+                            # us the original match decision. Report current differences
+                            # conservatively; every temporal replay requires readback.
+                            canonical = await session.get(
+                                AssertionRow,
+                                prior_evidence.assertion_id,
+                                with_for_update=True,
+                                populate_existing=True,
+                            )
+                            diagnostics = {
+                                "ignored_fields": self._ignored_fields(canonical, item)
+                                if canonical is not None
+                                else [],
+                            }
+                        applied = _Applied(
+                            prior_evidence.assertion_id,
+                            "confirmed_existing",
+                            [],
+                            ignored_fields=diagnostics.get("ignored_fields", []),
+                            identity_basis=diagnostics.get("identity_basis"),
+                        )
                     else:
                         try:
                             async with session.begin_nested():
@@ -591,7 +616,13 @@ class IngestionService:
                                     identity_hash=item.temporal.identity.digest,
                                     payload_hash=_canonical_hash(raw),
                                     payload_digest_version=2,
-                                    payload=raw,
+                                    payload={
+                                        **raw,
+                                        TEMPORAL_DIAGNOSTICS_KEY: {
+                                            "ignored_fields": applied.ignored_fields,
+                                            "identity_basis": applied.identity_basis,
+                                        },
+                                    },
                                 )
                             )
                             await session.flush()
@@ -651,6 +682,7 @@ class IngestionService:
                         or entry.conflict_ids
                         or entry.identity_basis in ("unscoped_text", "scoped")
                         or entry.occurrence_outcome == "replayed"
+                        or entry.evidence_outcome == "replayed"
                     )
                 ),
                 conflict_ids=conflict_ids,
@@ -691,6 +723,7 @@ class IngestionService:
                 .order_by(AssertionRow.id)
                 .limit(201)
                 .with_for_update()
+                .execution_options(populate_existing=True)
             )
         )
         if len(candidates) > 200:
@@ -845,7 +878,17 @@ class IngestionService:
                 existing.confirmation_count += 1
                 existing.last_confirmed_at = datetime.now(UTC)
             changed = self._enrich(existing, item) or changed
-            changed = await self._link_artifacts(session, existing.id, item.artifact_ids) or changed
+            # The parent row is locked until commit. Explicitly version logical enrichment
+            # before any autoflush; the PostgreSQL parent trigger assigns the same OLD+1
+            # when scalar fields also changed. New immutable temporal evidence is a logical
+            # change too, unlike an occurrence receipt or exact evidence replay.
+            versioned = changed or item.temporal is not None
+            if versioned:
+                existing.revision += 1
+            linked = await self._link_artifacts(session, existing.id, item.artifact_ids)
+            if linked and not versioned:
+                existing.revision += 1
+            changed = changed or linked
             return _Applied(
                 existing.id,
                 "enriched_updated" if changed else "confirmed_existing",

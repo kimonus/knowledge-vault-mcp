@@ -206,7 +206,8 @@ Use the normal flush protocol on older servers. Report any unresolved validation
    `ignored_fields`; `rejected_items` uses the same indexes. An `inserted` item is stored exactly
    as submitted, so reading it back returns what you sent. The commit result is the verification:
    call `get_knowledge` only for the IDs in `readback_ids`—records that kept their stored values
-   for the fields named in `ignored_fields`, or that created a possible conflict. When
+   for the fields named in `ignored_fields`, created a possible conflict, matched unscoped text,
+   or replayed an occurrence or temporal evidence receipt. When
    `readback_ids` is empty, read nothing back and report the flush as verified by the commit
    result. You may also read one record whose outcome is not the one you planned. Also check
    whether the extraction itself missed useful information.

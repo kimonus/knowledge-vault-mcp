@@ -210,3 +210,206 @@ async def test_new_source_metadata_requires_reviewed_target(integration_containe
     bound = await save(c, target_assertion_id=str(first.assertion_ids[0]), sources=[source])
     assert bound.assertion_ids == first.assertion_ids
     assert (await c.search.get(first.assertion_ids[0])).sources[0].retrieved_at is not None
+
+
+@pytest.mark.parametrize("mode", ["source", "source_metadata", "artifact", "parent_and_source"])
+async def test_enrichment_invalidates_stale_revision(integration_container, mode):
+    from knowledge_vault.domain.maintenance import MetadataUpdate
+    from knowledge_vault.services.errors import ConflictError
+
+    c = integration_container
+    url = "https://example.test/fixture"
+    first = await save(c, sources=[{"url": url}] if mode == "source_metadata" else [])
+    aid = first.assertion_ids[0]
+    before = await c.search.get(aid, purpose="maintenance")
+    changes = {"sources": [{"url": url, "title": "Fixture"}]}
+    if mode == "artifact":
+        artifact = await c.artifacts.begin(
+            "test-user", str(uuid4()), "fixture.txt", "text/plain", 1
+        )
+        await c.artifacts.append("test-user", artifact.id, 1, "synthetic fixture")
+        await c.artifacts.commit("test-user", artifact.id)
+        changes = {"artifact_ids": [str(artifact.id)]}
+    elif mode == "parent_and_source":
+        changes["topics"] = ["fixture"]
+    enriched = await save(c, target_assertion_id=str(aid), **changes)
+    assert enriched.items[0].outcome == "enriched_updated"
+    after = await c.search.get(aid, purpose="maintenance")
+    assert after.confirmation_count == before.confirmation_count
+    with pytest.raises(ConflictError, match="revision changed"):
+        await c.maintenance.update(
+            "test-user",
+            MetadataUpdate(
+                assertion_id=aid,
+                expected_revision=before.revision,
+                idempotency_key=str(uuid4()),
+                changes={"sources": []},
+            ),
+        )
+    assert after.revision == before.revision + 1
+    assert (await c.search.get(aid, purpose="maintenance")).sources == after.sources
+    repeat = await save(c, target_assertion_id=str(aid), **changes)
+    assert repeat.items[0].outcome == "confirmed_existing"
+    assert (await c.search.get(aid, purpose="maintenance")).revision == after.revision
+
+
+async def test_temporal_replay_retains_diagnostic(integration_container):
+    from knowledge_vault.domain.maintenance import MetadataUpdate
+    from knowledge_vault.domain.temporal import ResolutionRequest
+    from knowledge_vault.persistence.tables import TemporalEvidenceRow, temporal_assertion_payload
+    from knowledge_vault.services.ingestion import _canonical_hash
+
+    c = integration_container
+    key = str(uuid4())
+    temporal = {
+        "identity": {
+            "subject": "fixture",
+            "property": "mode",
+            "scope": "fixture",
+            "state_type": "configuration",
+        },
+        "evidence_key": "fixture-first",
+        "value": "enabled",
+        "mode": "snapshot",
+    }
+    first = await save(c, claim_key=key, confidence=0.3, temporal=temporal)
+    aid = first.assertion_ids[0]
+    before = await c.search.get(aid, purpose="maintenance")
+    temporal = {**temporal, "evidence_key": "fixture-second"}
+    payload = {"claim_key": key, "confidence": 1.0, "temporal": temporal}
+    one = await save(c, **payload)
+    assert one.items[0].ignored_fields == ["confidence"]
+    assert one.items[0].identity_basis == "claim_key"
+    after = await c.search.get(aid, purpose="maintenance")
+    assert after.revision == before.revision + 1
+    assert after.confirmation_count == before.confirmation_count + 1
+    replay = await save(c, **payload)
+    assert first.assertion_ids == one.assertion_ids == replay.assertion_ids
+    assert replay.items[0].evidence_outcome == "replayed"
+    assert replay.items[0].ignored_fields == one.items[0].ignored_fields
+    assert replay.items[0].identity_basis == one.items[0].identity_basis
+    assert replay.readback_ids == first.assertion_ids
+    assert (await c.search.get(aid, purpose="maintenance")).revision == after.revision
+    async with c.database.sessions() as session:
+        receipt = await session.get(TemporalEvidenceRow, "fixture-second")
+        original_payload = dict(receipt.payload)
+        assert _canonical_hash(temporal_assertion_payload(receipt.payload)) == receipt.payload_hash
+    # A subsequent maintenance operation may make the original ignored field agree;
+    # replay still reports the historical decision and requires current readback.
+    await c.maintenance.update(
+        "test-user",
+        MetadataUpdate(
+            assertion_id=aid,
+            expected_revision=after.revision,
+            idempotency_key=str(uuid4()),
+            changes={"confidence": 1.0},
+        ),
+    )
+    later = await save(c, **payload)
+    assert later.items[0].ignored_fields == ["confidence"]
+    assert later.readback_ids == [aid]
+    async with c.database.sessions() as session:
+        assert (
+            await session.get(TemporalEvidenceRow, "fixture-second")
+        ).payload == original_payload
+    projection = await c.temporal.resolve(ResolutionRequest(identity=temporal["identity"]))
+    assert projection.evidence_total == 2
+
+
+async def test_concurrent_enrichment_and_maintenance_preserve_sources(integration_container):
+    import asyncio
+
+    from knowledge_vault.domain.maintenance import MetadataUpdate
+    from knowledge_vault.services.errors import ConflictError
+
+    c = integration_container
+    first = await save(c, sources=[{"url": "https://example.test/old"}])
+    aid = first.assertion_ids[0]
+    before = await c.search.get(aid, purpose="maintenance")
+    url = "https://example.test/concurrent"
+    request = MetadataUpdate(
+        assertion_id=aid,
+        expected_revision=before.revision,
+        idempotency_key=str(uuid4()),
+        changes={"sources": []},
+    )
+    enriched, maintained = await asyncio.gather(
+        save(c, target_assertion_id=str(aid), sources=[{"url": url}]),
+        c.maintenance.update("test-user", request),
+        return_exceptions=True,
+    )
+    assert enriched.items[0].outcome == "enriched_updated"
+    after = await c.search.get(aid, purpose="maintenance")
+    urls = {str(source.url) for source in after.sources}
+    assert url in urls
+    assert ("https://example.test/old" in urls) == isinstance(maintained, ConflictError)
+    assert after.revision == before.revision + (1 if isinstance(maintained, ConflictError) else 2)
+    assert after.confirmation_count == before.confirmation_count
+    # Distinct committed enrichments are serialized; a fresh receipt alone is not a change.
+    await asyncio.gather(
+        *(
+            save(c, target_assertion_id=str(aid), sources=[{"url": f"https://example.test/{i}"}])
+            for i in range(2)
+        )
+    )
+    newest = await c.search.get(aid, purpose="maintenance")
+    assert newest.revision == after.revision + 2
+    assert len(newest.sources) == len(after.sources) + 2
+    payload = {"target_assertion_id": str(aid), "occurrence_id": str(uuid4())}
+    await save(c, **payload)
+    await save(c, **payload)
+    assert (await c.search.get(aid, purpose="maintenance")).revision == newest.revision
+
+
+@pytest.mark.parametrize("version", [1, 2])
+async def test_legacy_temporal_replay_requires_readback(integration_container, version):
+    from knowledge_vault.domain.models import AssertionInput
+    from knowledge_vault.persistence.tables import TemporalEvidenceRow
+    from knowledge_vault.services.ingestion import _canonical_hash
+
+    c = integration_container
+    first = await save(c, confidence=0.3)
+    aid = first.assertion_ids[0]
+    temporal = {
+        "identity": {
+            "subject": "fixture",
+            "property": "mode",
+            "scope": "fixture",
+            "state_type": "configuration",
+        },
+        "evidence_key": "legacy-fixture",
+        "value": "enabled",
+        "mode": "snapshot",
+    }
+    item = AssertionInput.model_validate(
+        {
+            "content": "The fixture is enabled.",
+            "kind": "configuration",
+            "origin": "user",
+            "confidence": 1.0,
+            "temporal": temporal,
+        }
+    )
+    raw = (
+        item.model_dump(mode="json", exclude_unset=True) if version == 2 else item.receipt_payload()
+    )
+    async with c.database.sessions.begin() as session:
+        session.add(
+            TemporalEvidenceRow(
+                evidence_key="legacy-fixture",
+                assertion_id=aid,
+                identity_hash=item.temporal.identity.digest,
+                payload_hash=_canonical_hash(raw),
+                payload_digest_version=version,
+                payload=raw,
+            )
+        )
+    before = await c.search.get(aid, purpose="maintenance")
+    replay = await save(c, confidence=1.0, temporal=temporal)
+    assert replay.items[0].evidence_outcome == "replayed"
+    assert replay.items[0].ignored_fields == ["confidence"]
+    assert replay.items[0].identity_basis is None
+    assert replay.readback_ids == [aid]
+    assert (await c.search.get(aid, purpose="maintenance")).revision == before.revision
+    async with c.database.sessions() as session:
+        assert (await session.get(TemporalEvidenceRow, "legacy-fixture")).payload == raw

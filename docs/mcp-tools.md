@@ -316,10 +316,12 @@ input order:
   `confidence`, `valid_from`, `valid_to`, `observed_at`, `sensitivity` and other metadata—that
   differ from the matched record and were not applied. Omitted fields do not appear. It is empty
   for `inserted`. `identity_basis` distinguishes a keyed or scoped match from unscoped text-only
-  reconciliation; `occurrence_outcome` reports the stable occurrence receipt.
+  reconciliation; `occurrence_outcome` reports the stable occurrence receipt. Temporal
+  evidence replay preserves the original ingestion diagnostics when recorded. Older receipts
+  without diagnostics report current differences, not an inferred historical match basis.
 
 `readback_ids` lists, once each, the assertion IDs of the items that have `ignored_fields` or
-`conflict_ids`, a text/context-only match, or an occurrence replay. These are the only records whose stored state can differ from what the client
+`conflict_ids`, a text/context-only match, or an occurrence or temporal evidence replay. These are the records whose stored state can differ from what the client
 submitted, so they are the only ones worth reading after a commit. It is empty for a flush that
 only inserted records, including one that superseded others.
 

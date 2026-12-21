@@ -49,8 +49,13 @@ Fetch with purpose=maintenance and review the revision, then call update_knowled
 HTTP POST /api/v1/metadata takes the inner request object. After reviewing the preview, repeat with
 dry_run=false. A preview does not reserve a revision. Identical committed retries return the stored
 outcome; stale revisions or keys reused with different input are refused. Sources, when supplied,
-replace the URL-source list explicitly, including metadata for existing URLs. Null clears nullable
-dates/context/facet/workflow but not required confidence/kind/origin. Changed text/meaning requires
+replace the URL-source list explicitly, including metadata for existing URLs. Ingestion that
+adds or enriches sources, adds artifact links, or adds new temporal evidence to an existing
+assertion advances its logical revision in the same
+transaction. Exact repeats and receipt-only writes do not. Reviewed administrative temporal
+attachment is a separate immutable projection and deliberately leaves the legacy assertion intact.
+Null clears nullable dates/context/facet/workflow but not required confidence/kind/origin.
+Changed text/meaning requires
 supersession; superseded records cannot be reactivated by metadata status edits. Audit/retry data
 keeps field names and hashes, not old/new assertion values, for 30 days and cascades on deletion.
 
