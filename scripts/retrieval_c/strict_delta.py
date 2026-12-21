@@ -66,9 +66,7 @@ def independent_constraints(engine, records, model):
                     pass
                 else:
                     raise AssertionError("unsupported explicit query did not reject")
-            expected_alias = {
-                r.id for r in records if "stargazing" in r.topics and r.id in allowed
-            }
+            expected_alias = {r.id for r in records if "stargazing" in r.topics and r.id in allowed}
             alias = retrieve(
                 conn,
                 "starwatch",

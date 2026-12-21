@@ -61,7 +61,7 @@ def filters_test(engine, records, queries, vectors):
         for arm in ("baseline", "morph", "topic"):
             violations = 0
             for q, v in paths.items():
-                for query_vector in ((v, None) if v is not None else (None,)):
+                for query_vector in (v, None) if v is not None else (None,):
                     r = retrieve(conn, q, query_vector, filters, MODEL, arm)
                     violations += len(r.pool - expected)
                     if arm != "baseline" and q in [query.text for query in queries[:8]]:

@@ -11,7 +11,6 @@ def identifiers(text: str) -> list[str]:
     return list(dict.fromkeys(ID.findall(text)))
 
 
-
 OPERATOR = re.compile(r"\b(?:AND|OR|NOT)\b", re.IGNORECASE)
 TOKEN = re.compile(r'"[^"\n]+"|[^\s"]+')
 ATOM = re.compile(r"-?[^\W_]+(?:[._/-][^\W_]+)*\Z")
