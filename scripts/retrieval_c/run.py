@@ -111,11 +111,14 @@ def metric(result, q, order=None):
         "irrelevant_top5_count": sum(x not in gold for x in top),
         "returned_top5_count": len(top),
         "literal_match_nonempty": int(bool(result.literal_matches)),
+        "single_literal_row": int(result.single_literal_row),
+        "multiple_literal_rows": int(result.literal_count_lower_bound > 1),
         "abstained_proxy": int(not result.literal_matches),
         "text": len(result.text),
         "semantic": len(result.semantic),
         "pool_size": len(result.pool),
         "sql": result.sql,
+        "raw_candidate_sql_rows": result.raw_sql_rows,
         "cached_query": int(not result.degraded),
     }
 
@@ -148,9 +151,10 @@ def evaluate(engine, records, queries, vectors, arms, *, filters=None):
                 if arm == "topic":
                     started = time.perf_counter()
                     fixed_rank = rerank(conn, q.text, r, filters)
+                    fixed_elapsed = (time.perf_counter() - started) * 1000
                     assert set(fixed_rank) == r.pool
                     rows[f"intent_fixed/{q.family}"].append(
-                        (metric(r, q, fixed_rank), elapsed + (time.perf_counter() - started) * 1000)
+                        (metric(r, q, fixed_rank), elapsed + fixed_elapsed)
                     )
     return summarize(rows)
 

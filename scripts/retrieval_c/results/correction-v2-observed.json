@@ -1,0 +1,146 @@
+{
+  "provenance": "Observed offline delta before executor disconnected; equivalent reconstruction code published, exact reconstructed code not rerun",
+  "frozen_sha256": "57f61b54d33dc411edb9e48f9a8e2c68a25c6e867858fdca0714f9dc6c274cbb",
+  "corrected_negative": {
+    "baseline": {
+      "supported_negative": {
+        "n": 1,
+        "nonempty": 0,
+        "evidence_pool": 0,
+        "evidence_top5": 0,
+        "wilson95": [
+          0,
+          0.79345
+        ]
+      },
+      "other_actor": {
+        "n": 1,
+        "nonempty": 0,
+        "evidence_pool": 0,
+        "evidence_top5": 0,
+        "wilson95": [
+          0,
+          0.79345
+        ]
+      },
+      "insufficient_information": {
+        "n": 3,
+        "nonempty": 0,
+        "nonempty_wilson95": [
+          0,
+          0.5615
+        ]
+      }
+    },
+    "morph": {
+      "supported_negative": {
+        "n": 1,
+        "nonempty": 1,
+        "evidence_pool": 1,
+        "evidence_top5": 1,
+        "wilson95": [
+          0.20655,
+          1
+        ]
+      },
+      "other_actor": {
+        "n": 1,
+        "nonempty": 0,
+        "evidence_pool": 0,
+        "evidence_top5": 0,
+        "wilson95": [
+          0,
+          0.79345
+        ]
+      },
+      "insufficient_information": {
+        "n": 3,
+        "nonempty": 0,
+        "nonempty_wilson95": [
+          0,
+          0.5615
+        ]
+      }
+    },
+    "topic": {
+      "supported_negative": {
+        "n": 1,
+        "nonempty": 1,
+        "evidence_pool": 1,
+        "evidence_top5": 1,
+        "wilson95": [
+          0.20655,
+          1
+        ]
+      },
+      "other_actor": {
+        "n": 1,
+        "nonempty": 0,
+        "evidence_pool": 0,
+        "evidence_top5": 0,
+        "wilson95": [
+          0,
+          0.79345
+        ]
+      },
+      "insufficient_information": {
+        "n": 3,
+        "nonempty": 0,
+        "nonempty_wilson95": [
+          0,
+          0.5615
+        ]
+      }
+    },
+    "intent_fixed": {
+      "supported_negative": {
+        "n": 1,
+        "nonempty": 1,
+        "evidence_pool": 1,
+        "evidence_top5": 1,
+        "wilson95": [
+          0.20655,
+          1
+        ]
+      },
+      "other_actor": {
+        "n": 1,
+        "nonempty": 0,
+        "evidence_pool": 0,
+        "evidence_top5": 0,
+        "wilson95": [
+          0,
+          0.79345
+        ]
+      },
+      "insufficient_information": {
+        "n": 3,
+        "nonempty": 0,
+        "nonempty_wilson95": [
+          0,
+          0.5615
+        ]
+      }
+    }
+  },
+  "independent_exact_literal_rows_default_scope": [
+    4,
+    1,
+    1,
+    1,
+    1,
+    1
+  ],
+  "semantic_false_support_measured": false,
+  "real_vector_control": {
+    "cache_sha256": [
+      "1565e9ae03c680530e0b064315ae9165498df8c8bf2a0d45cb93a9e9e96e0836",
+      "259649342ad3a75e6cbe091cc845af6c67c3ee33ab1d154cd71031a401ac66ce"
+    ],
+    "query": "воробьёв -проса",
+    "unfiltered_semantic_pool_size": 16,
+    "forbidden_target_cosine_rank": 12,
+    "target_in_unfiltered_pool_at_50": true,
+    "sql_constraint_replayed": false
+  }
+}

@@ -11,6 +11,7 @@ import psycopg
 from scripts.retrieval_c.fixtures import growth, independent, public
 from scripts.retrieval_c.prototype import P, Result, retrieve
 from scripts.retrieval_c.run import DB, MODEL, Cached, evaluate, load_vectors, metric, seed
+from scripts.retrieval_c.strict_delta import independent_constraints, public_real_scope
 from sqlalchemy import create_engine
 
 from knowledge_vault.config import Settings
@@ -60,11 +61,15 @@ def filters_test(engine, records, queries, vectors):
         for arm in ("baseline", "morph", "topic"):
             violations = 0
             for q, v in paths.items():
-                for query_vector in (v, None):
+                for query_vector in ((v, None) if v is not None else (None,)):
                     r = retrieve(conn, q, query_vector, filters, MODEL, arm)
                     violations += len(r.pool - expected)
+                    if arm != "baseline" and q in [query.text for query in queries[:8]]:
+                        assert target in r.text and target in r.pool
+                        if query_vector is not None:
+                            assert target in r.semantic
             report[arm]["filter_violations"] = violations
-        report["scope_queries_per_arm"] = len(paths) * 2
+        report["scope_queries_per_arm"] = sum(2 if v is not None else 1 for v in paths.values())
     return report
 
 
@@ -158,9 +163,11 @@ def multi(engine, queries, vectors):
     with engine.connect() as conn:
         for family in ("en", "pl"):
             values = []
+            eligibility = []
             for g in grouped.values():
                 q = g["ru"]
                 a = retrieve(conn, q.text, vectors[q.text], SearchFilters(), MODEL, "baseline")
+                eligibility.append(a)
                 if a.text:
                     continue
                 left = retrieve(
@@ -187,10 +194,19 @@ def multi(engine, queries, vectors):
                     left.sql + right.sql,
                     False,
                     [],
+                    raw_sql_rows=left.raw_sql_rows + right.raw_sql_rows,
                 )
                 values.append((metric(a, q), metric(both, q)))
             stats[family] = {
                 "n": len(values),
+                "eligibility_queries": len(eligibility),
+                "eligibility_cached_vector_accesses": len(eligibility),
+                "eligibility_candidate_sql": sum(r.sql for r in eligibility),
+                "eligibility_raw_sql_rows": sum(r.raw_sql_rows for r in eligibility),
+                "dual_queries": 2 * len(values),
+                "dual_cached_vector_accesses": 2 * len(values),
+                "dual_candidate_sql": sum(b["sql"] for a, b in values),
+                "dual_raw_sql_rows": sum(b["raw_candidate_sql_rows"] for a, b in values),
                 "baseline_decision5": sum(a["decision5"] for a, b in values),
                 "dual_decision5": sum(b["decision5"] for a, b in values),
                 "baseline_complete_pool": sum(a["complete_pool"] for a, b in values),
@@ -254,9 +270,14 @@ def main():
         "public_filter_ablation": filters_test(engine, records, queries, vectors),
         "pagination": asyncio.run(page_control(url, vectors)),
     }
+    records, queries = public()
+    report["public_real_scope_v2"] = public_real_scope(
+        engine, pg, records, queries, vectors, MODEL, seed
+    )
     records, queries = independent()
     seed(pg, engine, records, vectors)
     report["strict"] = special_checks(engine, records, queries, vectors)
+    report["strict_v2"] = independent_constraints(engine, records, MODEL)
     records, queries = growth(145, False)
     seed(pg, engine, records, vectors)
     report["multi_manual"] = multi(engine, queries, vectors)

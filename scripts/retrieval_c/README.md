@@ -46,3 +46,6 @@ used the initial prototype (no explicit aliases were present in its fixtures). S
 constraint fixes normalize explicit AND and accept a known topic alias snapshot; same-model
 ready gating also protects cosine tie-breakers. The benchmark's natural and pure identifier
 queries do not use mixed Boolean/ID syntax or other-model vectors.
+
+For C1–C3 label/constraint corrections and exact verification limitations, see
+[CORRECTION-v2.md](CORRECTION-v2.md). Original result JSON and report remain frozen.

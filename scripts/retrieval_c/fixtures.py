@@ -4,7 +4,6 @@ from dataclasses import dataclass
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from tests.quality.memory_cases import scenarios
-from tests.quality.test_memory_regressions import FIXTURE
 
 
 @dataclass(frozen=True)
@@ -68,6 +67,8 @@ def growth(density: int, fixed: bool):
 
 
 def public():
+    from tests.quality.test_memory_regressions import FIXTURE
+
     records = [Record(t, topics=("fixture",)) for t in FIXTURE]
     target = records[0].id
     queries = [

@@ -23,6 +23,8 @@ from knowledge_vault.services.search import (
     _question_subject_query,
 )
 
+from scripts.retrieval_c.syntax import explicit_query, identifiers, query_identifiers
+
 P = Table(
     "kv_c_projection_v1",
     MetaData(),
@@ -66,13 +68,6 @@ STOP = _QUESTION_TERMS | frozenset(
         "model",
     ]
 )
-ID = re.compile(
-    r"(?<![\w./-])(?=[A-Za-z0-9._/-]*[A-Za-z])(?=[A-Za-z0-9._/-]*\d)[A-Za-z0-9]+(?:[./_-][A-Za-z0-9]+)*(?![\w/-])"
-)
-
-
-def identifiers(text: str) -> list[str]:
-    return list(dict.fromkeys(ID.findall(text)))
 
 
 def cues(text: str) -> list[str]:
@@ -86,19 +81,6 @@ def cues(text: str) -> list[str]:
     )
 
 
-def explicit_query(q: str) -> str | None:
-    if '"' not in q and not re.search(r"\b(?:AND|OR|NOT)\b|(?:^|\s)-\w", q):
-        return None
-    if q.count('"') % 2 or "(" in q or ")" in q or (identifiers(q) and " OR " in q):
-        raise ValueError("unsupported experimental Boolean expression")
-    # Only rewrite outside quoted phrases. PostgreSQL websearch handles OR and unary minus.
-    parts = q.split('"')
-    for i in range(0, len(parts), 2):
-        parts[i] = re.sub(r"\bAND\b", " ", parts[i])
-        parts[i] = re.sub(r"\bNOT\s+", "-", parts[i])
-    return '"'.join(parts)
-
-
 @dataclass
 class Result:
     text: list[UUID]
@@ -107,6 +89,13 @@ class Result:
     sql: int
     degraded: bool
     literal_matches: list[UUID]
+    literal_count_lower_bound: int = 0
+    raw_sql_rows: int = 0
+
+    @property
+    def single_literal_row(self) -> bool:
+        """Single scoped matching row, not established entity identity."""
+        return self.literal_count_lower_bound == 1
 
     @property
     def pool(self) -> set[UUID]:
@@ -130,11 +119,14 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, alias
             topic_values.update((alias, canonical))
     scoped = base(filters.model_copy(update={"topics": sorted(topic_values)}))
     count = 0
+    raw_rows = 0
 
     def run(statement):
-        nonlocal count
+        nonlocal count, raw_rows
         count += 1
-        return list(conn.scalars(statement))
+        rows = list(conn.scalars(statement))
+        raw_rows += len(rows)
+        return rows
 
     def fts(statement, ts, n):
         return run(
@@ -143,7 +135,7 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, alias
             .limit(n)
         )
 
-    protected = identifiers(q) if arm != "baseline" else []
+    protected = query_identifiers(q) if arm != "baseline" else []
     explicit = explicit_query(q) if arm != "baseline" else None
     joined = False
     if explicit is not None:
@@ -157,8 +149,11 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, alias
         scoped = scoped.join(P, P.c.id == A.id).where(P.c.identifiers.contains(protected))
         joined = True
         if q.strip() in protected:
-            literal = run(scoped.order_by((A.kind == "decision").desc(), A.id).limit(depth))
-            return Result(literal, [], literal, count, vector is None, literal)
+            matches = run(scoped.order_by((A.kind == "decision").desc(), A.id).limit(depth + 1))
+            literal = matches[:depth]
+            return Result(
+                literal, [], literal, count, vector is None, literal, len(matches), raw_rows
+            )
     lexical_query = explicit if explicit is not None else q
     if explicit is None and not protected:
         if q.casefold() in aliases:
@@ -166,7 +161,7 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, alias
         elif q.casefold() in aliases.values():
             lexical_query = " OR ".join([q, *[a for a, c in aliases.items() if c == q.casefold()]])
     text = fts(scoped, func.websearch_to_tsquery("simple", lexical_query), depth)
-    if not text and (fallback := _question_subject_query(lexical_query)):
+    if not text and explicit is None and (fallback := _question_subject_query(lexical_query)):
         text = fts(scoped, func.websearch_to_tsquery("simple", fallback), depth)
     if not text and explicit is None and (fallback := _multilingual_prefix_query(q)):
         text = fts(scoped, func.to_tsquery("simple", fallback), depth)
@@ -223,7 +218,7 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, alias
             .limit(depth)
         )
     fused = [x.item for x in reciprocal_rank_fusion(text, semantic)]
-    return Result(text, semantic, fused, count, vector is None, [])
+    return Result(text, semantic, fused, count, vector is None, [], raw_sql_rows=raw_rows)
 
 
 def rerank(conn, q, result, filters):
