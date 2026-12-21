@@ -639,3 +639,26 @@ async def test_new_attachment_validates_metadata_refs_but_replay_uses_stored_pay
         )
     assert (await c.temporal.attach_reviewed(accepted)).replayed
     assert await fingerprint(c, target) == before
+
+
+async def test_reviewed_receipt_distinguishes_explicit_default(integration_container):
+    c = integration_container
+    content = "Synthetic fixture has a reviewed value."
+    assertion_id = await ingest(c, content)
+    content_hash = (await fingerprint(c, assertion_id))[0]["content_hash"]
+    request = attachment(
+        assertion_id,
+        content_hash,
+        content,
+        "current",
+        "fixture",
+        key="reviewed-presence",
+        value="enabled",
+        mode="snapshot",
+    )
+    assert not (await c.temporal.attach_reviewed(request)).replayed
+    assert (await c.temporal.attach_reviewed(request)).replayed
+    raw = request.model_dump(mode="json", exclude_unset=True)
+    raw["evidence"]["temporal"]["observed_precision"] = "instant"
+    with pytest.raises(ConflictError, match="different target or payload"):
+        await c.temporal.attach_reviewed(ReviewedTemporalAttachment.model_validate(raw))

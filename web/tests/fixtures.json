@@ -523,6 +523,7 @@
           "size_bytes": 16020
         }
       ],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Nightly backup configuration retained from operator evidence.",
@@ -1085,6 +1086,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Earlier backup configuration, retained as historical evidence.",
@@ -1163,6 +1165,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Rejected option: public database access was rejected.",
@@ -1241,6 +1244,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Proposed plan: rehearse the restore procedure.",
@@ -1319,6 +1323,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Uncertain note: keyboard preference needs confirmation.",
@@ -1397,6 +1402,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Disputed report: competing evidence is retained.",
@@ -1475,6 +1481,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Operator prefers reproducible evidence.",
@@ -1553,6 +1560,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "Considered option: an alternative archive format.",
@@ -1631,6 +1639,7 @@
         "untrusted_data": true
       },
       "artifacts": [],
+      "claim_key": null,
       "confidence": 0.85,
       "confirmation_count": 3,
       "content": "<script>window.__vault_xss=1</script><img src=\"https://attack.invalid/pixel\" onerror=\"window.__vault_xss=2\">",
@@ -1703,6 +1712,7 @@
   "evidence": {
     "assertion": {
       "artifact_ids": [],
+      "claim_key": null,
       "confidence": 1.0,
       "content": "Retained synthetic backup evidence.",
       "context_id": null,
@@ -1711,6 +1721,7 @@
       "kind": "configuration",
       "last_verified_at": null,
       "observed_at": null,
+      "occurrence_id": null,
       "origin": "user",
       "provenance": [],
       "review_after": null,
@@ -1718,6 +1729,7 @@
       "sources": [],
       "status": "current",
       "supersedes_id": null,
+      "target_assertion_id": null,
       "temporal": {
         "corrects_key": null,
         "evidence_key": "backup-000",
@@ -2031,6 +2043,7 @@
       {
         "assertion": {
           "artifact_ids": [],
+          "claim_key": null,
           "confidence": 1.0,
           "content": "Retained synthetic backup evidence.",
           "context_id": null,
@@ -2039,6 +2052,7 @@
           "kind": "configuration",
           "last_verified_at": null,
           "observed_at": null,
+          "occurrence_id": null,
           "origin": "user",
           "provenance": [],
           "review_after": null,
@@ -2046,6 +2060,7 @@
           "sources": [],
           "status": "current",
           "supersedes_id": null,
+          "target_assertion_id": null,
           "temporal": {
             "corrects_key": null,
             "evidence_key": "backup-000",

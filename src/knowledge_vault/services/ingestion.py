@@ -552,7 +552,9 @@ class IngestionService:
                                 TemporalEvidenceRow, item.temporal.evidence_key
                             )
                             if prior_evidence and prior_evidence.payload_hash != _canonical_hash(
-                                item.receipt_payload()
+                                raw
+                                if prior_evidence.payload_digest_version == 2
+                                else item.receipt_payload()
                             ):
                                 raise InvalidRequestError(
                                     "evidence_key already identifies a different immutable payload"
@@ -587,7 +589,8 @@ class IngestionService:
                                     evidence_key=item.temporal.evidence_key,
                                     assertion_id=applied.assertion_id,
                                     identity_hash=item.temporal.identity.digest,
-                                    payload_hash=_canonical_hash(item.receipt_payload()),
+                                    payload_hash=_canonical_hash(raw),
+                                    payload_digest_version=2,
                                     payload=raw,
                                 )
                             )
@@ -673,11 +676,18 @@ class IngestionService:
         # The persisted normalization is a discovery fingerprint, never an identity key.
         # The batch already owns its advisory lock. Check all same-hash candidates under
         # that lock, preserving exact technical text and explicit scope.
+        predicate = (
+            AssertionRow.id == item.target_assertion_id
+            if item.target_assertion_id
+            else AssertionRow.claim_key == item.claim_key
+            if item.claim_key
+            else AssertionRow.content_hash == item.stable_hash
+        )
         candidates = list(
             await session.scalars(
                 select(AssertionRow)
                 .options(selectinload(AssertionRow.sources))
-                .where(AssertionRow.content_hash == item.stable_hash)
+                .where(predicate)
                 .order_by(AssertionRow.id)
                 .limit(201)
                 .with_for_update()
@@ -701,11 +711,7 @@ class IngestionService:
                 )
             matching = [target]
         if item.claim_key and not item.target_assertion_id:
-            keyed = await session.scalar(
-                select(AssertionRow)
-                .where(AssertionRow.claim_key == item.claim_key)
-                .with_for_update()
-            )
+            keyed = candidates[0] if candidates else None
             if keyed and keyed not in exact:
                 raise InvalidRequestError("claim_key already identifies different content")
         for row in [] if item.target_assertion_id else exact:
@@ -781,8 +787,28 @@ class IngestionService:
             ) and (
                 any(p.model_dump(mode="json") not in existing.provenance for p in item.provenance)
                 or any(
-                    not any(s.url == str(source.url) for s in existing.sources)
+                    not any(
+                        s.url == str(source.url)
+                        and all(
+                            getattr(s, name) == getattr(source, name)
+                            for name in ("title", "publisher", "retrieved_at")
+                            if name in source.model_fields_set
+                        )
+                        for s in existing.sources
+                    )
                     for source in item.sources
+                )
+                or (
+                    item.artifact_ids
+                    and not set(item.artifact_ids).issubset(
+                        set(
+                            await session.scalars(
+                                select(AssertionArtifactRow.artifact_id).where(
+                                    AssertionArtifactRow.assertion_id == existing.id
+                                )
+                            )
+                        )
+                    )
                 )
                 or any(
                     getattr(item, name) is not None

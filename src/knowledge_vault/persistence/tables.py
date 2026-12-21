@@ -276,6 +276,7 @@ class TemporalEvidenceRow(Base):
         UUID(as_uuid=True), ForeignKey("assertions.id", ondelete="CASCADE")
     )
     identity_hash: Mapped[str] = mapped_column(String(64))
+    payload_digest_version: Mapped[int] = mapped_column(Integer, server_default="1")
     payload_hash: Mapped[str] = mapped_column(String(64))
     payload: Mapped[dict[str, Any]] = mapped_column(json_type())
     recorded_at: Mapped[datetime] = mapped_column(

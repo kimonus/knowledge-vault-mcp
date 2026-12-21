@@ -23,6 +23,10 @@ def upgrade() -> None:
         "flush_batches",
         sa.Column("request_digest_version", sa.Integer(), nullable=False, server_default="1"),
     )
+    op.add_column(
+        "temporal_evidence",
+        sa.Column("payload_digest_version", sa.Integer(), nullable=False, server_default="1"),
+    )
     op.drop_constraint("assertions_content_hash_key", "assertions", type_="unique")
     op.create_index("ix_assertions_content_hash", "assertions", ["content_hash"])
     op.add_column("assertions", sa.Column("claim_key", sa.UUID(), nullable=True))
@@ -60,10 +64,12 @@ def downgrade() -> None:
     END $$""")
     op.execute("""DO $$ BEGIN
         IF EXISTS (SELECT 1 FROM ingestion_occurrences) OR EXISTS (SELECT 1 FROM assertions WHERE claim_key IS NOT NULL)
-           OR EXISTS (SELECT 1 FROM flush_batches WHERE request_digest IS NOT NULL AND request_digest_version=2) THEN
+           OR EXISTS (SELECT 1 FROM flush_batches WHERE request_digest IS NOT NULL AND request_digest_version=2)
+           OR EXISTS (SELECT 1 FROM temporal_evidence WHERE payload_digest_version=2) THEN
             RAISE EXCEPTION 'new identity or receipt data exists; restore verified backup instead';
         END IF;
     END $$""")
+    op.drop_column("temporal_evidence", "payload_digest_version")
     op.drop_column("flush_batches", "request_digest_version")
     op.drop_table("ingestion_occurrences")
     op.drop_constraint("assertions_claim_key_key", "assertions", type_="unique")

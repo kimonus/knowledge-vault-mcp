@@ -199,3 +199,14 @@ async def test_temporal_distinct_scopes_do_not_share_same_claim(integration_cont
     first_repeat = await save(c, temporal=temporal("scope-a"))
     assert first_repeat.assertion_ids == first.assertion_ids
     assert first_repeat.items[0].evidence_outcome == "replayed"
+
+
+async def test_new_source_metadata_requires_reviewed_target(integration_container):
+    c = integration_container
+    first = await save(c, sources=[{"url": "https://example.test/fixture"}])
+    source = {"url": "https://example.test/fixture", "retrieved_at": "2026-01-02T00:00:00Z"}
+    ambiguous = await save(c, sources=[source])
+    assert ambiguous.rejected_items[0].reason == "ambiguous_identity"
+    bound = await save(c, target_assertion_id=str(first.assertion_ids[0]), sources=[source])
+    assert bound.assertion_ids == first.assertion_ids
+    assert (await c.search.get(first.assertion_ids[0])).sources[0].retrieved_at is not None

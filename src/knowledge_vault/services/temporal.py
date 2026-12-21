@@ -335,7 +335,7 @@ class TemporalService:
             raise InvalidRequestError("reviewed evidence requires a dated source observation")
         if item.artifact_ids or item.supersedes_id or temporal.corrects_key:
             raise InvalidRequestError("attachment cannot alter artifacts or corrections")
-        payload = item.receipt_payload()
+        payload = item.model_dump(mode="json", exclude_unset=True)
         payload_hash = hashlib.sha256(
             json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
         ).hexdigest()
@@ -354,9 +354,17 @@ class TemporalService:
                     await maintenance_lock(session, key)
                 prior = await session.get(TemporalEvidenceRow, temporal.evidence_key)
                 if prior:
-                    if (
-                        prior.assertion_id != request.assertion_id
-                        or prior.payload_hash != payload_hash
+                    if prior.assertion_id != request.assertion_id or prior.payload_hash != (
+                        payload_hash
+                        if prior.payload_digest_version == 2
+                        else hashlib.sha256(
+                            json.dumps(
+                                item.receipt_payload(),
+                                sort_keys=True,
+                                separators=(",", ":"),
+                                default=str,
+                            ).encode()
+                        ).hexdigest()
                     ):
                         raise ConflictError(
                             "evidence_key already identifies a different target or payload"
@@ -386,7 +394,8 @@ class TemporalService:
                         assertion_id=request.assertion_id,
                         identity_hash=temporal.identity.digest,
                         payload_hash=payload_hash,
-                        payload=item.model_dump(mode="json", exclude_unset=True),
+                        payload_digest_version=2,
+                        payload=payload,
                     )
                 )
         except DBAPIError as error:

@@ -347,3 +347,18 @@ async def test_resolution_bound_fails_closed_after_complete_ingestion(integratio
     await ingest(c, [claim("source:1000", "x", "2026-01-01T00:00:00Z")])
     with pytest.raises(InvalidRequestError, match="no partial winner"):
         await resolve(c)
+
+
+async def test_temporal_receipt_distinguishes_explicit_defaults(integration_container):
+    c = integration_container
+    raw = claim("presence", "router-a", "2026-01-01T00:00:00Z")
+    first = await ingest(c, [raw])
+    assert first.counts.inserted == 1
+    assert (await ingest(c, [raw])).items[0].evidence_outcome == "replayed"
+    for changed in (
+        {**raw, "status": "current"},
+        {**raw, "temporal": {**raw["temporal"], "observed_precision": "instant"}},
+    ):
+        result = await ingest(c, [changed])
+        assert result.counts.rejected == 1
+    assert (await resolve(c)).evidence_total == 1

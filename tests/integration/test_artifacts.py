@@ -181,10 +181,12 @@ async def test_assertions_reference_artifacts_and_forgetting_removes_them(
 
     # Submitting known wording again adds the new link instead of duplicating the assertion.
     extra = await upload(container, "extra", ["x\n"], filename="x.txt")
+    new_link = assertion("The totals table lists sales by region.", [extra.artifact_id])
+    assert not await flush(container, "ambiguous-relink", [new_link])
     (confirmed_id,) = await flush(
         container,
         "relinked",
-        [assertion("The totals table lists sales by region.", [extra.artifact_id])],
+        [{**new_link, "target_assertion_id": str(first_id)}],
     )
     assert confirmed_id == first_id
     assert len((await container.search.get(first_id)).artifacts) == 2

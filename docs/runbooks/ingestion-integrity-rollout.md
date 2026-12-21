@@ -18,8 +18,8 @@ legacy text-only rows.
 The existing transaction locks are ordered by fingerprint and extended to explicit claim and
 occurrence keys; the database enforces uniqueness of non-null claim keys and occurrence receipts.
 An occurrence ID is an idempotency receipt, not a source verification claim; its digest is keyed
-with the configured pepper and deletion cascades along with its assertion. Temporal evidence
-keeps the previous immutable key and payload contract. Prior content, hashes, IDs and receipt
+with the configured pepper and deletion cascades along with its assertion. Temporal evidence keeps the previous immutable key; legacy digests remain replayable,
+while new receipts distinguish omitted fields from explicit defaults. Prior content, hashes, IDs and receipt
 payloads are not rewritten. If identity cannot be distinguished, the caller must review scope;
 no historical recovery is attempted. Sensitivity is a metadata classification, not a substitute
 for read scope. An explicit revision-checked maintenance action can lower it.
@@ -41,7 +41,7 @@ for read scope. An explicit revision-checked maintenance action can lower it.
 
 Do not start a previous writer directly against schema 0008: its global scalar lookup and
 metadata enrichment semantics are incompatible. Stop new writers first. Drain or abort staged batches before downgrade. Downgrade is transactional
-and refuses if duplicate fingerprints, explicit claim keys occurrence receipts or presence-aware correction receipts exist. For a
+and refuses if duplicate fingerprints, explicit claim keys occurrence receipts or presence-aware correction or temporal receipts exist. For a
 clean migration with none of those additions, return to 0007 and verify legacy compatibility
 before restarting the previous image. Otherwise restore a verified pre-upgrade backup into a new
 isolated database and validate before switching; separately preserve post-upgrade changes and
