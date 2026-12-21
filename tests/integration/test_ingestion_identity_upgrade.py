@@ -22,6 +22,21 @@ def test_0008_preserves_legacy_and_refuses_lossy_downgrade(postgres_url, monkeyp
     monkeypatch.setenv("KNOWLEDGE_VAULT_ENVIRONMENT", "test")
     cfg = Config("alembic.ini")
     ident = uuid4()
+    staged = uuid4()
+
+    def stage(conn):
+        conn.execute(
+            """INSERT INTO flush_batches(id,principal_id,idempotency_hash,declared_parts,
+            declared_items,state,expires_at)
+            VALUES (%s,'test-user',%s,1,1,'open',now()+interval '1 hour')""",
+            (staged, "b" * 64),
+        )
+        conn.execute(
+            """INSERT INTO flush_parts(id,batch_id,part_number,payload_hash,item_count,payload)
+            VALUES (%s,%s,1,%s,1,'[]'::jsonb)""",
+            (uuid4(), staged, "c" * 64),
+        )
+
     try:
         command.upgrade(cfg, "0007_usage_analytics")
         with psycopg.connect(url) as conn:
@@ -36,6 +51,11 @@ def test_0008_preserves_legacy_and_refuses_lossy_downgrade(postgres_url, monkeyp
                 (ident, "a" * 64),
             )
             before = conn.execute("SELECT row_to_json(a)::jsonb FROM assertions a").fetchall()
+            stage(conn)
+        with pytest.raises(DBAPIError, match="drain or abort open staged batches before upgrading"):
+            command.upgrade(cfg, "head")
+        with psycopg.connect(url) as conn:
+            conn.execute("DELETE FROM flush_batches WHERE id=%s", (staged,))
         command.upgrade(cfg, "head")
         command.check(cfg)
         with psycopg.connect(url) as conn:
@@ -45,6 +65,14 @@ def test_0008_preserves_legacy_and_refuses_lossy_downgrade(postgres_url, monkeyp
                 ).fetchall()
                 == before
             )
+        with psycopg.connect(url) as conn:
+            stage(conn)
+        with pytest.raises(
+            DBAPIError, match="drain or abort open staged batches before downgrading"
+        ):
+            command.downgrade(cfg, "0007_usage_analytics")
+        with psycopg.connect(url) as conn:
+            conn.execute("DELETE FROM flush_batches WHERE id=%s", (staged,))
         command.downgrade(cfg, "0007_usage_analytics")
         command.upgrade(cfg, "head")
         with psycopg.connect(url) as conn:

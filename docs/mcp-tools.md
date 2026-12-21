@@ -190,8 +190,12 @@ The persisted normalized hash is a discovery fingerprint, not a claim identity. 
 must match exactly; context, facet, kind, origin and any explicit identity must also be compatible.
 Supply a stable optional `claim_key` (UUID) for an individual object/event/claim when wording alone
 cannot distinguish instances. Reuse it for that same exact claim, and use a distinct key for a
-new instance. An ambiguous match is rejected per item; an unscoped legacy text-only match returns
-`identity_basis: unscoped_text` and requires readback. A different original spelling is not merged.
+new instance. For a reviewed existing unkeyed claim, supply `target_assertion_id` with exactly
+its original content and compatible supplied scope to enrich it. New sources/dates on a legacy
+text-only repeat without explicit binding are rejected rather than guessed. An ambiguous match
+is rejected per item; an unscoped legacy text-only match returns
+`identity_basis: unscoped_text` and requires readback. A context-only match also requires readback,
+not proof of entity identity. A different original spelling is not merged.
 No repeated mention alone raises confidence or changes uncertain/disputed to current. Use the
 revision-checked metadata update for a reviewed epistemic change or the existing explicit
 correction operation. Sensitivity can increase on repeat; lowering it requires explicit metadata
@@ -200,7 +204,10 @@ within bounded capacities; conflicting values are reported in `ignored_fields` r
 
 A stable optional `occurrence_id` (UUID) identifies one delivered unstructured assertion payload
 across batches. Exact replays return `occurrence_outcome: replayed`; conflicting reuse is rejected.
-A new occurrence does not establish independent verification. Structured temporal observations
+A new occurrence does not establish independent verification. Different explicit scalar dates
+on the same occurrence-bearing claim are rejected: use structured temporal evidence (where
+applicable) or a genuinely distinct claim key. Legacy claim_key remains null; explicit target
+binding does not assign a new key to an old claim. Structured temporal observations
 instead use their immutable `temporal.evidence_key`. Batch idempotency is unchanged.
 
 A client that flushes repeatedly therefore reconciles first:
@@ -312,7 +319,7 @@ input order:
   reconciliation; `occurrence_outcome` reports the stable occurrence receipt.
 
 `readback_ids` lists, once each, the assertion IDs of the items that have `ignored_fields` or
-`conflict_ids` or an unscoped text-only match. These are the only records whose stored state can differ from what the client
+`conflict_ids`, a text/context-only match, or an occurrence replay. These are the only records whose stored state can differ from what the client
 submitted, so they are the only ones worth reading after a commit. It is empty for a flush that
 only inserted records, including one that superseded others.
 

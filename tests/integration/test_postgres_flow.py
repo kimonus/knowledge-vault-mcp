@@ -303,6 +303,7 @@ async def test_boundary_validation_enrichment_filters_and_pagination(integration
     enriched = item(
         "The user writes software.",
         confidence=0.9,
+        target_assertion_id=first_result.assertion_ids[0],
         topics=["work", "python"],
         sources=[
             {"url": "https://source.example/one", "title": "One"},

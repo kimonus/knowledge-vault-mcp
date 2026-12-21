@@ -163,7 +163,8 @@ checklist with the vault before beginning.
 3. Decide for each checklist entry:
    - **Already stored**—same meaning and same object/event/scope: do not submit it. List the ID.
      Submit again for a new observation, source or topic; copy the original `content` and reviewed
-     identity exactly. When `truncated`, read the full text first. An ambiguous match requires
+     identity exactly. Use `target_assertion_id` for a reviewed existing unkeyed claim. When
+     `truncated`, read the full text first. An ambiguous match requires
      clarification, not a guessed identity. Use explicit reviewed metadata maintenance for
      confidence/status changes or sensitivity reduction. A repeat is not independent evidence.
    - **New**: submit it.

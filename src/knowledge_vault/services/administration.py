@@ -60,8 +60,8 @@ def _temporal_retirement_targets(assertion_ids: list[UUID]) -> Any:
             target.assertion_id.notin_(assertion_ids),
             removed.payload["temporal"]["mode"].as_string() == "correction",
             removed.payload["evidence_state"].as_string().in_(["reported", "verified"]),
-            removed.payload["status"].as_string() == "current",
-            removed.payload["confidence"].as_float() > 0,
+            func.coalesce(removed.payload["status"].as_string(), "current") == "current",
+            func.coalesce(removed.payload["confidence"].as_float(), 1.0) > 0,
             removed.payload["origin"]
             .as_string()
             .in_(["user", "joint", "external_source", "artifact"]),
@@ -94,14 +94,17 @@ class AdministrationService:
             raise InvalidRequestError(
                 "a correction must identify supersedes_id or temporal.corrects_key"
             )
-        payload = correction.receipt_payload()
+        payload = correction.model_dump(mode="json", exclude_unset=True)
         batch = await self._ingestion.begin(
-            principal_id, idempotency_key, 1, 1, receipt_payload=payload
+            principal_id,
+            idempotency_key,
+            1,
+            1,
+            receipt_payload=payload,
+            legacy_receipt_payload=correction.receipt_payload(),
         )
         try:
-            await self._ingestion.append(
-                principal_id, batch.id, 1, [correction.model_dump(mode="json", exclude_unset=True)]
-            )
+            await self._ingestion.append(principal_id, batch.id, 1, [payload])
         except ConflictError:
             # Prior/concurrent identical calls may have committed; begin checked the digest.
             return await self._ingestion.commit(principal_id, batch.id)

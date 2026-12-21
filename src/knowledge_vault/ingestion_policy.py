@@ -141,7 +141,8 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
     the resolver groups equal values without inventing transitions.
   - Same wording is not enough: compare the object, event, context, facet and claim_key first.
     Only the same claim needs no submission. For a new source occurrence or extra source/topic,
-    copy original content and reviewed identity exactly; use stable occurrence_id for retries.
+    copy original content and reviewed identity exactly; use target_assertion_id for reviewed
+    existing unkeyed claims and stable occurrence_id for retries.
     Distinct instances may have distinct claim_key UUIDs even if their text is identical.
     Use get_knowledge for truncated text. Never change technical identifier casing.
   - No match covers it: submit it.
@@ -157,7 +158,7 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   information that the vault does not hold. If the check fails, flush the whole plan and report
   that reconciliation was skipped.
 - Matching uses original text plus compatible scope/identity, not normalization or similarity.
-  An ambiguous identity is rejected; unscoped legacy text-only matches require readback.
+  An ambiguous identity is rejected; unkeyed text/context-only matches require readback.
   Enrichment preserves sources, provenance and stronger sensitivity, not wording or epistemic
   promotion. Use reviewed metadata maintenance for confidence/status or to lower sensitivity.
   Temporal evidence uses exact property identity and immutable evidence_key; legacy possible

@@ -8,7 +8,12 @@ source identity nor preserve existing hash preconditions. Disabling dedup entire
 retry behavior. A composite of mutable metadata alone cannot identify independent equal-text
 events; optional stable claim keys, exact original text, context/facet and temporal identity offer
 explicit distinctions. Old clients can submit the old minimum shape; text-only matches are
-reported as such, require readback, and do not increase epistemic confidence.
+reported as such, require readback, and do not increase epistemic confidence. Explicitly reviewed
+`target_assertion_id` permits enrichment of an existing legacy row without assigning a claim key.
+Without explicit binding, new sources, provenance and dates are rejected rather than guessed.
+The old unscoped/one-context repeat remains a tentative duplicate receipt; it is not proof of
+real-world identity. Structured temporal observations do not automatically adopt new current
+legacy text-only rows.
 
 The existing transaction locks are ordered by fingerprint and extended to explicit claim and
 occurrence keys; the database enforces uniqueness of non-null claim keys and occurrence receipts.
@@ -35,8 +40,8 @@ for read scope. An explicit revision-checked maintenance action can lower it.
 ## Rollback
 
 Do not start a previous writer directly against schema 0008: its global scalar lookup and
-metadata enrichment semantics are incompatible. Stop new writers first. Downgrade is transactional
-and refuses if duplicate fingerprints, explicit claim keys or occurrence receipts exist. For a
+metadata enrichment semantics are incompatible. Stop new writers first. Drain or abort staged batches before downgrade. Downgrade is transactional
+and refuses if duplicate fingerprints, explicit claim keys occurrence receipts or presence-aware correction receipts exist. For a
 clean migration with none of those additions, return to 0007 and verify legacy compatibility
 before restarting the previous image. Otherwise restore a verified pre-upgrade backup into a new
 isolated database and validate before switching; separately preserve post-upgrade changes and

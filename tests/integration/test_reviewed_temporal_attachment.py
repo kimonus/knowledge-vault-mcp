@@ -471,7 +471,14 @@ async def test_flush_and_admin_attachment_share_key_lock(integration_container):
         else:
             assert not isinstance(attached, Exception)
             assert not isinstance(flushed, Exception)
-            assert attached.replayed != (flushed.items[0].evidence_outcome == "replayed")
+            # If flush won the advisory lock it cannot infer a legacy identity from text;
+            # it rejects and the explicit admin attachment succeeds. If attachment won,
+            # the exact evidence replay is accepted without creating a new assertion.
+            assert not attached.replayed
+            if flushed.items:
+                assert flushed.items[0].evidence_outcome == "replayed"
+            else:
+                assert flushed.counts.rejected == 1
 
 
 async def test_attachment_races_metadata_update_and_replays_after_change(integration_container):

@@ -127,6 +127,12 @@ class AssertionInput(KnowledgeMetadata):
             "Reuse for the same exact claim; distinct events use distinct keys."
         ),
     )
+    target_assertion_id: UUID | None = Field(
+        default=None,
+        description=(
+            "Explicit reviewed assertion to enrich; original content and supplied scope must match."
+        ),
+    )
     occurrence_id: UUID | None = Field(
         default=None,
         description=(
@@ -148,6 +154,10 @@ class AssertionInput(KnowledgeMetadata):
 
     @model_validator(mode="after")
     def validate_semantics(self) -> "AssertionInput":
+        if self.target_assertion_id and (self.temporal or self.supersedes_id):
+            raise ValueError(
+                "explicit enrichment target cannot be used with temporal evidence or supersession"
+            )
         if self.temporal:
             if self.occurrence_id:
                 raise ValueError("temporal evidence uses evidence_key instead of occurrence_id")
@@ -174,13 +184,22 @@ class AssertionInput(KnowledgeMetadata):
                 raise ValueError(f"suspected {secret}; store only a reference to the secret")
         if self.valid_from and self.valid_to and self.valid_to <= self.valid_from:
             raise ValueError("valid_to must be later than valid_from")
-        self.topics = list(dict.fromkeys(self.topics))
+        object.__setattr__(self, "topics", list(dict.fromkeys(self.topics)))
         # One provenance row per URL: a repeated URL would violate the database constraint.
         unique_sources: dict[str, SourceInput] = {}
         for source in self.sources:
-            unique_sources.setdefault(str(source.url), source)
-        self.sources = list(unique_sources.values())
-        self.artifact_ids = list(dict.fromkeys(self.artifact_ids))
+            prior = unique_sources.get(str(source.url))
+            if prior is None:
+                unique_sources[str(source.url)] = source
+                continue
+            for name in ("title", "publisher", "retrieved_at"):
+                if name not in source.model_fields_set:
+                    continue
+                if name in prior.model_fields_set and getattr(prior, name) != getattr(source, name):
+                    raise ValueError("conflicting metadata for the same source URL")
+                setattr(prior, name, getattr(source, name))
+        object.__setattr__(self, "sources", list(unique_sources.values()))
+        object.__setattr__(self, "artifact_ids", list(dict.fromkeys(self.artifact_ids)))
         if self.status is AssertionStatus.SUPERSEDED and self.supersedes_id:
             raise ValueError("a new correction cannot itself be submitted as superseded")
         if self.evidence_state == "verified" and (
@@ -198,7 +217,11 @@ class AssertionInput(KnowledgeMetadata):
 
     def receipt_payload(self) -> dict[str, Any]:
         # Preserve the v0007 canonical payload for historical temporal/correction receipts.
-        excluded = {name for name in ("claim_key", "occurrence_id") if getattr(self, name) is None}
+        excluded = {
+            name
+            for name in ("claim_key", "occurrence_id", "target_assertion_id")
+            if getattr(self, name) is None
+        }
         return self.model_dump(mode="json", exclude=excluded)
 
     @property
@@ -296,7 +319,7 @@ class CommitItem(BaseModel):
     ignored_fields: list[str] = Field(default_factory=list)
     evidence_key: str | None = None
     evidence_outcome: Literal["inserted", "replayed"] | None = None
-    identity_basis: Literal["scoped", "unscoped_text", "claim_key"] | None = None
+    identity_basis: Literal["scoped", "unscoped_text", "claim_key", "explicit_target"] | None = None
     occurrence_outcome: Literal["inserted", "replayed"] | None = None
 
 

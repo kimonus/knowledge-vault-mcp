@@ -89,7 +89,7 @@ class _Applied:
     conflict_ids: list[UUID]
     superseded_id: UUID | None = None
     ignored_fields: list[str] = field(default_factory=list[str])
-    identity_basis: Literal["scoped", "unscoped_text", "claim_key"] | None = None
+    identity_basis: Literal["scoped", "unscoped_text", "claim_key", "explicit_target"] | None = None
 
 
 # Match fixed validator messages, never use arbitrary messages or paths as metric labels.
@@ -116,6 +116,18 @@ _REJECTION_REASONS = {
     "workflow state does not apply to this assertion kind": (
         "workflow_kind_mismatch",
         "workflow_state",
+    ),
+    "new evidence needs an explicit claim_key or reviewed target_assertion_id": (
+        "ambiguous_identity",
+        "target_assertion_id",
+    ),
+    "explicit enrichment target does not match content or scope": (
+        "ambiguous_identity",
+        "target_assertion_id",
+    ),
+    "distinct dated evidence requires structured temporal evidence or a distinct claim_key": (
+        "ambiguous_identity",
+        "observed_at",
     ),
     "claim identity is ambiguous; supply or review its scope": ("ambiguous_identity", "context_id"),
     "claim identity candidate limit exceeded; review its scope": (
@@ -232,6 +244,7 @@ class IngestionService:
         declared_items: int,
         *,
         receipt_payload: dict[str, Any] | None = None,
+        legacy_receipt_payload: dict[str, Any] | None = None,
     ) -> FlushBatchRow:
         if not idempotency_key or len(idempotency_key) > 200:
             raise InvalidRequestError("idempotency_key must contain 1 through 200 characters")
@@ -255,6 +268,15 @@ class IngestionService:
             if receipt_payload is not None
             else None
         )
+        legacy_digest = (
+            hmac.new(
+                self._settings.token_pepper.encode(),
+                _canonical_hash(legacy_receipt_payload).encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            if legacy_receipt_payload is not None
+            else None
+        )
         for _ in range(2):
             try:
                 async with self._sessions.begin() as session:
@@ -268,7 +290,13 @@ class IngestionService:
                         if (
                             existing.declared_parts != declared_parts
                             or existing.declared_items != declared_items
-                            or existing.request_digest != request_digest
+                            or existing.request_digest
+                            != (
+                                legacy_digest
+                                if existing.request_digest_version == 1
+                                and legacy_digest is not None
+                                else request_digest
+                            )
                         ):
                             raise ConflictError(
                                 "idempotency key was already used with different totals or request"
@@ -279,6 +307,7 @@ class IngestionService:
                         principal_id=principal_id,
                         idempotency_hash=key_hash,
                         request_digest=request_digest,
+                        request_digest_version=2,
                         declared_parts=declared_parts,
                         declared_items=declared_items,
                         expires_at=datetime.now(UTC)
@@ -534,7 +563,13 @@ class IngestionService:
                         global_index += 1
                         continue
                     if prior_occurrence:
-                        applied = _Applied(prior_occurrence.assertion_id, "confirmed_existing", [])
+                        applied = _Applied(
+                            prior_occurrence.assertion_id,
+                            "confirmed_existing",
+                            [],
+                            ignored_fields=prior_occurrence.diagnostics.get("ignored_fields", []),
+                            identity_basis=prior_occurrence.diagnostics.get("identity_basis"),
+                        )
                     elif prior_evidence:
                         applied = _Applied(prior_evidence.assertion_id, "confirmed_existing", [])
                     else:
@@ -553,7 +588,7 @@ class IngestionService:
                                     assertion_id=applied.assertion_id,
                                     identity_hash=item.temporal.identity.digest,
                                     payload_hash=_canonical_hash(item.receipt_payload()),
-                                    payload=item.receipt_payload(),
+                                    payload=raw,
                                 )
                             )
                             await session.flush()
@@ -563,6 +598,10 @@ class IngestionService:
                                 id=item.occurrence_id,
                                 assertion_id=applied.assertion_id,
                                 payload_hash=occurrence_digest,
+                                diagnostics={
+                                    "ignored_fields": applied.ignored_fields,
+                                    "identity_basis": applied.identity_basis,
+                                },
                             )
                         )
                         await session.flush()
@@ -607,7 +646,8 @@ class IngestionService:
                         for entry in items
                         if entry.ignored_fields
                         or entry.conflict_ids
-                        or entry.identity_basis == "unscoped_text"
+                        or entry.identity_basis in ("unscoped_text", "scoped")
+                        or entry.occurrence_outcome == "replayed"
                     )
                 ),
                 conflict_ids=conflict_ids,
@@ -647,8 +687,20 @@ class IngestionService:
             raise InvalidRequestError("claim identity candidate limit exceeded; review its scope")
         exact = [row for row in candidates if row.content == item.content]
         matching = []
+        legacy_temporal_ambiguity = False
         keyed = None
-        if item.claim_key:
+        if item.target_assertion_id:
+            target = next((row for row in exact if row.id == item.target_assertion_id), None)
+            if target is None or any(
+                getattr(target, name) != getattr(item, name)
+                for name in ("kind", "origin", "context_id", "facet", "claim_key")
+                if name in item.model_fields_set
+            ):
+                raise InvalidRequestError(
+                    "explicit enrichment target does not match content or scope"
+                )
+            matching = [target]
+        if item.claim_key and not item.target_assertion_id:
             keyed = await session.scalar(
                 select(AssertionRow)
                 .where(AssertionRow.claim_key == item.claim_key)
@@ -656,7 +708,7 @@ class IngestionService:
             )
             if keyed and keyed not in exact:
                 raise InvalidRequestError("claim_key already identifies different content")
-        for row in exact:
+        for row in [] if item.target_assertion_id else exact:
             if row.claim_key != item.claim_key:
                 continue
             if row.context_id != item.context_id or row.facet != item.facet:
@@ -671,27 +723,42 @@ class IngestionService:
             if item.temporal:
                 if identities and identities != {item.temporal.identity.digest}:
                     continue
+                if (
+                    not identities
+                    and not item.claim_key
+                    and row.status != AssertionStatus.SUPERSEDED
+                ):
+                    legacy_temporal_ambiguity = True
+                    continue
             elif identities:
                 continue
             if row.kind != item.kind or row.origin != item.origin:
                 continue
             matching.append(row)
+        if legacy_temporal_ambiguity and not matching:
+            raise InvalidRequestError(
+                "legacy text match requires reviewed temporal attachment or a distinct claim_key"
+            )
         if keyed and not matching:
             raise InvalidRequestError("claim_key already identifies different scope or metadata")
-        if not item.claim_key and (
-            len(matching) > 1
-            or (
-                exact
-                and not item.temporal
-                and item.context_id is None
-                and (not matching or len(exact) > len(matching))
-            )
-            or (
-                not matching
-                and exact
-                and not item.temporal
-                and any(
-                    row.context_id is None or row.context_id == item.context_id for row in exact
+        if (
+            not item.target_assertion_id
+            and not item.claim_key
+            and (
+                len(matching) > 1
+                or (
+                    exact
+                    and not item.temporal
+                    and item.context_id is None
+                    and (not matching or len(exact) > len(matching))
+                )
+                or (
+                    not matching
+                    and exact
+                    and not item.temporal
+                    and any(
+                        row.context_id is None or row.context_id == item.context_id for row in exact
+                    )
                 )
             )
         ):
@@ -706,6 +773,35 @@ class IngestionService:
                 raise ConflictError(
                     "legacy claim is superseded; review its correction history "
                     "before temporal enrichment"
+                )
+            # Scope/context alone is not proof of an entity occurrence. Keep safe legacy repeats,
+            # but require a deliberately reviewed target or claim key before adding source evidence.
+            if not (
+                item.claim_key or item.target_assertion_id or item.temporal or item.supersedes_id
+            ) and (
+                any(p.model_dump(mode="json") not in existing.provenance for p in item.provenance)
+                or any(
+                    not any(s.url == str(source.url) for s in existing.sources)
+                    for source in item.sources
+                )
+                or any(
+                    getattr(item, name) is not None
+                    and getattr(item, name) != getattr(existing, name)
+                    for name in ("observed_at", "valid_from", "valid_to")
+                )
+            ):
+                raise InvalidRequestError(
+                    "new evidence needs an explicit claim_key or reviewed target_assertion_id"
+                )
+            if item.occurrence_id and any(
+                getattr(existing, name) is not None
+                and getattr(item, name) is not None
+                and getattr(existing, name) != getattr(item, name)
+                for name in ("observed_at", "valid_from", "valid_to")
+            ):
+                raise InvalidRequestError(
+                    "distinct dated evidence requires structured temporal evidence "
+                    "or a distinct claim_key"
                 )
             changed = False
             if item.supersedes_id:
@@ -730,7 +826,9 @@ class IngestionService:
                 [],
                 item.supersedes_id,
                 self._ignored_fields(existing, item),
-                "claim_key"
+                "explicit_target"
+                if item.target_assertion_id
+                else "claim_key"
                 if item.claim_key
                 else "scoped"
                 if item.context_id or item.temporal
@@ -837,7 +935,7 @@ class IngestionService:
             not any(
                 s.url == str(source.url)
                 and all(
-                    getattr(source, name) is None or getattr(s, name) == getattr(source, name)
+                    name not in source.model_fields_set or getattr(s, name) == getattr(source, name)
                     for name in ("title", "publisher", "retrieved_at")
                 )
                 for s in existing.sources
@@ -957,7 +1055,7 @@ class IngestionService:
         if existing.valid_from and existing.valid_to and existing.valid_to <= existing.valid_from:
             raise InvalidRequestError("valid_to must be later than valid_from")
         by_url = {source.url: source for source in existing.sources}
-        if len(set(by_url) | {str(s.url) for s in item.sources}) > 16:
+        if len(set(by_url) | {str(s.url) for s in item.sources}) > max(16, len(by_url)):
             raise InvalidRequestError("source capacity exceeded; review existing evidence")
         for source in item.sources:
             prior = by_url.get(str(source.url))

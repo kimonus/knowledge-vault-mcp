@@ -599,7 +599,17 @@ async def test_repeated_source_urls_commit_once_and_other_violations_are_not_ret
     ]
 
     more = [{"url": "https://example.org/b"}, {"url": "https://example.org/b"}]
-    enriched = await flush(container, "dup-enrich", [item("Has a repeated source.", sources=more)])
+    enriched = await flush(
+        container,
+        "dup-enrich",
+        [
+            item(
+                "Has a repeated source.",
+                sources=more,
+                target_assertion_id=str(result.assertion_ids[0]),
+            )
+        ],
+    )
     assert enriched.counts.enriched_updated == 1
     assert await count(container, SourceRow) == 2
 

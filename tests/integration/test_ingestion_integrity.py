@@ -99,3 +99,103 @@ async def test_concurrent_occurrence_replay(integration_container):
     assert len({r.assertion_ids[0] for r in results}) == 1
     assert sum(r.counts.inserted for r in results) == 1
     assert sum(r.items[0].occurrence_outcome == "replayed" for r in results) == 5
+
+
+async def test_correction_receipt_distinguishes_omission(integration_container):
+    from knowledge_vault.domain.models import AssertionInput
+    from knowledge_vault.services.errors import ConflictError
+
+    c = integration_container
+    first = await save(c, confidence=0.3)
+    other = await save(
+        c, content="A separate fixture claim.", supersedes_id=str(first.assertion_ids[0])
+    )
+    raw = {
+        "content": "The fixture is enabled.",
+        "kind": "configuration",
+        "origin": "user",
+        "supersedes_id": str(other.assertion_ids[0]),
+    }
+    result = await c.administration.correct(
+        "test-user", "correction-presence", AssertionInput.model_validate(raw)
+    )
+    assert (await c.search.get(result.assertion_ids[0])).confidence == 0.3
+    assert (
+        await c.administration.correct(
+            "test-user", "correction-presence", AssertionInput.model_validate(raw)
+        )
+        == result
+    )
+    with pytest.raises(ConflictError, match="different totals or request"):
+        await c.administration.correct(
+            "test-user",
+            "correction-presence",
+            AssertionInput.model_validate({**raw, "confidence": 1.0}),
+        )
+
+
+async def test_context_does_not_authorize_novel_evidence(integration_container):
+    c = integration_container
+    context = uuid4()
+    await c.maintenance.context(ContextInput(id=context, name="shared context"))
+    first = await save(c, context_id=str(context), observed_at="2026-01-01T00:00:00Z")
+    repeated = await save(c, context_id=str(context), observed_at="2026-01-02T00:00:00Z")
+    assert repeated.rejected_items[0].reason == "ambiguous_identity"
+    bound = await save(
+        c,
+        target_assertion_id=str(first.assertion_ids[0]),
+        provenance=[{"kind": "file", "locator": "fixture-observation.md"}],
+    )
+    assert bound.assertion_ids == first.assertion_ids
+    assert bound.items[0].identity_basis == "explicit_target"
+    assert len((await c.search.get(first.assertion_ids[0])).provenance) == 1
+    distinct = await save(
+        c, context_id=str(context), claim_key=str(uuid4()), observed_at="2026-01-02T00:00:00Z"
+    )
+    assert distinct.assertion_ids != first.assertion_ids
+
+
+async def test_occurrence_replay_retains_diagnostic(integration_container):
+    c = integration_container
+    key = str(uuid4())
+    first = await save(c, claim_key=key, confidence=0.3, sensitivity="private")
+    payload = {
+        "claim_key": key,
+        "occurrence_id": str(uuid4()),
+        "confidence": 1.0,
+        "sensitivity": "normal",
+    }
+    one = await save(c, **payload)
+    replay = await save(c, **payload)
+    assert one.assertion_ids == replay.assertion_ids == first.assertion_ids
+    assert replay.items[0].occurrence_outcome == "replayed"
+    assert (
+        set(one.items[0].ignored_fields)
+        == set(replay.items[0].ignored_fields)
+        == {"confidence", "sensitivity"}
+    )
+    assert replay.readback_ids == first.assertion_ids
+
+
+async def test_temporal_distinct_scopes_do_not_share_same_claim(integration_container):
+    c = integration_container
+
+    def temporal(scope):
+        return {
+            "identity": {
+                "subject": "fixture",
+                "property": "mode",
+                "scope": scope,
+                "state_type": "configuration",
+            },
+            "evidence_key": scope,
+            "value": "enabled",
+            "mode": "snapshot",
+        }
+
+    first = await save(c, temporal=temporal("scope-a"))
+    second = await save(c, temporal=temporal("scope-b"))
+    assert first.assertion_ids != second.assertion_ids
+    first_repeat = await save(c, temporal=temporal("scope-a"))
+    assert first_repeat.assertion_ids == first.assertion_ids
+    assert first_repeat.items[0].evidence_outcome == "replayed"

@@ -258,6 +258,7 @@ class IngestionOccurrenceRow(Base):
         UUID(as_uuid=True), ForeignKey("assertions.id", ondelete="CASCADE"), index=True
     )
     payload_hash: Mapped[str] = mapped_column(String(64))
+    diagnostics: Mapped[dict[str, Any]] = mapped_column(json_type())
 
 
 class TemporalEvidenceRow(Base):
@@ -326,6 +327,7 @@ class FlushBatchRow(Base):
     principal_id: Mapped[str] = mapped_column(String(128))
     idempotency_hash: Mapped[str] = mapped_column(String(64))
     request_digest: Mapped[str | None] = mapped_column(String(64))
+    request_digest_version: Mapped[int] = mapped_column(Integer, server_default="1")
     declared_parts: Mapped[int] = mapped_column(Integer)
     declared_items: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(20), default="open")

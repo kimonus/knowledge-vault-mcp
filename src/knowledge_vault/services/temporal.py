@@ -386,7 +386,7 @@ class TemporalService:
                         assertion_id=request.assertion_id,
                         identity_hash=temporal.identity.digest,
                         payload_hash=payload_hash,
-                        payload=payload,
+                        payload=item.model_dump(mode="json", exclude_unset=True),
                     )
                 )
         except DBAPIError as error:
@@ -411,6 +411,8 @@ class TemporalService:
             raise InvalidRequestError("structured temporal evidence is required")
         if target is None:
             raise NotFoundError("target assertion was not found")
+        if item.claim_key is not None and item.claim_key != target.claim_key:
+            raise ConflictError("reviewed evidence claim_key does not match target identity")
         if target.content_hash != request.expected_content_hash:
             raise ConflictError("target assertion content hash changed")
         if (item.content, item.kind, item.origin, item.status) != (
@@ -498,9 +500,12 @@ class TemporalService:
                         AssertionRow.id.in_(
                             select(TemporalEvidenceRow.assertion_id).where(
                                 TemporalEvidenceRow.payload["observed_at"].as_string().is_not(None),
-                                TemporalEvidenceRow.payload["temporal"][
-                                    "observed_precision"
-                                ].as_string()
+                                func.coalesce(
+                                    TemporalEvidenceRow.payload["temporal"][
+                                        "observed_precision"
+                                    ].as_string(),
+                                    "instant",
+                                )
                                 != "unknown",
                             )
                         ),
