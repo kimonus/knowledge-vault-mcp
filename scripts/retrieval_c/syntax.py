@@ -11,7 +11,10 @@ def identifiers(text: str) -> list[str]:
     return list(dict.fromkeys(ID.findall(text)))
 
 
-OPERATOR = re.compile(r"\b(?:AND|OR|NOT)\b", re.IGNORECASE)
+# Uppercase AND is the explicit request for conjunction. Natural lowercase/mixed
+# "and" alone has no unambiguous Boolean marker. OR/NOT retain case-insensitive
+# routing; inside strict syntax, all three operators are normalized.
+EXPLICIT_OPERATOR = re.compile(r"\b(?:AND|(?i:OR|NOT))\b")
 TOKEN = re.compile(r'"[^"\n]+"|[^\s"]+')
 ATOM = re.compile(r"-?[^\W_]+(?:[._/-][^\W_]+)*\Z")
 
@@ -23,7 +26,11 @@ def query_identifiers(query: str) -> list[str]:
 
 def explicit_query(query: str) -> str | None:
     """Normalize a small lexical grammar or reject unsupported explicit syntax."""
-    if '"' not in query and not OPERATOR.search(query) and not re.search(r"(?<!\S)-", query):
+    if (
+        '"' not in query
+        and not EXPLICIT_OPERATOR.search(query)
+        and not re.search(r"(?<!\S)-", query)
+    ):
         # Parentheses alone may be natural punctuation in the frozen PL questions.
         if any(c in query for c in "|&!"):
             raise ValueError("unsupported experimental Boolean expression")
