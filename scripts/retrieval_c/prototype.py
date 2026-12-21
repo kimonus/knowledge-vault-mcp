@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from math import ceil
 from uuid import UUID
 
+from scripts.retrieval_c.syntax import explicit_query, query_identifiers
 from sqlalchemy import Column, MetaData, String, Table, case, func
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
@@ -22,8 +23,6 @@ from knowledge_vault.services.search import (
     _multilingual_prefix_query,
     _question_subject_query,
 )
-
-from scripts.retrieval_c.syntax import explicit_query, identifiers, query_identifiers
 
 P = Table(
     "kv_c_projection_v1",

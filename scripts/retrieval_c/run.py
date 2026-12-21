@@ -14,7 +14,8 @@ from unittest.mock import patch
 import numpy as np
 import psycopg
 from scripts.retrieval_c.fixtures import growth, independent, public
-from scripts.retrieval_c.prototype import P, cues, identifiers, rerank, retrieve
+from scripts.retrieval_c.prototype import P, cues, rerank, retrieve
+from scripts.retrieval_c.syntax import identifiers
 from sqlalchemy import create_engine
 
 from knowledge_vault.config import Settings

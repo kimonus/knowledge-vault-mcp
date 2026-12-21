@@ -17,7 +17,7 @@ def require_pool(result, required, allowed):
 def public_real_scope(engine, pg, records, queries, vectors, model, seed):
     """Actual cached exclusion vector; new lexical-only positive row has no fake vector."""
     positive = Record("Для воробьёв подготовили овёс.", topics=("fixture",))
-    seed(pg, engine, records + [positive], vectors)
+    seed(pg, engine, [*records, positive], vectors)
     forbidden = records[0].id
     q = queries[9].text
     with engine.connect() as conn:
