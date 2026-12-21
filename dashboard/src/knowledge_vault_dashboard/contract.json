@@ -1238,6 +1238,19 @@
             "title": "Artifacts",
             "type": "array"
           },
+          "claim_key": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Claim Key"
+          },
           "confidence": {
             "title": "Confidence",
             "type": "number"
@@ -3238,6 +3251,20 @@
                 "title": "Artifact Ids",
                 "type": "array"
               },
+              "claim_key": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Stable identity of one claim/instance, not a delivery ID. Reuse for the same exact claim; distinct events use distinct keys.",
+                "title": "Claim Key"
+              },
               "confidence": {
                 "default": 1.0,
                 "maximum": 1.0,
@@ -3321,6 +3348,20 @@
                 "default": null,
                 "title": "Observed At"
               },
+              "occurrence_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Stable ID of a source occurrence; reuse for exact delivery retries across batches. A new ID is not proof of independent verification.",
+                "title": "Occurrence Id"
+              },
               "origin": {
                 "$ref": "#/$defs/AssertionOrigin"
               },
@@ -3375,6 +3416,20 @@
                 ],
                 "default": null,
                 "title": "Supersedes Id"
+              },
+              "target_assertion_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Explicit reviewed assertion to enrich; original content and supplied scope must match.",
+                "title": "Target Assertion Id"
               },
               "temporal": {
                 "anyOf": [
@@ -4075,6 +4130,20 @@
                 "title": "Artifact Ids",
                 "type": "array"
               },
+              "claim_key": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Stable identity of one claim/instance, not a delivery ID. Reuse for the same exact claim; distinct events use distinct keys.",
+                "title": "Claim Key"
+              },
               "confidence": {
                 "default": 1.0,
                 "maximum": 1.0,
@@ -4158,6 +4227,20 @@
                 "default": null,
                 "title": "Observed At"
               },
+              "occurrence_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Stable ID of a source occurrence; reuse for exact delivery retries across batches. A new ID is not proof of independent verification.",
+                "title": "Occurrence Id"
+              },
               "origin": {
                 "$ref": "#/$defs/AssertionOrigin"
               },
@@ -4212,6 +4295,20 @@
                 ],
                 "default": null,
                 "title": "Supersedes Id"
+              },
+              "target_assertion_id": {
+                "anyOf": [
+                  {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Explicit reviewed assertion to enrich; original content and supplied scope must match.",
+                "title": "Target Assertion Id"
               },
               "temporal": {
                 "anyOf": [

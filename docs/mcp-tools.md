@@ -186,12 +186,29 @@ Timestamps without a UTC offset are interpreted as UTC.
 
 ### Incremental flushes
 
-The server merges only assertions whose content is identical after Unicode, case and whitespace
-normalization. Such a match is counted as `confirmed_existing`, or as `enriched_updated` when it
-added topics, sources, artifact links or a higher confidence, or raised an uncertain or disputed
-status to current. Enrichment never changes wording. The same fact in other words is inserted as a
-new record, and a possible conflict is recorded only between statements that differ by a negation.
-The server never merges or supersedes by similarity.
+The persisted normalized hash is a discovery fingerprint, not a claim identity. Original content
+must match exactly; context, facet, kind, origin and any explicit identity must also be compatible.
+Supply a stable optional `claim_key` (UUID) for an individual object/event/claim when wording alone
+cannot distinguish instances. Reuse it for that same exact claim, and use a distinct key for a
+new instance. For a reviewed existing unkeyed claim, supply `target_assertion_id` with exactly
+its original content and compatible supplied scope to enrich it. New sources/dates on a legacy
+text-only repeat without explicit binding are rejected rather than guessed. An ambiguous match
+is rejected per item; an unscoped legacy text-only match returns
+`identity_basis: unscoped_text` and requires readback. A context-only match also requires readback,
+not proof of entity identity. A different original spelling is not merged.
+No repeated mention alone raises confidence or changes uncertain/disputed to current. Use the
+revision-checked metadata update for a reviewed epistemic change or the existing explicit
+correction operation. Sensitivity can increase on repeat; lowering it requires explicit metadata
+maintenance. Omitted metadata is not a request to change it. New sources and provenance are merged
+within bounded capacities; conflicting values are reported in `ignored_fields` rather than overwritten.
+
+A stable optional `occurrence_id` (UUID) identifies one delivered unstructured assertion payload
+across batches. Exact replays return `occurrence_outcome: replayed`; conflicting reuse is rejected.
+A new occurrence does not establish independent verification. Different explicit scalar dates
+on the same occurrence-bearing claim are rejected: use structured temporal evidence (where
+applicable) or a genuinely distinct claim key. Legacy claim_key remains null; explicit target
+binding does not assign a new key to an old claim. Structured temporal observations
+instead use their immutable `temporal.evidence_key`. Batch idempotency is unchanged.
 
 A client that flushes repeatedly therefore reconciles first:
 
@@ -205,8 +222,10 @@ counts separately from server commit counts; neither proves complete semantic ex
   [Candidate check](#candidate-check)). One call covers up to 50 of them. `search_knowledge` is
   for looking further into one subject: use a short keyword query for focused reconciliation;
   one search per assertion, or paging through the vault, is not needed.
-- Already stored with the same meaning: do not submit. To record that a fact was observed again,
-  or to add a source or topic, submit the stored `content` unchanged.
+- Already stored with the same meaning and same object/event/scope: do not submit. To record a
+  new source occurrence or add a source or topic, submit the original content and reviewed scope
+  unchanged. Do not equate exact text with identity; preserve known claim_key and use a stable
+  occurrence_id when available.
 - Adds detail to a stored assertion that remains true: submit only the added detail as its own
   assertion, and only when it is meaningful by itself; a rewording or an incidental circumstance
   counts as already stored.
@@ -251,9 +270,10 @@ similarity that is reported.
 ```
 
 - `index` is the candidate's position in the request.
-- A match with `exact: true` has the same content after normalization: submitting the candidate
-  would confirm that record. It is reported whatever its status, so a client sees when a wording
-  it is about to submit was superseded earlier.
+- `exact: true` means identical original text, not claim identity. Fingerprint matches with different
+  spelling are returned as `exact: false` even before embedding readiness. Candidate results show
+  context_id, facet and claim_key; `identity_ambiguous` flags multiple fingerprint matches.
+  Read and compare actual object/event/scope before deciding whether to skip a candidate.
 - The other matches are current, uncertain or disputed assertions, nearest first. Superseded
   assertions are not offered.
 - `content` is the first 400 characters of the stored assertion; `truncated` tells whether more
@@ -293,12 +313,15 @@ input order:
 - `superseded_id` is the assertion this item retired, or null.
 - `conflict_ids` lists the possible conflicts this item created.
 - `ignored_fields` names the submitted fields—among `content`, `kind`, `origin`, `status`,
-  `confidence`, `valid_from`, `valid_to`, `observed_at`, `sensitivity`—that differ from the
-  matched record and were not applied to it. `content` appears when only case or spacing differs.
-  It is always empty for `inserted`.
+  `confidence`, `valid_from`, `valid_to`, `observed_at`, `sensitivity` and other metadata—that
+  differ from the matched record and were not applied. Omitted fields do not appear. It is empty
+  for `inserted`. `identity_basis` distinguishes a keyed or scoped match from unscoped text-only
+  reconciliation; `occurrence_outcome` reports the stable occurrence receipt. Temporal
+  evidence replay preserves the original ingestion diagnostics when recorded. Older receipts
+  without diagnostics report current differences, not an inferred historical match basis.
 
 `readback_ids` lists, once each, the assertion IDs of the items that have `ignored_fields` or
-`conflict_ids`. These are the only records whose stored state can differ from what the client
+`conflict_ids`, a text/context-only match, or an occurrence or temporal evidence replay. These are the records whose stored state can differ from what the client
 submitted, so they are the only ones worth reading after a commit. It is empty for a flush that
 only inserted records, including one that superseded others.
 

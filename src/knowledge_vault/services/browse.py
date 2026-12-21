@@ -58,6 +58,7 @@ from knowledge_vault.persistence.tables import (
     TemporalEvidenceRow,
     TemporalRetirementRow,
     TopicAliasRow,
+    temporal_assertion_payload,
 )
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
 from knowledge_vault.services.inspection_cursors import InspectionCursors
@@ -342,7 +343,7 @@ class BrowseService:
                     name: row[name]
                     for name in ("evidence_key", "assertion_id", "recorded_at", "retired")
                 },
-                assertion=AssertionInput.model_validate(row["payload"]),
+                assertion=AssertionInput.model_validate(temporal_assertion_payload(row["payload"])),
             )
 
         return await self._page(statement, request, binding, state, evidence)

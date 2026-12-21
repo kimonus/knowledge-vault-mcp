@@ -187,6 +187,9 @@ def _match(row: AssertionRow, *, exact: bool, similarity: float | None) -> Candi
         truncated=len(row.content) > _CHECK_EXCERPT_CHARS,
         kind=AssertionKind(row.kind),
         status=AssertionStatus(row.status),
+        context_id=row.context_id,
+        facet=row.facet,
+        claim_key=row.claim_key,
         exact=exact,
         similarity=similarity,
     )
@@ -206,6 +209,7 @@ def assertion_view(row: AssertionRow, *, include_related: bool = True) -> Assert
         **{name: getattr(row, name) for name in KnowledgeMetadata.model_fields},
         revision=row.revision,
         id=row.id,
+        claim_key=row.claim_key,
         content=row.content,
         kind=AssertionKind(row.kind),
         origin=AssertionOrigin(row.origin),
@@ -517,24 +521,26 @@ class SearchService:
 
         results: list[CandidateCheck] = []
         async with self._sessions() as session:
-            exact_rows = {
-                row.content_hash: row
-                for row in (
-                    await session.scalars(
-                        select(AssertionRow).where(
-                            AssertionRow.content_hash.in_(set(hashes.values()))
-                        )
-                    )
-                ).all()
-            }
             for index, error in enumerate(errors):
                 if error is not None:
                     results.append(CandidateCheck(index=index, error=error))
                     continue
                 matches: list[CandidateMatch] = []
-                exact = exact_rows.get(hashes[index])
-                if exact is not None:
-                    matches.append(_match(exact, exact=True, similarity=1.0))
+                same_hash = list(
+                    await session.scalars(
+                        select(AssertionRow)
+                        .where(AssertionRow.content_hash == hashes[index])
+                        .order_by(
+                            (AssertionRow.content == candidates[index]).desc(), AssertionRow.id
+                        )
+                        .limit(limit + 1)
+                    )
+                )
+                for row in same_hash[:limit]:
+                    identical = row.content == candidates[index]
+                    matches.append(
+                        _match(row, exact=identical, similarity=1.0 if identical else None)
+                    )
                 near = select(AssertionRow).where(
                     AssertionRow.status.in_(_CHECKED_STATUSES),
                     AssertionRow.content_hash != hashes[index],
@@ -588,7 +594,11 @@ class SearchService:
                     matches.extend(
                         _match(row, exact=False, similarity=None) for row in rows_by_words
                     )
-                results.append(CandidateCheck(index=index, matches=matches))
+                results.append(
+                    CandidateCheck(
+                        index=index, matches=matches[:limit], identity_ambiguous=len(same_hash) > 1
+                    )
+                )
         SEARCH_LATENCY.labels(mode="check_text" if degraded else "check").observe(
             time.perf_counter() - started
         )

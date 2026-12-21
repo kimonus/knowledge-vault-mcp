@@ -71,7 +71,9 @@ def test_0006_preserves_legacy_rows_and_supports_recovery(postgres_url, monkeypa
         command.check(cfg)
         with psycopg.connect(url) as connection:
             assert (
-                connection.execute("SELECT row_to_json(a) FROM assertions a ORDER BY id").fetchall()
+                connection.execute(
+                    "SELECT row_to_json(a)::jsonb - 'claim_key' FROM assertions a ORDER BY id"
+                ).fetchall()
                 == before
             )
             assert (

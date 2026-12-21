@@ -139,10 +139,12 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
     when text matches exactly: submit it with its stable evidence_key. Reimports reuse that key.
     Matching text alone must never discard source chronology. Retain separate confirmations;
     the resolver groups equal values without inventing transitions.
-  - Otherwise, an exact match or a stored assertion already saying the same thing needs no
-    submission; report it as already stored with its ID. Submit it again only if this conversation
-    observed the fact anew or adds a source, a topic or higher confidence, and then copy the
-    stored content exactly (get_knowledge returns the full text when the match is truncated).
+  - Same wording is not enough: compare the object, event, context, facet and claim_key first.
+    Only the same claim needs no submission. For a new source occurrence or extra source/topic,
+    copy original content and reviewed identity exactly; use target_assertion_id for reviewed
+    existing unkeyed claims and stable occurrence_id for retries.
+    Distinct instances may have distinct claim_key UUIDs even if their text is identical.
+    Use get_knowledge for truncated text. Never change technical identifier casing.
   - No match covers it: submit it.
   - It adds detail to a stored assertion that remains true: submit only the added detail as its
     own self-contained assertion. If the addition is not meaningful by itself (other wording,
@@ -155,11 +157,12 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   search once per assertion and never page through the vault. Reconciliation never drops
   information that the vault does not hold. If the check fails, flush the whole plan and report
   that reconciliation was skipped.
-- The server merges only assertions whose content is identical after case and whitespace
-  normalization: confirmed_existing and enriched_updated count those, and enrichment adds topics,
-  sources, artifacts or confidence, never wording. Reworded content is always inserted as a new
-  record. Legacy possible conflicts use negation heuristics; structured temporal conflicts use
-  exact property identity and the complete immutable evidence set at resolution time.
+- Matching uses original text plus compatible scope/identity, not normalization or similarity.
+  An ambiguous identity is rejected; unkeyed text/context-only matches require readback.
+  Enrichment preserves sources, provenance and stronger sensitivity, not wording or epistemic
+  promotion. Use reviewed metadata maintenance for confidence/status or to lower sensitivity.
+  Temporal evidence uses exact property identity and immutable evidence_key; legacy possible
+  conflicts use negation heuristics. Delivery replay is not independent confirmation.
 - Maximum {max_batch_items} items per flush, {max_part_items} items per part, {max_parts} parts;
   obey the advertised item schema and request-size limits. Split larger extractions into complete
   flushes, each with a new opaque idempotency key; do not silently truncate.
@@ -181,7 +184,9 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   rejected_items uses the same indexes. An inserted item is stored exactly as submitted, so
   reading it back returns what you sent. The commit result is the verification: call
   get_knowledge only for the IDs in `readback_ids` (records that kept their stored values for
-  the fields named in ignored_fields, or that created a possible conflict). When `readback_ids`
+  the fields named in ignored_fields, created a possible conflict, matched unscoped text,
+  or replayed an occurrence or temporal evidence receipt).
+  When `readback_ids`
   is empty, do not read anything back and report the flush as verified by the commit result. You
   may also read one record whose outcome is not the one you planned. Do not mistake a merged or
   normalized record for a lost write.

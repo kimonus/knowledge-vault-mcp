@@ -737,6 +737,11 @@ export interface components {
             artifact_page: components["schemas"]["assertions_id_response_InspectionPage_ArtifactRef_"];
             /** Artifacts */
             artifacts?: components["schemas"]["assertions_id_response_ArtifactRef"][];
+            /**
+             * Claim Key
+             * @default null
+             */
+            claim_key?: string | null;
             /** Confidence */
             confidence: number;
             /** Confirmation Count */
@@ -1511,6 +1516,12 @@ export interface components {
             /** Artifact Ids */
             artifact_ids?: string[];
             /**
+             * Claim Key
+             * @description Stable identity of one claim/instance, not a delivery ID. Reuse for the same exact claim; distinct events use distinct keys.
+             * @default null
+             */
+            claim_key?: string | null;
+            /**
              * Confidence
              * @default 1
              */
@@ -1546,6 +1557,12 @@ export interface components {
              * @default null
              */
             observed_at?: string | null;
+            /**
+             * Occurrence Id
+             * @description Stable ID of a source occurrence; reuse for exact delivery retries across batches. A new ID is not proof of independent verification.
+             * @default null
+             */
+            occurrence_id?: string | null;
             origin: components["schemas"]["state_evidence_query_response_AssertionOrigin"];
             /**
              * Provenance
@@ -1571,6 +1588,12 @@ export interface components {
              * @default null
              */
             supersedes_id?: string | null;
+            /**
+             * Target Assertion Id
+             * @description Explicit reviewed assertion to enrich; original content and supplied scope must match.
+             * @default null
+             */
+            target_assertion_id?: string | null;
             /**
              * @description Optional structured configuration/preference/fact evidence. Omit for decisions, procedures and rejected options; preserve their content and rationale directly. For observed/corrected state, assertion kind must match identity.state_type.
              * @default null
@@ -1864,6 +1887,12 @@ export interface components {
             /** Artifact Ids */
             artifact_ids?: string[];
             /**
+             * Claim Key
+             * @description Stable identity of one claim/instance, not a delivery ID. Reuse for the same exact claim; distinct events use distinct keys.
+             * @default null
+             */
+            claim_key?: string | null;
+            /**
              * Confidence
              * @default 1
              */
@@ -1899,6 +1928,12 @@ export interface components {
              * @default null
              */
             observed_at?: string | null;
+            /**
+             * Occurrence Id
+             * @description Stable ID of a source occurrence; reuse for exact delivery retries across batches. A new ID is not proof of independent verification.
+             * @default null
+             */
+            occurrence_id?: string | null;
             origin: components["schemas"]["state_resolve_response_AssertionOrigin"];
             /**
              * Provenance
@@ -1924,6 +1959,12 @@ export interface components {
              * @default null
              */
             supersedes_id?: string | null;
+            /**
+             * Target Assertion Id
+             * @description Explicit reviewed assertion to enrich; original content and supplied scope must match.
+             * @default null
+             */
+            target_assertion_id?: string | null;
             /**
              * @description Optional structured configuration/preference/fact evidence. Omit for decisions, procedures and rejected options; preserve their content and rationale directly. For observed/corrected state, assertion kind must match identity.state_type.
              * @default null

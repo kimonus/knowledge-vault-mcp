@@ -45,6 +45,9 @@ def test_previous_application_on_expanded_schema(monkeypatch):
             monkeypatch.setenv("KNOWLEDGE_VAULT_DATABASE_URL", url)
             monkeypatch.setenv("KNOWLEDGE_VAULT_ENVIRONMENT", "test")
             command.upgrade(Config("alembic.ini"), "head")
+            # 0008 intentionally changes the global uniqueness contract. Before starting an
+            # older writer, a clean disposable database must return to the compatible schema.
+            command.downgrade(Config("alembic.ini"), "0007_usage_analytics")
             try:
                 client.images.get(PREVIOUS_IMAGE)
             except docker.errors.ImageNotFound:

@@ -116,7 +116,7 @@ async def test_concurrent_first_insert_of_identical_content_converges(
     assert sum(result.counts.inserted for result in results) == 1
     async with container.database.sessions() as session:
         row = await session.scalar(select(AssertionRow))
-    assert row is not None and row.confirmation_count == 6
+    assert row is not None and row.confirmation_count == 1
 
 
 @pytest.mark.integration
@@ -155,16 +155,17 @@ async def test_correction_back_to_known_wording_supersedes_and_revives(
 
 
 @pytest.mark.integration
-async def test_reaffirmation_upgrades_uncertain_status_and_counts_no_supersession(
+async def test_reaffirmation_preserves_uncertain_status_and_counts_no_supersession(
     integration_container,
 ) -> None:
     container = integration_container
     await flush(container, "u1", [item("The user might adopt a cat.", status="uncertain")])
     result = await flush(container, "u2", [item("The user might adopt a cat.", status="current")])
-    assert result.counts.enriched_updated == 1
+    assert result.counts.confirmed_existing == 1
     assert result.counts.superseded == 0
     view = await container.search.get(result.assertion_ids[0])
-    assert view.status is AssertionStatus.CURRENT
+    assert view.status is AssertionStatus.UNCERTAIN
+    assert result.items[0].ignored_fields == ["status"]
 
 
 @pytest.mark.integration
@@ -598,7 +599,17 @@ async def test_repeated_source_urls_commit_once_and_other_violations_are_not_ret
     ]
 
     more = [{"url": "https://example.org/b"}, {"url": "https://example.org/b"}]
-    enriched = await flush(container, "dup-enrich", [item("Has a repeated source.", sources=more)])
+    enriched = await flush(
+        container,
+        "dup-enrich",
+        [
+            item(
+                "Has a repeated source.",
+                sources=more,
+                target_assertion_id=str(result.assertion_ids[0]),
+            )
+        ],
+    )
     assert enriched.counts.enriched_updated == 1
     assert await count(container, SourceRow) == 2
 
@@ -665,10 +676,10 @@ async def test_commit_reports_what_happened_to_each_item(integration_container) 
         container,
         "outcomes-incremental",
         [
-            # Same text apart from case and spacing, with metadata that the match does not apply.
+            # Same original text, explicit lower confidence and stronger sensitivity.
             item(
-                "the access point  uses channel 36.",
-                kind="user_fact",
+                "The access point uses channel 36.",
+                kind="configuration",
                 confidence=0.5,
                 sensitivity="private",
             ),
@@ -683,8 +694,8 @@ async def test_commit_reports_what_happened_to_each_item(integration_container) 
     assert [entry.index for entry in result.rejected_items] == [1]
     assert [entry.assertion_id for entry in result.items] == result.assertion_ids
 
-    assert (confirmed.assertion_id, confirmed.outcome) == (channel_id, "confirmed_existing")
-    assert confirmed.ignored_fields == ["content", "kind", "confidence", "sensitivity"]
+    assert (confirmed.assertion_id, confirmed.outcome) == (channel_id, "enriched_updated")
+    assert confirmed.ignored_fields == ["confidence"]
     assert (enriched.assertion_id, enriched.outcome) == (router_id, "enriched_updated")
     assert enriched.ignored_fields == []
     assert (replacement.outcome, replacement.superseded_id) == ("inserted", channel_id)
@@ -694,7 +705,11 @@ async def test_commit_reports_what_happened_to_each_item(integration_container) 
     assert all(not entry.conflict_ids for entry in (confirmed, enriched, replacement))
     # Only the record that kept stored values and the one that conflicts are worth reading;
     # the enriched record and the replacement are exactly what was submitted.
-    assert result.readback_ids == [confirmed.assertion_id, contradiction.assertion_id]
+    assert result.readback_ids == [
+        confirmed.assertion_id,
+        enriched.assertion_id,
+        contradiction.assertion_id,
+    ]
 
     # The stored result replays unchanged and holds no assertion text.
     async with container.database.sessions() as session:

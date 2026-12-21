@@ -676,7 +676,7 @@ async def test_http_and_mcp_return_the_same_shapes(
         http_check = (await http.post("/api/v1/candidates/check", json=candidates)).json()
         assert http_check == mcp_check and http_check["untrusted_data"] is True
         known, secret = http_check["results"]
-        assert (known["matches"][0]["id"], known["matches"][0]["exact"]) == (assertion_id, True)
+        assert (known["matches"][0]["id"], known["matches"][0]["exact"]) == (assertion_id, False)
         assert secret["error"]["code"] == "secret_detected" and secret["matches"] == []
         rejected = await http.post("/api/v1/candidates/check", json={"candidates": []})
         assert rejected.status_code == 422

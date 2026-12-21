@@ -24,6 +24,7 @@ from knowledge_vault.persistence.tables import (
     AssertionRow,
     TemporalEvidenceRow,
     TemporalRetirementRow,
+    temporal_assertion_payload,
 )
 from knowledge_vault.services.errors import ConflictError, InvalidRequestError, NotFoundError
 
@@ -335,7 +336,7 @@ class TemporalService:
             raise InvalidRequestError("reviewed evidence requires a dated source observation")
         if item.artifact_ids or item.supersedes_id or temporal.corrects_key:
             raise InvalidRequestError("attachment cannot alter artifacts or corrections")
-        payload = item.model_dump(mode="json")
+        payload = item.model_dump(mode="json", exclude_unset=True)
         payload_hash = hashlib.sha256(
             json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode()
         ).hexdigest()
@@ -354,9 +355,17 @@ class TemporalService:
                     await maintenance_lock(session, key)
                 prior = await session.get(TemporalEvidenceRow, temporal.evidence_key)
                 if prior:
-                    if (
-                        prior.assertion_id != request.assertion_id
-                        or prior.payload_hash != payload_hash
+                    if prior.assertion_id != request.assertion_id or prior.payload_hash != (
+                        payload_hash
+                        if prior.payload_digest_version == 2
+                        else hashlib.sha256(
+                            json.dumps(
+                                item.receipt_payload(),
+                                sort_keys=True,
+                                separators=(",", ":"),
+                                default=str,
+                            ).encode()
+                        ).hexdigest()
                     ):
                         raise ConflictError(
                             "evidence_key already identifies a different target or payload"
@@ -386,6 +395,7 @@ class TemporalService:
                         assertion_id=request.assertion_id,
                         identity_hash=temporal.identity.digest,
                         payload_hash=payload_hash,
+                        payload_digest_version=2,
                         payload=payload,
                     )
                 )
@@ -411,6 +421,8 @@ class TemporalService:
             raise InvalidRequestError("structured temporal evidence is required")
         if target is None:
             raise NotFoundError("target assertion was not found")
+        if item.claim_key is not None and item.claim_key != target.claim_key:
+            raise ConflictError("reviewed evidence claim_key does not match target identity")
         if target.content_hash != request.expected_content_hash:
             raise ConflictError("target assertion content hash changed")
         if (item.content, item.kind, item.origin, item.status) != (
@@ -471,7 +483,7 @@ class TemporalService:
                 row.evidence_key,
                 row.assertion_id,
                 row.recorded_at,
-                AssertionInput.model_validate(row.payload),
+                AssertionInput.model_validate(temporal_assertion_payload(row.payload)),
                 retired=retired_claim,
             )
             for row, retired_claim in rows
@@ -498,9 +510,12 @@ class TemporalService:
                         AssertionRow.id.in_(
                             select(TemporalEvidenceRow.assertion_id).where(
                                 TemporalEvidenceRow.payload["observed_at"].as_string().is_not(None),
-                                TemporalEvidenceRow.payload["temporal"][
-                                    "observed_precision"
-                                ].as_string()
+                                func.coalesce(
+                                    TemporalEvidenceRow.payload["temporal"][
+                                        "observed_precision"
+                                    ].as_string(),
+                                    "instant",
+                                )
                                 != "unknown",
                             )
                         ),
