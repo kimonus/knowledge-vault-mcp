@@ -181,15 +181,27 @@ def test_timestamps_without_an_offset_are_treated_as_utc() -> None:
         assertion(valid_from="2026-06-01T00:00:00Z", valid_to="2026-01-01T00:00:00")
 
 
-def test_repeated_source_urls_are_collapsed_keeping_the_first() -> None:
+def test_repeated_source_urls_merge_compatible_metadata() -> None:
     parsed = assertion(
         sources=[
             {"url": "https://example.org/a", "title": "first"},
             {"url": "https://example.org/b"},
-            {"url": "https://example.org/a", "title": "second"},
+            {"url": "https://example.org/a", "publisher": "fixture publisher"},
         ]
     )
     assert [(str(source.url), source.title) for source in parsed.sources] == [
         ("https://example.org/a", "first"),
         ("https://example.org/b", None),
     ]
+
+    assert parsed.sources[0].publisher == "fixture publisher"
+
+
+def test_repeated_source_urls_reject_conflicting_metadata() -> None:
+    with pytest.raises(ValidationError, match="conflicting metadata for the same source URL"):
+        assertion(
+            sources=[
+                {"url": "https://example.org/a", "title": "first"},
+                {"url": "https://example.org/a", "title": "second"},
+            ]
+        )

@@ -40,9 +40,9 @@ for read scope. An explicit revision-checked maintenance action can lower it.
 ## Rollback
 
 Do not start a previous writer directly against schema 0008: its global scalar lookup and
-metadata enrichment semantics are incompatible. Stop new writers first. Drain or abort staged batches before downgrade. Downgrade is transactional
-and refuses if duplicate fingerprints, explicit claim keys occurrence receipts or presence-aware correction or temporal receipts exist. For a
-clean migration with none of those additions, return to 0007 and verify legacy compatibility
+metadata enrichment semantics are incompatible. Stop new writers first. Drain or abort staged batches before downgrade. Downgrade is
+transactional and refuses if duplicate fingerprints, explicit claim keys, occurrence receipts,
+or presence-aware correction or temporal receipts exist. For a clean migration with none of those additions, return to 0007 and verify legacy compatibility
 before restarting the previous image. Otherwise restore a verified pre-upgrade backup into a new
 isolated database and validate before switching; separately preserve post-upgrade changes and
 review their reconciliation with owner authorization. A restore may lose post-upgrade writes;
