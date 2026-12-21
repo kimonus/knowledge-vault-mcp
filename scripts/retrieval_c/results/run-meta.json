@@ -1,0 +1,28 @@
+{
+  "db_version": "PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit",
+  "pgvector": "0.6.2",
+  "cache_sha256": [
+    "1565e9ae03c680530e0b064315ae9165498df8c8bf2a0d45cb93a9e9e96e0836",
+    "259649342ad3a75e6cbe091cc845af6c67c3ee33ab1d154cd71031a401ac66ce"
+  ],
+  "public_control": {
+    "matched": 10,
+    "median_ms": 9.071658000038951,
+    "p95_ms": 22.312138999950548
+  },
+  "service_control_0": {
+    "matched": 12,
+    "median_ms": 13.970225000036862,
+    "p95_ms": 27.64002999992954
+  },
+  "service_control_145": {
+    "matched": 12,
+    "median_ms": 44.47981049997907,
+    "p95_ms": 60.22290600003544
+  },
+  "runtime": {
+    "wall_s": 308.259945132,
+    "process_cpu_s": 76.289860553,
+    "max_rss_kib": 373348
+  }
+}

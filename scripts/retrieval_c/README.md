@@ -31,3 +31,18 @@ The prototype's supported-evidence proxy only asserts literal identifier matches
 a semantic answer. Discovery candidates are not evidence of completion or identity.
 No evidence expansion, no model changes. Experimental constraints and results still need
 independent review; do not merge.
+
+Run the separate constraints, metadata perturbation and manual multilingual control against
+an independently created empty `kv_stage_c` database with the same arguments:
+
+```sh
+python -m scripts.retrieval_c.checks --disposable --port <loopback-port> \
+  --cache /path/cache.npz /path/additional-synthetic-vectors.npz \
+  --report /path/stage-c-checks.json
+```
+
+See [REPORT.md](REPORT.md) and aggregate result snapshots in `results/`. The density run
+used the initial prototype (no explicit aliases were present in its fixtures). Subsequent
+constraint fixes normalize explicit AND and accept a known topic alias snapshot; same-model
+ready gating also protects cosine tie-breakers. The benchmark's natural and pure identifier
+queries do not use mixed Boolean/ID syntax or other-model vectors.

@@ -118,11 +118,17 @@ def base(filters: SearchFilters):
     return SearchService.filtered(filters).with_only_columns(A.id)
 
 
-def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50):
+def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50, aliases=None):
     """Two channels, <=2*depth raw rows. Sync SQL component, not MCP response."""
     if not 1 <= depth <= 50 or not 1 <= len(q) <= 2000:
         raise ValueError("experimental query/depth bound")
-    scoped = base(filters)
+    # Caller supplies a snapshot of the explicitly registered topic-alias map, never inferred.
+    aliases = aliases or {}
+    topic_values = set(filters.topics)
+    for alias, canonical in aliases.items():
+        if alias in topic_values or canonical in topic_values:
+            topic_values.update((alias, canonical))
+    scoped = base(filters.model_copy(update={"topics": sorted(topic_values)}))
     count = 0
 
     def run(statement):
@@ -153,10 +159,16 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50):
         if q.strip() in protected:
             literal = run(scoped.order_by((A.kind == "decision").desc(), A.id).limit(depth))
             return Result(literal, [], literal, count, vector is None, literal)
-    text = fts(scoped, func.websearch_to_tsquery("simple", q), depth)
-    if not text and (fallback := _question_subject_query(q)):
+    lexical_query = explicit if explicit is not None else q
+    if explicit is None and not protected:
+        if q.casefold() in aliases:
+            lexical_query = q + " OR " + aliases[q.casefold()]
+        elif q.casefold() in aliases.values():
+            lexical_query = " OR ".join([q, *[a for a, c in aliases.items() if c == q.casefold()]])
+    text = fts(scoped, func.websearch_to_tsquery("simple", lexical_query), depth)
+    if not text and (fallback := _question_subject_query(lexical_query)):
         text = fts(scoped, func.websearch_to_tsquery("simple", fallback), depth)
-    if not text and (fallback := _multilingual_prefix_query(q)):
+    if not text and explicit is None and (fallback := _multilingual_prefix_query(q)):
         text = fts(scoped, func.to_tsquery("simple", fallback), depth)
 
     words = cues(q)[:8]
@@ -186,7 +198,14 @@ def retrieve(conn, q, vector, filters, model, arm="baseline", *, depth=50):
         required = max(1, ceil(len(words) * 0.6) if len(words) >= 3 else len(words) - 1)
         rank = [combined.desc(), content_count.desc()]
         if vector is not None:
-            rank.append(A.embedding.cosine_distance(vector).asc().nulls_last())
+            safe_distance = case(
+                (
+                    (A.embedding_state == "ready") & (A.embedding_model == model),
+                    A.embedding.cosine_distance(vector),
+                ),
+                else_=None,
+            )
+            rank.append(safe_distance.asc().nulls_last())
         relaxed = run(
             joined_scope.where(count_match >= required)
             .order_by(*rank, A.id)
