@@ -77,7 +77,7 @@ async def test_probe(postgres_url, settings):
                     begin = await call("begin_knowledge_flush", {"idempotency_key":"probe201-"+cell,
                                         "declared_parts":1,"declared_items":len(records)})
                     batch = begin["batch_id"]
-                    appended = await call("append_knowledge", {"batch_id":batch,"part_number":0,
+                    appended = await call("append_knowledge", {"batch_id":batch,"part_number":1,
                                                                "assertions":records})
                     assert appended["accepted"] == len(records) and not appended["rejected"], appended
                     commit = await call("commit_knowledge_flush", {"batch_id":batch})
