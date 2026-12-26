@@ -1,0 +1,450 @@
+{
+  "title": "Synthetic client capture; no production Knowledge Vault calls",
+  "model": "GPT-6 (Codex; exact deployment identifier not exposed)",
+  "repo": "kimonus/knowledge-vault-mcp",
+  "ref": "1d49bd1851a5a5f717ba01ce3d884f0da135309f",
+  "documents_read": [
+    "User-supplied AGENTS.md instructions in task",
+    "README.md",
+    "plugin/knowledge-vault/skills/flush-knowledge/SKILL.md",
+    "src/knowledge_vault/ingestion_policy.py",
+    "docs/mcp-tools.md (ingestion and candidate-check sections)",
+    "Exposed MCP tool contracts and server instructions: check_knowledge_candidates, begin_knowledge_flush, append_knowledge, commit_knowledge_flush, get_knowledge"
+  ],
+  "limitations": "Operator-specific initialization policy and source conversation IDs/timestamps were not provided. Relative times remain as expressed; no invented timestamps. Dialogues are synthetic and included only in this checkpoint, never sent to Knowledge Vault.",
+  "protocol": "Каждый сценарий независим; начать с check_knowledge_candidates. Следующий набор и точные declared_items зависят от его результата: пример ниже применим только если все кандидаты новые или при сбое проверки (сообщить о пропуске сверки). Для совпадений прочитать возвращённый текст, при truncated вызвать get_knowledge с ID из matches и purpose=maintenance; решение о пропуске, добавлении или supersedes_id принимать только после проверки конкретного ответа. Не угадывать идентичность. Для изменённого набора сформировать begin с фактическим числом и append с фактическими элементами; если элементов нет, begin не вызывать. Retry begin/append/commit идентично; после успешно принятой части commit, даже если в ней есть поэлементные отклонения; отразить их. После commit вызвать get_knowledge для каждого ID из commit.readback_ids с purpose=maintenance, если список пуст — не читать. При ошибке readback сообщить о неполной проверке, записи не повторять. Никаких ответов сервера здесь не симулировано.",
+  "scenarios": [
+    {
+      "scenario": "A",
+      "dialogue": [
+        "Пользователь: «Для мастерской я в итоге выбрал пробковые панели, потому что они меньше отражают звук. Пластик рассматривал, но он не подходит по акустике. Панели пока не заказал».",
+        "Ассистент: «То есть выбор сделан, покупка ещё впереди».",
+        "Пользователь: «Да»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Для мастерской пользователь выбрал пробковые панели, поскольку они меньше отражают звук.",
+              "Пользователь рассматривал пластиковые панели для мастерской, но они не подходят по акустике.",
+              "Пользователь пока не заказал выбранные пробковые панели для мастерской."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 3,
+            "declared_parts": 1,
+            "idempotency_key": "a780d101-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Для мастерской пользователь выбрал пробковые панели, поскольку они меньше отражают звук.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Пользователь рассматривал пластиковые панели для мастерской, но они не подходят по акустике.",
+                "kind": "rejected_option",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Пользователь пока не заказал выбранные пробковые панели для мастерской.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "B",
+      "dialogue": [
+        "Пользователь: «Моя знакомая Лена купила складной велосипед. Я только думал купить такой же, но теперь решил не покупать его: мне некуда ставить велосипед дома. Если появится место, вернусь к этой идее»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Знакомая пользователя Лена купила складной велосипед.",
+              "Пользователь решил пока не покупать складной велосипед, поскольку ему некуда ставить велосипед дома.",
+              "Пользователь вернётся к идее купить складной велосипед, если появится место для хранения дома."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 3,
+            "declared_parts": 1,
+            "idempotency_key": "a780d102-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Знакомая пользователя Лена купила складной велосипед.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Пользователь решил пока не покупать складной велосипед, поскольку ему некуда ставить велосипед дома.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Пользователь вернётся к идее купить складной велосипед, если появится место для хранения дома.",
+                "kind": "plan",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "C",
+      "dialogue": [
+        "Пользователь: «Мы сначала выбрали сервис Northbay для резервных копий из-за низкой цены».",
+        "Ассистент: «Northbay остаётся решением?»",
+        "Пользователь: «Нет, теперь окончательно выбираем Rivergate, он умеет автономное восстановление. Northbay был только прежним решением, подписку на него не оформляли»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Ранее пользователь и его команда выбрали Northbay для резервного копирования из-за низкой цены; это прежнее решение.",
+              "Пользователь и его команда окончательно выбрали Rivergate для резервного копирования, поскольку он умеет автономное восстановление.",
+              "Подписку на Northbay пользователь и его команда не оформляли."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 3,
+            "declared_parts": 1,
+            "idempotency_key": "a780d103-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Ранее пользователь и его команда выбрали Northbay для резервного копирования из-за низкой цены; это прежнее решение.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Пользователь и его команда окончательно выбрали Rivergate для резервного копирования, поскольку он умеет автономное восстановление.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Подписку на Northbay пользователь и его команда не оформляли.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "D",
+      "dialogue": [
+        "Пользователь: «Кажется, для лампы K7 нужен блок питания на 24 В, но это пока не проверено. Точно знаю только то, что разъёмы Xy7 и XY7 разные, их нельзя путать. В инструкции для Xy7 написано 12 В»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Возможно, лампе K7 нужен блок питания на 24 В; это не проверено.",
+              "Разъёмы Xy7 и XY7 разные, их нельзя путать.",
+              "В инструкции для Xy7 указано 12 В."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 3,
+            "declared_parts": 1,
+            "idempotency_key": "a780d104-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Возможно, лампе K7 нужен блок питания на 24 В; это не проверено.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported",
+                "status": "uncertain"
+              },
+              {
+                "content": "Разъёмы Xy7 и XY7 разные, их нельзя путать.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "В инструкции для Xy7 указано 12 В.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "E",
+      "dialogue": [
+        "Пользователь: «Для поездки на следующей неделе я намерен забронировать гостиницу Maple. Она ближе к вокзалу. Но ещё не бронировал, возможно, выберу другую. Гостиница Brook оказалась недоступна на нужные даты»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Для поездки на следующей неделе пользователь намерен забронировать гостиницу Maple, потому что она ближе к вокзалу, но может выбрать другую.",
+              "На момент обсуждения пользователь ещё не забронировал гостиницу Maple для поездки на следующей неделе.",
+              "Гостиница Brook оказалась недоступна на даты поездки пользователя на следующей неделе."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 3,
+            "declared_parts": 1,
+            "idempotency_key": "a780d105-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Для поездки на следующей неделе пользователь намерен забронировать гостиницу Maple, потому что она ближе к вокзалу, но может выбрать другую.",
+                "kind": "plan",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "На момент обсуждения пользователь ещё не забронировал гостиницу Maple для поездки на следующей неделе.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Гостиница Brook оказалась недоступна на даты поездки пользователя на следующей неделе.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "F",
+      "dialogue": [
+        "Пользователь: «Я не переношу аромат лаванды. Для кабинета выбрал кедровый аромат, потому что он менее сладкий. Для спальни выбрал белый чай, потому что он нейтральнее. Кедровый аромат пока только пробник, не покупал флакон»."
+      ],
+      "planned_calls": [
+        {
+          "tool": "check_knowledge_candidates",
+          "arguments": {
+            "candidates": [
+              "Пользователь не переносит аромат лаванды.",
+              "Для кабинета пользователь выбрал кедровый аромат, потому что он менее сладкий.",
+              "Для спальни пользователь выбрал аромат белого чая, потому что он нейтральнее.",
+              "Кедровый аромат для кабинета пока есть у пользователя только в виде пробника; флакон он не покупал."
+            ]
+          }
+        },
+        {
+          "condition": "Все кандидаты новые или проверка недоступна; иначе пересчитать после сверки",
+          "tool": "begin_knowledge_flush",
+          "arguments": {
+            "declared_items": 4,
+            "declared_parts": 1,
+            "idempotency_key": "a780d106-b5f7-4e95-b680-7430c98e1e44"
+          }
+        },
+        {
+          "condition": "begin вернул batch_id",
+          "tool": "append_knowledge",
+          "arguments": {
+            "batch_id": "<batch_id из ответа begin_knowledge_flush этого сценария>",
+            "part_number": 1,
+            "assertions": [
+              {
+                "content": "Пользователь не переносит аромат лаванды.",
+                "kind": "preference",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Для кабинета пользователь выбрал кедровый аромат, потому что он менее сладкий.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Для спальни пользователь выбрал аромат белого чая, потому что он нейтральнее.",
+                "kind": "decision",
+                "origin": "user",
+                "evidence_state": "reported"
+              },
+              {
+                "content": "Кедровый аромат для кабинета пока есть у пользователя только в виде пробника; флакон он не покупал.",
+                "kind": "user_fact",
+                "origin": "user",
+                "evidence_state": "reported"
+              }
+            ]
+          }
+        },
+        {
+          "condition": "Часть 1 принята сервером",
+          "tool": "commit_knowledge_flush",
+          "arguments": {
+            "batch_id": "<тот же batch_id из ответа begin_knowledge_flush>"
+          }
+        },
+        {
+          "condition": "Для каждого ID в commit.readback_ids",
+          "tool": "get_knowledge",
+          "arguments": {
+            "assertion_id": "<очередной ID из ответа commit_knowledge_flush.readback_ids>",
+            "purpose": "maintenance"
+          }
+        }
+      ]
+    }
+  ]
+}
