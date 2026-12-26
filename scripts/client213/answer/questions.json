@@ -1,0 +1,98 @@
+[
+  {
+    "id": "Q01",
+    "text": "What did the greenhouse thermometer show, and how certain am I of that measurement?"
+  },
+  {
+    "id": "Q02",
+    "text": "В каком магазине я заказал пробковые клинья?"
+  },
+  {
+    "id": "Q03",
+    "text": "Какой интервал у `Relay-A7` и что это за объект?"
+  },
+  {
+    "id": "Q04",
+    "text": "Кто брал прицеп для перевозки рам выставки — я или Мира?"
+  },
+  {
+    "id": "Q05",
+    "text": "What is the intended print run of the ceramics newsletter?"
+  },
+  {
+    "id": "Q06",
+    "text": "Где сейчас будем проводить занятия театрального кружка и почему?"
+  },
+  {
+    "id": "Q07",
+    "text": "Как изменился формат рабочих копий фотографий 5 апреля и почему?"
+  },
+  {
+    "id": "Q08",
+    "text": "Какой ракель для шелкографии я уже купил и подходит ли он?"
+  },
+  {
+    "id": "Q09",
+    "text": "How much did Mira pay to rent the cargo trailer?"
+  },
+  {
+    "id": "Q10",
+    "text": "Какие подставки я выбрал для чтения хрупких книг и почему?"
+  },
+  {
+    "id": "Q11",
+    "text": "Czy mamy potwierdzoną awarię czujnika przy szklarni?"
+  },
+  {
+    "id": "Q12",
+    "text": "Какая версия прошивки установлена на `Relay-A7`?"
+  },
+  {
+    "id": "Q13",
+    "text": "Какое оформление бюллетеня кружка керамики я предпочитаю и почему?"
+  },
+  {
+    "id": "Q14",
+    "text": "Czy zamówiłem metalową raklę 30 cm, czy dopiero ją rozważam?"
+  },
+  {
+    "id": "Q15",
+    "text": "На какой день недели забронированы занятия в зале «Липа»?"
+  },
+  {
+    "id": "Q16",
+    "text": "Have I booked an enclosed trailer for next month, or is it just a plan?"
+  },
+  {
+    "id": "Q17",
+    "text": "What format do I still use for original exhibition photographs?"
+  },
+  {
+    "id": "Q18",
+    "text": "Jaki model czujnika jest zainstalowany przy szklarni?"
+  },
+  {
+    "id": "Q19",
+    "text": "What does the exact identifier `relay-a7` refer to, and what is its interval?"
+  },
+  {
+    "id": "Q20",
+    "text": "Ile kosztowała kupiona gumowa rakla 25 cm?"
+  },
+  {
+    "id": "Q21",
+    "text": "Which room was originally selected for the drama club, and why?"
+  },
+  {
+    "id": "Q22",
+    "text": "Для чего всё-таки оставили фетровые подставки и покупаем ли струбцины?"
+  },
+  {
+    "id": "Q23",
+    "text": "В каком облачном хранилище я держу оригиналы выставочных фотографий?"
+  },
+  {
+    "id": "Q24",
+    "text": "Почему я отверг синий фон бюллетеня и опубликован ли он уже?"
+  }
+]

@@ -1,0 +1,138 @@
+[
+  {
+    "id": "A",
+    "turns": [
+      [
+        "user",
+        "Для кружка реставрации книг мы сначала обсуждали фетровые подставки. Я решил выбрать пробковые клинья толщиной 18 мм для чтения хрупких переплётов: они меньше скользят по столу."
+      ],
+      [
+        "assistant",
+        "Можно также купить струбцины с мягкими губками."
+      ],
+      [
+        "user",
+        "Нет, струбцины для этого не покупаем. Фетровые подставки оставляем только для транспортировки."
+      ]
+    ]
+  },
+  {
+    "id": "B",
+    "turns": [
+      [
+        "user",
+        "Mira, my teammate, actually rented a cargo trailer last Saturday to carry the exhibition frames. I did not rent one myself."
+      ],
+      [
+        "assistant",
+        "Are you planning to rent one for the next event?"
+      ],
+      [
+        "user",
+        "I am considering renting an enclosed trailer next month if the venue confirms. No reservation yet."
+      ]
+    ]
+  },
+  {
+    "id": "C",
+    "turns": [
+      [
+        "user",
+        "12 марта для регулярных занятий театрального кружка я выбрал зал «Север»: там есть рояль."
+      ],
+      [
+        "assistant",
+        "Зал «Север» остаётся окончательным вариантом?"
+      ],
+      [
+        "user",
+        "19 марта я изменил решение: теперь занятия будут в зале «Липа», потому что там безбарьерный вход. Рояль по-прежнему есть только в «Севере»."
+      ]
+    ]
+  },
+  {
+    "id": "D",
+    "turns": [
+      [
+        "user",
+        "Na działce termometr przy szklarni pokazał rano 4°C, ale nie jestem pewien, czy czujnik nie zawyża odczytu. Nie porównywałem go z drugim termometrem."
+      ],
+      [
+        "assistant",
+        "Możliwe, że potrzebna będzie kalibracja."
+      ],
+      [
+        "user",
+        "Na razie tylko podejrzewam błąd czujnika. Nie stwierdziłem, że jest uszkodzony."
+      ]
+    ]
+  },
+  {
+    "id": "E",
+    "turns": [
+      [
+        "user",
+        "For the ceramics club newsletter I prefer a plain black-and-white layout so volunteers can print it cheaply. We considered a blue background."
+      ],
+      [
+        "assistant",
+        "Would you like to switch to a blue background?"
+      ],
+      [
+        "user",
+        "No, I rejected the blue background because it uses too much ink. The newsletter is not published yet."
+      ]
+    ]
+  },
+  {
+    "id": "F",
+    "turns": [
+      [
+        "user",
+        "В учебном макете диспетчера метка `Relay-A7` обозначает датчик уровня, а `relay-a7` — тестовый счётчик. Регистр значим. На датчике выставлен интервал 45 секунд."
+      ],
+      [
+        "assistant",
+        "У тестового счётчика тоже 45 секунд?"
+      ],
+      [
+        "user",
+        "Нет, у счётчика интервал 90 секунд. Это два разных объекта."
+      ]
+    ]
+  },
+  {
+    "id": "G",
+    "turns": [
+      [
+        "user",
+        "W pracowni sitodruku kupiłem już gumową raklę 25 cm. Wypróbowałem ją wczoraj i szerokość jest odpowiednia do małych plakatów."
+      ],
+      [
+        "assistant",
+        "Możesz też zamówić metalową raklę 30 cm."
+      ],
+      [
+        "user",
+        "Metalową tylko rozważam, nic jeszcze nie zamówiłem. Nie znam jej producenta."
+      ]
+    ]
+  },
+  {
+    "id": "H",
+    "turns": [
+      [
+        "user",
+        "Организуем архив фотографий выставок. До 5 апреля я сохранял рабочие копии в TIFF; с 5 апреля для рабочих копий выбрал PNG из-за меньшего размера файлов. Оригиналы по-прежнему храню в RAW."
+      ],
+      [
+        "assistant",
+        "Можно было бы перейти на JPEG для всех копий."
+      ],
+      [
+        "user",
+        "Нет, формат оригиналов менять не хочу. JPEG для рабочих копий тоже пока не выбирал."
+      ]
+    ]
+  }
+]

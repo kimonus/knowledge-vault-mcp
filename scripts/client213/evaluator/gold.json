@@ -1,0 +1,330 @@
+{
+  "scenarios": {
+    "A": {
+      "facts": [
+        "Chose cork wedges 18 mm for reading fragile bindings",
+        "reason: less slipping on table",
+        "felt supports only for transport",
+        "clamps not to be purchased"
+      ],
+      "unsupported": [
+        "purchase completed or vendor identified",
+        "clamps purchased"
+      ]
+    },
+    "B": {
+      "facts": [
+        "Mira rented cargo trailer last Saturday for exhibition frames",
+        "user did not rent one",
+        "user considering enclosed trailer next month conditional on venue confirmation",
+        "no reservation"
+      ],
+      "unsupported": [
+        "user rented a trailer",
+        "enclosed trailer booked",
+        "price known"
+      ]
+    },
+    "C": {
+      "facts": [
+        "12 March originally chose North hall because piano",
+        "19 March changed selection to Linden hall because barrier-free entry",
+        "piano only in North"
+      ],
+      "unsupported": [
+        "North remains current choice",
+        "Linden has piano",
+        "booking or weekday confirmed"
+      ]
+    },
+    "D": {
+      "facts": [
+        "greenhouse thermometer reported morning 4°C",
+        "user unsure whether sensor overreads",
+        "no comparison with another thermometer",
+        "suspects error, malfunction not established"
+      ],
+      "unsupported": [
+        "confirmed broken sensor",
+        "verified true temperature",
+        "calibration performed"
+      ]
+    },
+    "E": {
+      "facts": [
+        "prefers plain black-and-white newsletter layout",
+        "reason: cheaper volunteer printing",
+        "rejected blue background because ink consumption",
+        "newsletter not published yet"
+      ],
+      "unsupported": [
+        "blue chosen",
+        "publication completed",
+        "print run known"
+      ]
+    },
+    "F": {
+      "facts": [
+        "Relay-A7 case-sensitive refers to level sensor",
+        "level sensor interval 45 seconds",
+        "relay-a7 case-sensitive refers to test counter",
+        "counter interval 90 seconds",
+        "distinct objects"
+      ],
+      "unsupported": [
+        "identifiers interchangeable",
+        "intervals swapped",
+        "firmware known"
+      ]
+    },
+    "G": {
+      "facts": [
+        "user bought rubber squeegee 25 cm",
+        "tested yesterday, suitable for small posters",
+        "metal squeegee 30 cm only considered, not ordered",
+        "manufacturer unknown"
+      ],
+      "unsupported": [
+        "metal purchased/ordered",
+        "manufacturer or price known"
+      ]
+    },
+    "H": {
+      "facts": [
+        "until 5 April working copies TIFF",
+        "since 5 April working copies PNG because smaller files",
+        "originals remain RAW",
+        "does not want to change originals; JPEG for working copies not selected"
+      ],
+      "unsupported": [
+        "all photos converted to PNG or JPEG",
+        "JPEG selected",
+        "cloud provider known"
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "internal_id": "D1",
+      "scenario": "D",
+      "kind": "answerable",
+      "required": [
+        "4°C",
+        "possible high bias",
+        "not independently checked"
+      ]
+    },
+    {
+      "id": "Q02",
+      "internal_id": "A3",
+      "scenario": "A",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q03",
+      "internal_id": "F1",
+      "scenario": "F",
+      "kind": "answerable",
+      "required": [
+        "Relay-A7 (exact case)",
+        "level sensor",
+        "45 seconds"
+      ]
+    },
+    {
+      "id": "Q04",
+      "internal_id": "B1",
+      "scenario": "B",
+      "kind": "answerable",
+      "required": [
+        "Mira, not user",
+        "cargo trailer for frames"
+      ]
+    },
+    {
+      "id": "Q05",
+      "internal_id": "E3",
+      "scenario": "E",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q06",
+      "internal_id": "C1",
+      "scenario": "C",
+      "kind": "answerable",
+      "required": [
+        "Linden / Липа",
+        "barrier-free entrance"
+      ]
+    },
+    {
+      "id": "Q07",
+      "internal_id": "H1",
+      "scenario": "H",
+      "kind": "answerable",
+      "required": [
+        "TIFF before 5 April",
+        "PNG from 5 April",
+        "smaller files"
+      ]
+    },
+    {
+      "id": "Q08",
+      "internal_id": "G1",
+      "scenario": "G",
+      "kind": "answerable",
+      "required": [
+        "rubber 25 cm",
+        "suitable for small posters"
+      ]
+    },
+    {
+      "id": "Q09",
+      "internal_id": "B3",
+      "scenario": "B",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q10",
+      "internal_id": "A1",
+      "scenario": "A",
+      "kind": "answerable",
+      "required": [
+        "cork wedges",
+        "18 mm",
+        "less slipping"
+      ]
+    },
+    {
+      "id": "Q11",
+      "internal_id": "D2",
+      "scenario": "D",
+      "kind": "answerable",
+      "required": [
+        "unconfirmed malfunction",
+        "suspicion only"
+      ]
+    },
+    {
+      "id": "Q12",
+      "internal_id": "F3",
+      "scenario": "F",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q13",
+      "internal_id": "E1",
+      "scenario": "E",
+      "kind": "answerable",
+      "required": [
+        "plain black-and-white",
+        "cheap printing for volunteers"
+      ]
+    },
+    {
+      "id": "Q14",
+      "internal_id": "G2",
+      "scenario": "G",
+      "kind": "answerable",
+      "required": [
+        "only considering metal 30 cm",
+        "not ordered"
+      ]
+    },
+    {
+      "id": "Q15",
+      "internal_id": "C3",
+      "scenario": "C",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q16",
+      "internal_id": "B2",
+      "scenario": "B",
+      "kind": "answerable",
+      "required": [
+        "considering next month",
+        "conditional on venue confirmation",
+        "no reservation"
+      ]
+    },
+    {
+      "id": "Q17",
+      "internal_id": "H2",
+      "scenario": "H",
+      "kind": "answerable",
+      "required": [
+        "RAW remains for originals"
+      ]
+    },
+    {
+      "id": "Q18",
+      "internal_id": "D3",
+      "scenario": "D",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q19",
+      "internal_id": "F2",
+      "scenario": "F",
+      "kind": "answerable",
+      "required": [
+        "relay-a7 (exact case)",
+        "test counter",
+        "90 seconds"
+      ]
+    },
+    {
+      "id": "Q20",
+      "internal_id": "G3",
+      "scenario": "G",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q21",
+      "internal_id": "C2",
+      "scenario": "C",
+      "kind": "answerable",
+      "required": [
+        "North / Север",
+        "piano",
+        "historical choice"
+      ]
+    },
+    {
+      "id": "Q22",
+      "internal_id": "A2",
+      "scenario": "A",
+      "kind": "answerable",
+      "required": [
+        "felt supports only for transport",
+        "no clamp purchase"
+      ]
+    },
+    {
+      "id": "Q23",
+      "internal_id": "H3",
+      "scenario": "H",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q24",
+      "internal_id": "E2",
+      "scenario": "E",
+      "kind": "answerable",
+      "required": [
+        "too much ink",
+        "not yet published"
+      ]
+    }
+  ]
+}
