@@ -1,0 +1,17 @@
+name: Synthetic client 200 replay
+on:
+  push:
+    branches: [experiment/client200-replay]
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.13.6"
+      - name: Replay synthetic checkpoint against disposable pgvector
+        run: uv run --locked --no-default-groups --with pytest --with pytest-asyncio --with 'testcontainers[postgres]' pytest -s -q tests/integration/test_client200_replay.py
