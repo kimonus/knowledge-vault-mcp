@@ -77,6 +77,19 @@ If the model cannot be loaded, the provider fails fast and retries the load once
 `/health/ready` reports `"embedding": "degraded"`, search answers from full-text results, and
 embedding jobs retry with backoff until they are marked dead.
 
+### CPU threads
+
+Before lazily importing the embedding runtime, API and worker default to an
+`OMP_NUM_THREADS` value derived from readable Linux cgroup v1/v2 CPU quotas,
+bounded by the process CPU affinity. Fractional quotas round down to a minimum
+of one thread. This also applies to standalone containers with CPU quotas.
+Unrestricted or nonstandard mounts without a readable quota retain the library
+default. Set `OMP_NUM_THREADS` (or `MKL_NUM_THREADS`) explicitly in the process
+environment to override this behavior, for example via Helm `extraEnv`.
+Restart the affected process after changing quotas or overrides. This setting
+does not change the embedding identity or require a rebuild. The actual
+performance impact depends on the CPU, model, quota and workload.
+
 ## Rebuild or change the model
 
 1. Verify license, provenance, digest, dimensions, multilingual quality, memory, and latency of the

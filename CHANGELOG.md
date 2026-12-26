@@ -31,6 +31,9 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- Bound embedding inference OpenMP defaults to readable container CPU quotas,
+  preserving explicit operator overrides (#206).
+
 - Tokenize with the model's `tokenizer.json`. For snapshots of the default multilingual model
   whose `tokenizer_config.json` names no tokenizer class (upstream revisions before `e8f8c211`),
   the library loader replaced the Unigram tokenizer with a WordPiece one that mapped much
