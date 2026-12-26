@@ -3,7 +3,11 @@
 import pytest
 from structlog.testing import capture_logs
 
-from knowledge_vault.services.search import SearchService, _relaxed_prefix_query
+from knowledge_vault.services.search import (
+    SearchService,
+    _relaxed_prefix_query,
+    _split_exclusions,
+)
 from knowledge_vault.worker.jobs import EmbeddingWorker
 
 from .test_memory_baseline import seed
@@ -63,6 +67,9 @@ async def test_exclusions_hold_in_both_channels(integration_container):
         page = await c.search.search(query, limit=25, purpose="maintenance")
         assert ids[0] not in [hit.assertion.id for hit in page.results], query
         assert page.results, query
+        if query == "-проса":
+            assert page.support == "none"
+            assert all(hit.match == "semantic" for hit in page.results)
 
 
 @pytest.mark.integration
@@ -109,3 +116,15 @@ async def test_diagnostics_carry_no_content(integration_container):
 )
 def test_relaxation_is_bounded(query):
     assert _relaxed_prefix_query(query) is None
+
+
+@pytest.mark.parametrize(
+    ("query", "remainder", "excluded"),
+    [
+        ('"a -b" c', '"a -b" c', []),
+        ('a -"b c" -d', "a", ["b c", "d"]),
+        ("well-known - dash", "well-known - dash", []),
+    ],
+)
+def test_exclusion_parsing(query, remainder, excluded):
+    assert _split_exclusions(query) == (remainder, excluded)

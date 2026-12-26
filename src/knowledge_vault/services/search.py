@@ -176,14 +176,31 @@ _QUESTION_START = re.compile(
 )
 # Weaker evidence than a full match: it lifts a semantic candidate and does not override it.
 _RELAXED_TEXT_WEIGHT = 0.2
-_EXCLUSION = re.compile(r'(?:^|(?<=\s))-(?:"([^"]+)"|([^\s"]+))')
+# A quoted phrase is consumed whole, so that a hyphen inside it excludes nothing.
+_EXCLUSION = re.compile(r'(?:^|(?<=\s))-(?:"([^"]+)"|([^\s"]+))|"[^"]*"')
+
+
+def _split_exclusions(query: str) -> tuple[str, list[str]]:
+    """Separate `-word` and `-"a phrase"` from the text to be searched for."""
+    excluded: list[str] = []
+
+    def take(found: re.Match[str]) -> str:
+        term = found[1] or found[2]
+        if term is None:
+            return found[0]
+        if re.search(r"\w", term):
+            excluded.append(term)
+        return " "
+
+    remainder = " ".join(_EXCLUSION.sub(take, query).split())
+    return remainder, excluded
 
 
 def _relaxed_prefix_query(query: str) -> str | None:
     """Match any of a few word beginnings; never for identifiers or explicit query syntax."""
     if _QUESTION_START.match(query):
         return None
-    if '"' in query or any(char.isdigit() for char in query) or _EXCLUSION.search(query):
+    if '"' in query or any(char.isdigit() for char in query) or _split_exclusions(query)[1]:
         return None
     if re.search(r"(?i)(?:^|\s)(?:AND|OR|NOT)(?:\s|$)", query):
         return None
@@ -196,14 +213,6 @@ def _relaxed_prefix_query(query: str) -> str | None:
         return None
     prefixes = dict.fromkeys(t[:_PREFIX_CHARS] for t in terms if len(t) >= _PREFIX_CHARS)
     return " | ".join(f"{prefix}:*" for prefix in prefixes) or None
-
-
-def _split_exclusions(query: str) -> tuple[str, list[str]]:
-    """Separate `-word` and `-"a phrase"` from the text to be searched for."""
-    excluded = [phrase or word for phrase, word in _EXCLUSION.findall(query)]
-    excluded = [term for term in excluded if re.search(r"\w", term)]
-    remainder = " ".join(_EXCLUSION.sub(" ", query).split())
-    return remainder, excluded
 
 
 def _candidate_error(candidate: object) -> CandidateError | None:
@@ -522,7 +531,8 @@ class SearchService:
             "text" if text_stage in ("strict", "question") else "partial"
         )
         support: Literal["matched", "partial", "none"] = "none"
-        if text_rows:
+        # A query of exclusions alone asks for nothing, so no word can support a result.
+        if text_rows and semantic_query:
             support = "matched" if text_match == "text" else "partial"
         text_ids = [row.id for row, _ in text_rows]
         vector_ids = [row.id for row, _ in vector_rows]
@@ -541,7 +551,7 @@ class SearchService:
         page_items = fused[: limit + 1]
         has_more = len(page_items) > limit
         page_items = page_items[:limit]
-        matched_ids = set(text_ids)
+        matched_ids = set(text_ids) if semantic_query else set()
         results = [
             SearchHit(
                 assertion=assertion_view(rows_by_id[item.item], include_related=include_related),
