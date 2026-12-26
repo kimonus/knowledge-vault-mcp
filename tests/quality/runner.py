@@ -202,7 +202,7 @@ async def run_benchmark(
             .select_from(AssertionRow)
             .where(
                 AssertionRow.embedding_state == EmbeddingState.READY,
-                AssertionRow.embedding_model == container.settings.embedding_model,
+                AssertionRow.embedding_model == container.settings.embedding_identity,
             )
         )
     retrievals = [row["retrieval"] for row in rows if "retrieval" in row]

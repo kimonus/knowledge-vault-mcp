@@ -7,6 +7,7 @@ from typing import Any
 
 from knowledge_vault.embeddings.base import EmbeddingsUnavailableError
 from knowledge_vault.embeddings.manifest import ModelManifestError, verify_model_manifest
+from knowledge_vault.embeddings.tokenizer import apply_tokenizer_contract
 
 
 class SentenceTransformerProvider:
@@ -88,6 +89,7 @@ class SentenceTransformerProvider:
                 self._model_id,
                 local_files_only=local_only,
             )
+            apply_tokenizer_contract(instance, self._model_id)
             self._verify_integrity()
         except Exception as exc:
             raise EmbeddingsUnavailableError("local embedding model could not be loaded") from exc

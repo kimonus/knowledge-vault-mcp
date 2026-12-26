@@ -269,6 +269,8 @@ class StatisticsResponse(BaseModel):
     by_evidence_state: dict[str, int] = Field(default_factory=dict)
     by_embedding_state: dict[str, int] = Field(default_factory=dict)
     embedding_jobs: dict[str, int]
+    # Assertions that semantic search cannot see until `knowledge-vault-reembed` has run.
+    embeddings_awaiting_rebuild: int = 0
     unresolved_conflicts: int
     artifacts_total: int = 0
     artifact_bytes: int = 0

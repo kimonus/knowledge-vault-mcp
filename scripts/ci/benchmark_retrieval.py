@@ -31,6 +31,7 @@ from sqlalchemy import create_engine, event
 from knowledge_vault.config import Settings
 from knowledge_vault.domain.models import SearchFilters
 from knowledge_vault.domain.normalization import content_hash, normalize_content
+from knowledge_vault.embeddings.identity import embedding_identity
 from knowledge_vault.observability.metrics import SEARCH_LATENCY
 from knowledge_vault.persistence.database import Database, async_database_url
 from knowledge_vault.services.search import SearchService
@@ -41,6 +42,8 @@ IMAGE = (
 )
 SIZES = (5_000, 10_000, 25_000, 50_000, 100_000, 250_000)
 MODEL = "benchmark-clusters-v1"
+# What search filters on; the configured model above stays the load path.
+IDENTITY = embedding_identity(MODEL)
 DIMENSIONS = 384
 CLUSTERS = 32
 K = 10
@@ -134,7 +137,7 @@ def axis(group, similarity=1.0, variant=0):
 
 
 class FixtureProvider:
-    model_id = MODEL
+    model_id = IDENTITY
     dimensions = DIMENSIONS
 
     def __init__(self):
@@ -168,7 +171,7 @@ def bulk_load(conn, tails, first, last):
             rare = probe < 4 or (probe + group * 7) % 97 == 0
             topic = "workshop" if rare else "general"
             status = "superseded" if probe >= 8 and n % 23 == 0 else "current"
-            model = "previous-model" if probe >= 8 and n % 31 == 0 else MODEL
+            model = "previous-model" if probe >= 8 and n % 31 == 0 else IDENTITY
             state = "pending" if probe >= 8 and n % 29 == 0 else "ready"
             content = fixture_text(group, topic, n)
             normalized = normalize_content(content)
