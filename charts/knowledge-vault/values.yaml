@@ -61,6 +61,8 @@ config:
   ingestionPolicy: null
   embeddingsEnabled: true
   usageTrackingEnabled: true
+  # Log ranking positions and distances for each search; no content, queries or ids.
+  searchDiagnostics: false
   embeddingModel: sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
   embeddingDimensions: 384
   logLevel: INFO

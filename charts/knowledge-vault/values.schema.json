@@ -137,6 +137,9 @@
         "embeddingsEnabled": {
           "type": "boolean"
         },
+        "searchDiagnostics": {
+          "type": "boolean"
+        },
         "usageTrackingEnabled": {
           "type": "boolean"
         },

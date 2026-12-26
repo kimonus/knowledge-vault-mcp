@@ -400,9 +400,23 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   origin, sensitivity, confidence, and validity filters. The cursor is signed and bound to the
   query and filters; it is stable while the corpus is unchanged, and concurrent writes can shift
   ranks between pages. Plain questions with no strict text match get a second, conjunctive
-  subject-term text query. Explicit quoted, Boolean, exclusion and keyword queries retain strict
-  behavior. This improves candidate discovery but does not establish current truth or relevance;
-  use `resolve_knowledge_state` for classified current or historical state.
+  subject-term text query. A keyword query of one to three terms that still matches nothing may
+  match word beginnings; questions, identifiers with digits, quoted, Boolean and exclusion
+  queries never do. `-word` and `-"a phrase"` exclude records from text and semantic ranking.
+  Use `resolve_knowledge_state` for classified current or historical state.
+- Word support. The page's `support` and each result's `match` say what stored words support:
+  `matched` / `text` (the words match), `partial` (only some word beginnings match), `none` /
+  `semantic` (nearness of meaning alone). `none` means insufficient evidence: a full page is
+  returned even for a subject the vault knows nothing about. It does not mean absence either, as
+  questions phrased unlike the record, or in another language, usually have no word match. Read
+  the results, and search again in the records' language when they do not answer. `score` is a
+  rank position, not a confidence; no similarity threshold is applied.
+- The compatibility `search` tool keeps its result shape and marks a title
+  `(unverified candidate)` when the record shares no words with the query.
+- `config.searchDiagnostics` (`KNOWLEDGE_VAULT_SEARCH_DIAGNOSTICS`, off by default) logs a
+  `search_diagnostics` event: text stage, candidate counts, per-position text and vector ranks,
+  cosine distance, embedding identity and whether the model truncated the query. No text,
+  vectors or ids.
 - `check_knowledge_candidates(candidates, limit?, min_similarity?)`: the closest stored assertions
   for each planned assertion text; see [Candidate check](#candidate-check).
 - `get_knowledge(assertion_id)`: retrieve one assertion with its provenance `sources` and the

@@ -360,13 +360,20 @@ class SearchFilters(BaseModel):
 
 class SearchHit(BaseModel):
     assertion: AssertionView
+    # Rank position only. It is not a similarity or a confidence.
     score: float = Field(ge=0.0)
+    # "text": the stored words match the query. "partial": only some word beginnings match.
+    # "semantic": nearness of meaning alone, which unrelated records also have.
+    match: Literal["text", "partial", "semantic"] = "semantic"
 
 
 class SearchPage(BaseModel):
     results: list[SearchHit]
     next_cursor: str | None = None
     embedding_degraded: bool = False
+    # The strongest word evidence among all candidates of this query, the same on every page.
+    # "none" means insufficient evidence: the results are candidates to read, not answers.
+    support: Literal["matched", "partial", "none"] = "none"
 
 
 class CandidateMatch(BaseModel):

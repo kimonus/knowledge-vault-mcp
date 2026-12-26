@@ -3,8 +3,10 @@ import json
 import re
 import time
 from itertools import zip_longest
+from typing import Literal
 from uuid import UUID
 
+import structlog
 from sqlalchemy import Select, Text, and_, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -161,6 +163,56 @@ def _multilingual_prefix_query(query: str) -> str | None:
     if len(prefixes) != 1:
         return None
     return " | ".join(f"{prefix}:*" for prefix in prefixes)
+
+
+# A short keyword query that matches nothing as written may match by word beginnings. Longer
+# queries are excluded: any one of many common words would bring unrelated records along.
+_RELAXED_MAX_TERMS = 3
+_PREFIX_CHARS = 5
+# A question that matched nothing stays without text results (ADR 0008).
+_QUESTION_START = re.compile(
+    r"(?i)^(?:what|which|who|why|how|when|where|jak|jaki|jaka|jakie|jaką|что|чем|кто|как|какой|"
+    r"какая|какое|какие|какую|где|когда|почему|сколько)\b"
+)
+# Weaker evidence than a full match: it lifts a semantic candidate and does not override it.
+_RELAXED_TEXT_WEIGHT = 0.2
+# A quoted phrase is consumed whole, so that a hyphen inside it excludes nothing.
+_EXCLUSION = re.compile(r'(?:^|(?<=\s))-(?:"([^"]+)"|([^\s"]+))|"[^"]*"')
+
+
+def _split_exclusions(query: str) -> tuple[str, list[str]]:
+    """Separate `-word` and `-"a phrase"` from the text to be searched for."""
+    excluded: list[str] = []
+
+    def take(found: re.Match[str]) -> str:
+        term = found[1] or found[2]
+        if term is None:
+            return found[0]
+        if re.search(r"\w", term):
+            excluded.append(term)
+        return " "
+
+    remainder = " ".join(_EXCLUSION.sub(take, query).split())
+    return remainder, excluded
+
+
+def _relaxed_prefix_query(query: str) -> str | None:
+    """Match any of a few word beginnings; never for identifiers or explicit query syntax."""
+    if _QUESTION_START.match(query):
+        return None
+    if '"' in query or any(char.isdigit() for char in query) or _split_exclusions(query)[1]:
+        return None
+    if re.search(r"(?i)(?:^|\s)(?:AND|OR|NOT)(?:\s|$)", query):
+        return None
+    terms = [
+        term
+        for term in dict.fromkeys(re.findall(r"[^\W_]+", query.casefold()))
+        if len(term) >= 2 and term not in _QUESTION_TERMS
+    ]
+    if not 1 <= len(terms) <= _RELAXED_MAX_TERMS:
+        return None
+    prefixes = dict.fromkeys(t[:_PREFIX_CHARS] for t in terms if len(t) >= _PREFIX_CHARS)
+    return " | ".join(f"{prefix}:*" for prefix in prefixes) or None
 
 
 def _candidate_error(candidate: object) -> CandidateError | None:
@@ -356,6 +408,13 @@ class SearchService:
         base = self.filtered(expanded)
         if not include_related:
             base = base.options(raiseload("*"))
+        # An exclusion restricts every channel: semantic ranking would otherwise bring the
+        # excluded records straight back.
+        semantic_query, excluded = _split_exclusions(query)
+        for term in excluded:
+            base = base.where(
+                ~AssertionRow.search_vector.op("@@")(func.phraseto_tsquery("simple", term))
+            )
         candidate_limit = min(max(limit * 5, 50), 250)
         lexical_query = query
         if query.casefold() in aliases:
@@ -375,7 +434,7 @@ class SearchService:
         query_vector: list[float] | None = None
         if self._embedder and self._settings.embeddings_enabled:
             try:
-                query_vector = (await self._embedder.embed([query]))[0]
+                query_vector = (await self._embedder.embed([semantic_query or query]))[0]
             except Exception:
                 degraded = True
         else:
@@ -385,6 +444,7 @@ class SearchService:
             text_rows = list((await session.execute(text_statement)).tuples().all())
             strict_count = len(text_rows)
             fallback_count = 0
+            text_stage = "strict" if text_rows else "none"
             if not text_rows and (question_query := _question_subject_query(lexical_query)):
                 question_tsquery = func.websearch_to_tsquery("simple", question_query)
                 question_statement = (
@@ -400,6 +460,8 @@ class SearchService:
                 )
                 text_rows = list((await session.execute(question_statement)).tuples().all())
                 fallback_count = len(text_rows)
+                if text_rows:
+                    text_stage = "question"
             if not text_rows and (prefix_query := _multilingual_prefix_query(query)):
                 alternate = func.to_tsquery("simple", prefix_query)
                 statement = (
@@ -415,6 +477,26 @@ class SearchService:
                 )
                 text_rows = list((await session.execute(statement)).tuples().all())
                 fallback_count += len(text_rows)
+                if text_rows:
+                    text_stage = "prefix"
+            relaxed_count = 0
+            if not text_rows and (relaxed_query := _relaxed_prefix_query(query)):
+                relaxed = func.to_tsquery("simple", relaxed_query)
+                statement = (
+                    base.add_columns(
+                        func.ts_rank_cd(AssertionRow.search_vector, relaxed).label("rank")
+                    )
+                    .where(AssertionRow.search_vector.op("@@")(relaxed))
+                    .order_by(
+                        func.ts_rank_cd(AssertionRow.search_vector, relaxed).desc(),
+                        AssertionRow.id,
+                    )
+                    .limit(candidate_limit)
+                )
+                text_rows = list((await session.execute(statement)).tuples().all())
+                relaxed_count = len(text_rows)
+                if text_rows:
+                    text_stage = "relaxed"
             vector_rows: list[tuple[AssertionRow, float]] = []
             if query_vector is not None:
                 distance = AssertionRow.embedding.cosine_distance(query_vector)
@@ -437,6 +519,7 @@ class SearchService:
 
         SEARCH_CANDIDATES.labels(source="strict").observe(strict_count)
         SEARCH_CANDIDATES.labels(source="question").observe(fallback_count)
+        SEARCH_CANDIDATES.labels(source="relaxed").observe(relaxed_count)
         SEARCH_CANDIDATES.labels(source="vector").observe(len(vector_rows))
         SEARCH_CANDIDATES.labels(source="overlap").observe(
             len({row.id for row, _ in text_rows} & {row.id for row, _ in vector_rows})
@@ -444,8 +527,19 @@ class SearchService:
 
         rows_by_id: dict[UUID, AssertionRow] = {row.id: row for row, _ in text_rows}
         rows_by_id.update({row.id: row for row, _ in vector_rows})
-        fused = reciprocal_rank_fusion(
-            [row.id for row, _ in text_rows], [row.id for row, _ in vector_rows]
+        text_match: Literal["text", "partial"] = (
+            "text" if text_stage in ("strict", "question") else "partial"
+        )
+        support: Literal["matched", "partial", "none"] = "none"
+        # A query of exclusions alone asks for nothing, so no word can support a result.
+        if text_rows and semantic_query:
+            support = "matched" if text_match == "text" else "partial"
+        text_ids = [row.id for row, _ in text_rows]
+        vector_ids = [row.id for row, _ in vector_rows]
+        fused = (
+            reciprocal_rank_fusion(text_ids, vector_ids, text_weight=_RELAXED_TEXT_WEIGHT)
+            if text_stage == "relaxed"
+            else reciprocal_rank_fusion(text_ids, vector_ids)
         )
         if boundary:
             fused = [
@@ -457,13 +551,25 @@ class SearchService:
         page_items = fused[: limit + 1]
         has_more = len(page_items) > limit
         page_items = page_items[:limit]
+        matched_ids = set(text_ids) if semantic_query else set()
         results = [
             SearchHit(
                 assertion=assertion_view(rows_by_id[item.item], include_related=include_related),
                 score=item.score,
+                match=text_match if item.item in matched_ids else "semantic",
             )
             for item in page_items
         ]
+        if self._settings.search_diagnostics:
+            self._log_diagnostics(
+                semantic_query or query,
+                stage=text_stage,
+                support=support,
+                degraded=degraded,
+                text_ids=text_ids,
+                vector_rows=vector_rows,
+                page_ids=[item.item for item in page_items],
+            )
         await self._account(
             [hit.assertion for hit in results],
             purpose=purpose,
@@ -485,7 +591,46 @@ class SearchService:
             empty="yes" if not results else "no",
         ).inc()
         SEARCH_RESULTS.observe(len(results))
-        return SearchPage(results=results, next_cursor=next_cursor, embedding_degraded=degraded)
+        return SearchPage(
+            results=results,
+            next_cursor=next_cursor,
+            embedding_degraded=degraded,
+            support=support,
+        )
+
+    def _log_diagnostics(
+        self,
+        query: str,
+        *,
+        stage: str,
+        support: str,
+        degraded: bool,
+        text_ids: list[UUID],
+        vector_rows: list[tuple[AssertionRow, float]],
+        page_ids: list[UUID],
+    ) -> None:
+        """Opt-in ranking explanation: counts and positions, never text, vectors or ids."""
+        text_ranks = {ident: rank for rank, ident in enumerate(text_ids, start=1)}
+        vector_ranks = {
+            row.id: (rank, round(float(distance), 3))
+            for rank, (row, distance) in enumerate(vector_rows, start=1)
+        }
+        truncates = getattr(self._embedder, "truncates", None)
+        structlog.get_logger().info(
+            "search_diagnostics",
+            text_stage=stage,
+            support=support,
+            degraded=degraded,
+            text_candidates=len(text_ids),
+            vector_candidates=len(vector_rows),
+            embedding_identity=self._settings.embedding_identity,
+            query_truncated=truncates(query) if truncates else None,
+            # Per returned position: text rank, vector rank, cosine distance.
+            ranks=[
+                (text_ranks.get(ident), *vector_ranks.get(ident, (None, None)))
+                for ident in page_ids
+            ],
+        )
 
     async def check_candidates(
         self,
