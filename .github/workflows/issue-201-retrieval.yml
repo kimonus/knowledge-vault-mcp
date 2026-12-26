@@ -1,0 +1,60 @@
+name: Issue 201 bounded retrieval probe
+on:
+  push:
+    branches: [experiment/201-retrieval-probe]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: probe
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 1d49bd1851a5a5f717ba01ce3d884f0da135309f
+          path: baseline
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 2a6f04e571a5831e20471c32b8b1bbd17a978f9e
+          path: client
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - name: Install exact baseline dependencies for isolated experiment
+        working-directory: baseline
+        run: uv sync --locked --no-dev --extra embeddings
+      - name: Download pinned public model only for this experiment
+        working-directory: baseline
+        run: |
+          .venv/bin/python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+              revision="bf3bf13ab40c3157080a7ab344c831b9ad18b5eb", local_dir="/tmp/kv201-model",
+              allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "1_Pooling/*"])
+          PY
+      - name: Run actual MCP over disposable pgvector
+        working-directory: baseline
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          mkdir -p scripts/client200 scripts/retrieval201
+          cp ../client/scripts/client200/fixture.json scripts/client200/fixture.json
+          cp ../probe/scripts/retrieval201/frozen.json scripts/retrieval201/frozen.json
+          cp ../probe/tests/integration/test_retrieval201_probe.py tests/integration/test_retrieval201_probe.py
+          git -C ../client rev-parse HEAD
+          git rev-parse HEAD
+          sha256sum scripts/client200/fixture.json scripts/retrieval201/frozen.json tests/integration/test_retrieval201_probe.py
+          uv run --locked --no-dev --extra embeddings --with pytest --with pytest-asyncio --with 'testcontainers[postgres]' pytest -s -q tests/integration/test_retrieval201_probe.py
