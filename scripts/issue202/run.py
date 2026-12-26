@@ -2,7 +2,8 @@ import asyncio, hashlib, importlib.metadata as md, json, os, sys
 from pathlib import Path
 import numpy as np
 
-root=Path(os.environ['PROBE_DIR']); model=Path('/tmp/kv202-model')
+root=Path(os.environ['PROBE_DIR']); model=Path(os.environ.get('MODEL_PATH','/tmp/kv202-model'))
+tag=os.environ.get('MODEL_TAG','torch')
 fixture=json.loads((root/'fixture.json').read_text()); frozen=json.loads((root/'frozen.json').read_text())
 labels=[]; texts=[]
 for case in fixture['scenarios']:
@@ -25,9 +26,9 @@ def stats(x,y):
 if sys.argv[1]=='torch':
  from knowledge_vault.embeddings.providers import SentenceTransformerProvider
  p=SentenceTransformerProvider(str(model),384,allow_download=False)
- v=np.asarray(asyncio.run(p.embed(alltext)),dtype=np.float64); np.save('/tmp/kv202-torch.npy',v)
- print('TORCH_INFO',json.dumps({'versions':{n:md.version(n) for n in ['torch','sentence-transformers','transformers','tokenizers']},'max_seq_length':p._instance.max_seq_length,'model':str(p._instance),'snapshot':'bf3bf13ab40c3157080a7ab344c831b9ad18b5eb','model_sha256':digest(model/'model.safetensors'),'tokenizer_sha256':digest(model/'tokenizer.json')}),flush=True)
- assert digest(model/'model.safetensors')=='eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b'
+ v=np.asarray(asyncio.run(p.embed(alltext)),dtype=np.float64); np.save('/tmp/kv202-'+tag+'.npy',v)
+ print('TORCH_INFO',json.dumps({'versions':{n:md.version(n) for n in ['torch','sentence-transformers','transformers','tokenizers']},'max_seq_length':p._instance.max_seq_length,'model':str(p._instance),'snapshot':os.environ.get('MODEL_REV','bf3bf13ab40c3157080a7ab344c831b9ad18b5eb'),'model_sha256':digest(model/'model.safetensors'),'tokenizer_sha256':digest(model/'tokenizer.json')}),flush=True)
+ if tag=='torch': assert digest(model/'model.safetensors')=='eaa086f0ffee582aeb45b36e34cdd1fe2d6de2bef61f8a559a1bbc9bd955917b'
 elif sys.argv[1]=='onnx':
  import onnxruntime as ort
  from tokenizers import Tokenizer
@@ -42,7 +43,7 @@ elif sys.argv[1]=='onnx':
  np.save('/tmp/kv202-onnx.npy',v)
  print('ONNX_INFO',json.dumps({'ort':md.version('onnxruntime'),'tokenizers':md.version('tokenizers'),'graph_sha256':digest(graph),'tokenizer_sha256':digest(model/'tokenizer.json'),'historical_graph_match':digest(graph)=='10f7a088420252b26caf819236ca2c9d2987afd0fc06fec7553b542a5655a05a','historical_tokenizer_match':digest(model/'tokenizer.json')=='2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8','pooling':'mean masked','truncation':128,'normalized':True,'provider':session.get_providers()}),flush=True)
 else:
- for backend in ['torch','onnx']:
+ for backend in ['torch','onnx','oldtorch']:
   path=Path('/tmp/kv202-'+backend+'.npy')
   if not path.exists(): continue
   v=np.load(path); assert v.shape==(49,384) and np.isfinite(v).all(); v=v/np.linalg.norm(v,axis=1)[:,None]
@@ -56,4 +57,5 @@ else:
    cos=v[start:start+12]@v[start:start+12].T; pair=cos[np.triu_indices(12,1)]; print('AGG',backend,lang,json.dumps({'hit5':hits,'complete5':complete,'n':12,'query_pair_cos_min':float(pair.min()),'query_pair_cos_median':float(np.median(pair)),'query_pair_cos_max':float(pair.max()),'D2_F2_query_cos':float(cos[6,10])}),flush=True)
   for label in ['A0','D2','F2']:
    i=labels.index(label); print('SELF',backend,label,int(np.argsort(-(v[:19]@v[i]),kind='stable').tolist().index(i)+1),flush=True)
- if Path('/tmp/kv202-onnx.npy').exists(): print('CROSS_BACKEND',json.dumps(stats(np.load('/tmp/kv202-torch.npy'),np.load('/tmp/kv202-onnx.npy'))),flush=True)
+ for a,b in [('torch','onnx'),('oldtorch','onnx'),('torch','oldtorch')]:
+  if Path('/tmp/kv202-'+a+'.npy').exists() and Path('/tmp/kv202-'+b+'.npy').exists(): print('CROSS',a,b,json.dumps(stats(np.load('/tmp/kv202-'+a+'.npy'),np.load('/tmp/kv202-'+b+'.npy'))),flush=True)

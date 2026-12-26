@@ -39,6 +39,7 @@ jobs:
           .venv/bin/python - <<'PY'
           from huggingface_hub import snapshot_download
           snapshot_download(repo_id='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', revision='bf3bf13ab40c3157080a7ab344c831b9ad18b5eb', local_dir='/tmp/kv202-model', allow_patterns=['*.json','*.safetensors','*.model','*.txt','1_Pooling/*','onnx/model.onnx'])
+          snapshot_download(repo_id='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', revision='b081807f763ca1fea901d72f9592869cc9250fb7', local_dir='/tmp/kv202-historical', allow_patterns=['*.json','*.safetensors','*.model','*.txt','1_Pooling/*','onnx/model.onnx'])
           PY
       - name: Offline direct vector diagnostic
         working-directory: baseline
@@ -51,5 +52,10 @@ jobs:
           git -C ../probe rev-parse HEAD
           sha256sum "$PROBE_DIR"/*.json "$PROBE_DIR"/run.py
           .venv/bin/python "$PROBE_DIR/run.py" torch
-          /tmp/kv202-onnx-env/bin/python "$PROBE_DIR/run.py" onnx
+          MODEL_PATH=/tmp/kv202-historical /tmp/kv202-onnx-env/bin/python "$PROBE_DIR/run.py" onnx
+          if [ -f /tmp/kv202-historical/model.safetensors ]; then
+            MODEL_PATH=/tmp/kv202-historical MODEL_TAG=oldtorch MODEL_REV=b081807f763ca1fea901d72f9592869cc9250fb7 .venv/bin/python "$PROBE_DIR/run.py" torch
+          else
+            echo "HISTORICAL_PYTORCH_UNAVAILABLE safetensors absent; pickle intentionally excluded"
+          fi
           .venv/bin/python "$PROBE_DIR/run.py" report
