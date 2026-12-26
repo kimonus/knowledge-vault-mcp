@@ -1,0 +1,457 @@
+{
+  "records": [
+    {
+      "id": "d96e60f7c836d00767f340aa",
+      "text": "Przez pierwszy miesiąc ekspozycja przy wejściu do pawilonu „Pod Modrzewiem” zmieniała się co dwa tygodnie.",
+      "kind": "decision",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "bfcc24d22be06c15cdae7f4c",
+      "text": "The neighboring Copper Finch Gallery uses magnetic clips for its paper-object tags.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "803abe104763a6ee64ed2aae",
+      "text": "Zespół szklarni „Miedziany Liść” wprowadził poranne podlewanie grządki MT-24 z konewki.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "6be3df9ade163fc0c642687d",
+      "text": "На совещании планетария «Лазоревая дуга» обсуждали тележку для окуляров DR-6.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "c9e30f3217f300d7f07a0bfe",
+      "text": "The Bellwether team provisionally reserved a box of brass tag clips for the MT-24 display.",
+      "kind": "decision",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "7b2becc2f6f5589e016e0c95",
+      "text": "The Sable Knoll archive committee chose wall-mounted binders for its FH-15 observation log copies.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "78e4b68b5b14523926761d87",
+      "text": "Przy próbie na grządce MT-24 sadzonki wchłaniały wodę przed południowym upałem, dzięki czemu zespół „Miedzianego Liścia” ograniczył więdnięcie.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "32a726f755f01bab9dff46ec",
+      "text": "The blue light at the Willow Stair Choir’s courtyard rehearsal distinguished the singers’ path from the amber-lit audience path.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "cbab393792461b2b2fce6b23",
+      "text": "Kierowniczka szklarni „Miedziany Liść” potwierdziła, że grządka MT-24 nie ma automatycznego podlewania.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "928b902ab0f03ac892452b0e",
+      "text": "A restricted storage sketch for the Sable Knoll FH-15 copies assumed the archive would get a new freestanding cupboard.",
+      "kind": "considered_option",
+      "status": "superseded",
+      "sensitivity": "private"
+    },
+    {
+      "id": "4927f53409733a6f78d961b0",
+      "text": "Передвижной планетарий «Лазоревая дуга» утвердил рюкзак с жёсткой вставкой для перевозки окуляров DR-6.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "e198abf405da207818de0812",
+      "text": "W szklarni „Miedziany Liść” roboczo planowano użyć zraszacza do grządki MT-24.",
+      "kind": "considered_option",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "8203e3788dd0fa18dd6a0edc",
+      "text": "Pawilon „Pod Modrzewiem” ustawił wieszaki obok ekspozycji przy wejściu, aby zwolnić przejście dla wózków.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "997a7d9d9a470824637c213e",
+      "text": "Кружок «Три зерна» принял бумажные ярлыки на нитке для своих образцов глазури.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "fcad7c82ae3c1621475b62f9",
+      "text": "Przy grządce MT-24 w szklarni „Miedziany Liść” rozważano wieczorne podlewanie z węża kroplującego.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "f677ffd81f18b95d46bce0fe",
+      "text": "На выставке теней «Сосновый фонарь» для вечерних сеансов утвердили короткий звуковой сигнал перед поворотом маршрута.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "b6394fdfa7a9a131e1e70c22",
+      "text": "Sable Knoll’s archive committee priced countertop card drawers for its FH-15 observation log copies.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "7d7adc41147c7e69812dee1a",
+      "text": "При пробном подъёме в школьную обсерваторию узкий лестничный пролёт к куполу можно было пройти с DR-6 за один рейс только с рюкзаком.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "6bdbb58fc7349351ae45b440",
+      "text": "At Bellwether Paper Museum, the exhibit crew signed off on cotton loops for attaching the MT-24 object tags.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "25ccdd3e824e13ad5875e8be",
+      "text": "Мастерская «Тёплый шов» решила маркировать пробные образцы глазури штампом на обратной стороне.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "69d963562173e901f3bdefa2",
+      "text": "During the Bellwether mounting rehearsal, the MT-24 ties came off without leaving a trace on the painted wooden sample frames.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "6219a119f938975551cae9c3",
+      "text": "The Willow Stair Choir tried frosted white lanterns during setup for the riverside rehearsal.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "b0443b4803055e66c8150345",
+      "text": "Obsługa pawilonu „Pod Modrzewiem” brała pod uwagę codzienną wymianę książek wystawianych przy wejściu.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "04215878819f42b52c0b9abd",
+      "text": "В раннем каталоге «Тёплого шва» встречалась маркировка пробных образцов точками на торце.",
+      "kind": "external_fact",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "a6a94555a53f69d42c17a5f7",
+      "text": "In the Sable Knoll archive room, FH-15 reference pages could be consulted in the binders while the sorting table stayed clear for the logbooks.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "eaa791e6c0ff2b53562ff40e",
+      "text": "Школьная обсерватория «Синяя рамка» хранит сменные окуляры DR-6 в выдвижном ящике.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "0ef316175026728d73f456f4",
+      "text": "W pawilonie „Pod Modrzewiem” zmiana zestawu w rytmie dyżurów pozwala pracownikom uzupełnić ekspozycję przy wejściu przy okazji sobotniego spisu.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "9ead823588388e2ac52690a1",
+      "text": "At the Willow Stair Choir’s riverside rehearsal test, the warm light kept the reflective lyric sheets readable without glare.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "7c663ca104c835ece0077d78",
+      "text": "Во время прежних выездов планетарий «Лазоревая дуга» возил DR-6 по ровному переходу от парковки, поэтому колёсный чемодан легко было перекатывать.",
+      "kind": "user_fact",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "bfe7f0b50a33747b825efb37",
+      "text": "Для вечерних сеансов «Соснового фонаря» организаторы обсуждали светящуюся стрелку перед поворотом.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "e1c06c58935f58aebce82001",
+      "text": "На пробном обжиге в «Тёплом шве» вдавленные буквы читались после нанесения глазури, а на лицевой стороне образцов сохранялся сплошной цвет.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "6dc1e30ec448d8b25dc7c22f",
+      "text": "Filia „Za Sadem” codziennie wymienia książki na ekspozycji przy wejściu.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "9818a1f8ab4f3c4eb2bb411e",
+      "text": "Pincer Brook keeps its observation log copies in countertop card drawers.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "9e7ce7a051d8f8b39a37bb2d",
+      "text": "Szklarnia „Szara Łupina” podlewa własną grządkę z sadzonkami wieczorem z węża kroplującego.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "21ab68b7700bd085499d4d62",
+      "text": "The Stone Canal Choir puts frosted white lanterns along its own riverside rehearsal path.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "880dfabb5dcbb7c174bb229d",
+      "text": "A private draft for the Willow Stair Choir’s riverside setup proposed red lanterns before the rehearsal plan was approved.",
+      "kind": "considered_option",
+      "status": "superseded",
+      "sensitivity": "private"
+    },
+    {
+      "id": "2519bb7b1c2ae32e8111cb60",
+      "text": "Pawilon czytelniczy „Pod Modrzewiem” przyjął cotygodniową wymianę książek z ekspozycji przy wejściu.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "beefd897184c08f134d889f1",
+      "text": "В закрытом черновике вечернего маршрута «Соснового фонаря» на повороте предлагалась низкая подсветка пола.",
+      "kind": "considered_option",
+      "status": "superseded",
+      "sensitivity": "private"
+    },
+    {
+      "id": "923e4c5335a4acb312100fce",
+      "text": "В «Сосновом фонаре» отказались ставить у поворота голосовое объявление для вечернего маршрута.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "ff5bbc868b8757b6885918c5",
+      "text": "For the Bellwether MT-24 exhibit, the crew evaluated reusable magnetic tag clips alongside cotton loops.",
+      "kind": "considered_option",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "f833a16162ccc3524330d9ca",
+      "text": "For the Willow Stair Choir’s courtyard rehearsal, the directors chose blue lanterns for the singers’ path.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "7e1f476a3e86c8656663d622",
+      "text": "For the Willow Stair Choir’s riverside rehearsal, the directors chose amber lanterns for the singers’ path.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "fd35ecb60b09d4e9e6dc6155",
+      "text": "The archive committee ruled out sliding the Sable Knoll FH-15 copies into desk drawers.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "e09bd23b8d14a0356b030640",
+      "text": "The Bellwether exhibit lead confirmed that visitors may not detach the MT-24 object tags during a visit.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "64054b6077293d5714ab7001",
+      "text": "Выставка «Сад силуэтов» выбрала светящуюся стрелку перед поворотом вечернего маршрута.",
+      "kind": "external_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "5ead863fcfb73e05071a4e7d",
+      "text": "Мастерская «Тёплый шов» отказалась наносить номера на лицевую сторону образцов глазури.",
+      "kind": "decision",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "32628ed5202dcede1d7b9854",
+      "text": "Для образцов глазури в «Тёплом шве» испытывали бумажные ярлыки на нитке.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "03557c80f0cf05fcd7a7f37b",
+      "text": "На первые выезды «Лазоревая дуга» выбрала чемодан на колёсах для окуляров DR-6.",
+      "kind": "decision",
+      "status": "superseded",
+      "sensitivity": "normal"
+    },
+    {
+      "id": "8d645e9fe00dba8a3ce8a066",
+      "text": "На пробном вечернем сеансе «Соснового фонаря» тихий звук помогал замечать поворот маршрута, не меняя освещение в зале.",
+      "kind": "user_fact",
+      "status": "current",
+      "sensitivity": "normal"
+    }
+  ],
+  "queries": [
+    {
+      "text": "What weekday did Sable Knoll’s archive committee vote on storage for the log copies?",
+      "class": "unknown",
+      "required": []
+    },
+    {
+      "text": "Как «Тёплый шов» решил маркировать пробные образцы глазури и почему?",
+      "class": "decision",
+      "required": [
+        "25ccdd3e824e13ad5875e8be",
+        "e1c06c58935f58aebce82001"
+      ]
+    },
+    {
+      "text": "Czy grządka MT-24 w szklarni „Miedziany Liść” ma automatyczne podlewanie?",
+      "class": "denial",
+      "required": [
+        "cbab393792461b2b2fce6b23"
+      ]
+    },
+    {
+      "text": "Как на вечерних сеансах «Соснового фонаря» решили обозначить поворот маршрута и почему?",
+      "class": "decision",
+      "required": [
+        "f677ffd81f18b95d46bce0fe",
+        "8d645e9fe00dba8a3ce8a066"
+      ]
+    },
+    {
+      "text": "What choice was made for MT-24, and what was the reason?",
+      "class": "ambiguous",
+      "required": []
+    },
+    {
+      "text": "Jak często pawilon „Pod Modrzewiem” wymienia książki na ekspozycji przy wejściu i dlaczego wybrał taki rytm?",
+      "class": "decision",
+      "required": [
+        "2519bb7b1c2ae32e8111cb60",
+        "0ef316175026728d73f456f4"
+      ]
+    },
+    {
+      "text": "Как «Лазоревая дуга» сейчас возит окуляры на выездные показы и почему выбрала этот способ?",
+      "class": "decision",
+      "required": [
+        "4927f53409733a6f78d961b0",
+        "7d7adc41147c7e69812dee1a"
+      ]
+    },
+    {
+      "text": "What color lanterns did the Willow Stair Choir choose for the singers’ rehearsal path, and why?",
+      "class": "ambiguous",
+      "required": []
+    },
+    {
+      "text": "What did Bellwether Paper Museum decide to use to attach its object tags, and why?",
+      "class": "decision",
+      "required": [
+        "6bdbb58fc7349351ae45b440",
+        "69d963562173e901f3bdefa2"
+      ]
+    },
+    {
+      "text": "Какой резервный способ перевозки окуляров утвердила «Лазоревая дуга» на случай поломки крепления?",
+      "class": "unknown",
+      "required": []
+    },
+    {
+      "text": "Jak i o jakiej porze szklarnia „Miedziany Liść” podlewa grządkę z sadzonkami i dlaczego wybrano taki sposób?",
+      "class": "decision",
+      "required": [
+        "803abe104763a6ee64ed2aae",
+        "78e4b68b5b14523926761d87"
+      ]
+    },
+    {
+      "text": "Jaką odmianę sadzonek posadzono na grządce MT-24 w szklarni „Miedziany Liść”?",
+      "class": "unknown",
+      "required": []
+    },
+    {
+      "text": "May visitors detach the Bellwether Paper Museum object tags during a visit?",
+      "class": "denial",
+      "required": [
+        "e09bd23b8d14a0356b030640"
+      ]
+    },
+    {
+      "text": "How many object tags did Bellwether Paper Museum order for the exhibit?",
+      "class": "unknown",
+      "required": []
+    },
+    {
+      "text": "What storage did Sable Knoll choose for its observation log copies, and why?",
+      "class": "decision",
+      "required": [
+        "7b2becc2f6f5589e016e0c95",
+        "a6a94555a53f69d42c17a5f7"
+      ]
+    },
+    {
+      "text": "What lighting did the Willow Stair Choir choose for the singers’ path at its riverside rehearsal, and why?",
+      "class": "decision",
+      "required": [
+        "7e1f476a3e86c8656663d622",
+        "9ead823588388e2ac52690a1"
+      ]
+    }
+  ]
+}
