@@ -28,9 +28,10 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
-- Tokenize with the model's `tokenizer.json`. The library loader replaced the Unigram tokenizer
-  of the default multilingual model with a WordPiece one that mapped much non-English text to the
-  unknown token. A model whose loaded tokenizer algorithm differs from its `tokenizer.json` and is
+- Tokenize with the model's `tokenizer.json`. For snapshots of the default multilingual model
+  whose `tokenizer_config.json` names no tokenizer class (upstream revisions before `e8f8c211`),
+  the library loader replaced the Unigram tokenizer with a WordPiece one that mapped much
+  non-English text to the unknown token. A model whose loaded tokenizer algorithm differs from its `tokenizer.json` and is
   not a validated snapshot, or that has neither `tokenizer.json` nor `vocab.txt`, is now refused.
 - Store vectors and jobs under `<model>#tokenizer-json-v1` instead of the model name, so vectors
   of the previous inference path are never compared with corrected ones. During a rebuild search

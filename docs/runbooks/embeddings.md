@@ -110,7 +110,9 @@ passed.
 ## Tokenizer loading
 
 `tokenizer.json` is authoritative. The default snapshot declares `model_type: bert` but ships a
-Unigram tokenizer, and the generic library loader silently rebuilds it as WordPiece. The provider
+Unigram tokenizer. In upstream revisions before `e8f8c211`, `tokenizer_config.json` names no
+tokenizer class and the generic library loader silently rebuilds it as WordPiece; `e8f8c211`
+names `PreTrainedTokenizerFast` and loads correctly with the generic loader too. The provider
 therefore loads the validated `tokenizer.json` (identified by SHA-256) itself. For any other
 model it keeps the library's tokenizer and refuses the model, as a load failure, when that
 tokenizer's algorithm differs from the file, or when neither `tokenizer.json` nor `vocab.txt`
@@ -122,6 +124,12 @@ after the library had already rewritten its tokenizer, are not detected. Use the
 Every deployment with embeddings must rebuild once, including those whose model was not affected:
 vectors stored under a bare model name cannot be classified, so none of them is trusted. No schema
 migration is involved and stored assertions are not modified apart from their derived vectors.
+
+To judge beforehand whether existing vectors were affected, without changing anything: read
+`tokenizer_config.json` of every snapshot that may have produced them. A `tokenizer_class` of
+`PreTrainedTokenizerFast` with the validated `tokenizer.json` points to correct vectors; a missing
+one points to defective vectors. This does not change the steps below: nothing stored says which
+snapshot produced a vector, so the release does not exempt any.
 
 1. Take and verify a backup.
 2. Stop the old worker, then replace the API and worker together. A replica of the old release

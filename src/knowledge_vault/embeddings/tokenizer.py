@@ -18,13 +18,13 @@ from typing import Any
 # library's loader and is refused if that loader changed the tokenization algorithm.
 _VALIDATED: dict[str, dict[str, str]] = {
     "2c3387be76557bd40970cec13153b3bbf80407865484b209e655e5e4729076b8": {
-        "bos_token": "<s>",
-        "eos_token": "</s>",
-        "unk_token": "<unk>",
-        "sep_token": "</s>",
-        "pad_token": "<pad>",
-        "cls_token": "<s>",
-        "mask_token": "<mask>",
+        "bos_token": "<s>",  # nosec B105
+        "eos_token": "</s>",  # nosec B105
+        "unk_token": "<unk>",  # nosec B105
+        "sep_token": "</s>",  # nosec B105
+        "pad_token": "<pad>",  # nosec B105
+        "cls_token": "<s>",  # nosec B105
+        "mask_token": "<mask>",  # nosec B105
     }
 }
 

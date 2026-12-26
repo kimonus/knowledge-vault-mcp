@@ -57,7 +57,7 @@ async def evaluate(container: Container) -> list[Finding]:
     dead_jobs = int(statistics["embedding_jobs"].get("dead", 0))
     if dead_jobs:
         findings.append(Finding("embedding_jobs_dead", f"{dead_jobs} embedding jobs are dead"))
-    awaiting = int(statistics["embeddings_awaiting_rebuild"])
+    awaiting = int(statistics.get("embeddings_awaiting_rebuild", 0))
     if awaiting and settings.embeddings_enabled:
         findings.append(
             Finding(
