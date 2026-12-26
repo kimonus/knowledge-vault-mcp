@@ -193,7 +193,8 @@ Background duties record a heartbeat in the database when they succeed:
 | `worker` | the worker, after each maintenance pass (every five minutes by default) | older than `watchdog.workerMaxAgeSeconds` (15 minutes) or missing |
 | `backup` | the backup job, after a snapshot is written, retention is applied, and `restic check` passes | `backup.enabled` and older than `watchdog.backupMaxAgeSeconds` (36 hours) or missing |
 
-The watchdog also reports embedding jobs in the `dead` state.
+The watchdog also reports embedding jobs in the `dead` state and assertions that await an
+embedding rebuild.
 
 Heartbeat ages are returned by `get_knowledge_statistics` and `/api/v1/statistics` under
 `operations`, and exported as `knowledge_vault_heartbeat_age_seconds{name}` on the API's
@@ -215,7 +216,7 @@ kubectl -n knowledge-vault logs job/NAME_OF_FAILED_JOB
 ```
 
 The log line `watchdog_evaluated` lists the problem codes: `worker_stale`, `backup_stale`,
-`embedding_jobs_dead`.
+`embedding_jobs_dead`, `embeddings_awaiting_rebuild`.
 
 A container's log is gone once the node restarts or removes the container, while the failed Job
 stays. The end of a failed run's log is also kept in the Pod status:
@@ -267,6 +268,9 @@ adjust it for an in-cluster or plain-HTTP target.
   unmounted drive: the Pod then fails to start with a missing-directory event.
 - `embedding_jobs_dead`: fix the cause (see [troubleshooting.md](troubleshooting.md)), then
   requeue with `knowledge-vault-reembed`.
+- `embeddings_awaiting_rebuild`: the embedding model or inference contract changed, or a replica of
+  an older release wrote records. Follow
+  [the upgrade steps](embeddings.md#upgrade-to-the-tokenizer-jsonv1-identity).
 # Usage telemetry (0.5.0)
 
 knowledge_vault_usage_events_total{outcome="failed"} counts optional accounting failures. Reads

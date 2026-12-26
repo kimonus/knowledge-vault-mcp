@@ -953,7 +953,9 @@ class IngestionService:
         await session.flush()
         await self._link_artifacts(session, row.id, item.artifact_ids)
         if self._settings.embeddings_enabled:
-            session.add(EmbeddingJobRow(assertion_id=row.id, model=self._settings.embedding_model))
+            session.add(
+                EmbeddingJobRow(assertion_id=row.id, model=self._settings.embedding_identity)
+            )
         conflicts = [] if item.temporal else await self._record_conflicts(session, row)
         return _Applied(row.id, "inserted", conflicts, item.supersedes_id)
 

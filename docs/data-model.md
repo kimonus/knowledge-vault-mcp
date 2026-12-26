@@ -55,10 +55,10 @@ were never committed and stored artifacts left unreferenced past the retention p
 deletion of an assertion deletes the artifacts that no other assertion describes. Artifact text
 is in the same database, so backups and restores cover it without a second store.
 
-A vector is replaced only after successful model inference. Each vector records the model that
-produced it, and search compares the query only against vectors of the configured model, so a
-rebuild for a different model falls back to text search for assertions it has not reached yet
-instead of mixing vector spaces.
+A vector is replaced only after successful model inference. Each vector records the embedding
+identity (model and inference contract) that produced it, and search compares the query only with
+vectors of the current identity, so a rebuild falls back to text search for assertions it has not
+reached yet instead of mixing vector spaces.
 
 Revisions live in [migrations/versions](../migrations/versions/): `0001_initial` creates the
 schema, `0002_enumerated_value_checks` adds CHECK constraints for every enumerated column, and

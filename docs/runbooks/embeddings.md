@@ -14,7 +14,9 @@ records its heartbeat, but does not load a model or claim existing embedding job
 remain queued for a worker started with embeddings enabled. Roll out the worker after changing
 the setting. The explicit re-embedding command remains a separate operator action.
 
-Every vector records the model that produced it. The schema uses 384 dimensions. Changing
+Every vector and embedding job records an embedding identity: the configured model followed by the
+inference contract, `<config.embeddingModel>#tokenizer-json-v1`. The configured value is still what
+gets loaded. The schema uses 384 dimensions. Changing
 dimensions requires a reviewed database migration; changing only the model at the same dimension
 requires a full rebuild.
 
@@ -83,19 +85,21 @@ embedding jobs retry with backoff until they are marked dead.
 3. If dimensions change, add a new vector column/index in a forward migration first; do not
    rewrite the only working vector in place.
 4. Set `config.embeddingModel` and roll out the API and worker together. A worker embeds only
-   jobs queued for its configured model, and search compares a query only with vectors of the
-   configured model, so assertions not yet rebuilt are served by full-text search rather than by
-   vectors from the other model.
+   jobs queued for its identity, and search compares a query only with vectors of that identity,
+   so assertions not yet rebuilt are served by full-text search rather than by vectors from the
+   other model. Such responses carry `embedding_degraded: true`.
 5. Enqueue the rebuild in a worker Pod. The command can be rerun; it requeues completed, retrying,
-   and dead jobs for the configured model and leaves jobs that a live worker holds:
+   and dead jobs for the current identity and leaves jobs that a live worker holds:
 
    ```bash
    kubectl -n knowledge-vault exec deploy/knowledge-vault-knowledge-vault-worker -- \
      knowledge-vault-reembed
    ```
 
-6. Monitor pending/retry/dead counts (`get_knowledge_statistics`, or the worker's
-   `knowledge_vault_embedding_queue_depth` metric on its metrics port) until the queue is empty.
+6. Monitor `current_embedding_jobs` in `get_knowledge_statistics` until it shows no pending,
+   claimed or retrying job. Its dead jobs failed: fix the cause and rerun the command.
+   `embedding_jobs`, and the worker's `knowledge_vault_embedding_queue_depth` metric on its
+   metrics port, also count jobs of earlier identities, so they need not reach zero.
 7. Compare a fixed multilingual query set for relevance and fallback behavior.
 
 The same command recovers jobs that were buried after a model outage: fix the cause, then requeue.
@@ -104,6 +108,62 @@ To recover from a bad model, set `config.embeddingModel` back and rerun the rebu
 overwritten per assertion as each job completes, so the previous model's vectors are not kept
 side by side; keep the previous cache until the rollback window and a verified backup have
 passed.
+
+## Tokenizer loading
+
+`tokenizer.json` is authoritative. The default snapshot declares `model_type: bert` but ships a
+Unigram tokenizer. In upstream revisions before `e8f8c211`, `tokenizer_config.json` names no
+tokenizer class and the generic library loader silently rebuilds it as WordPiece; `e8f8c211`
+names `PreTrainedTokenizerFast` and loads correctly with the generic loader too. The provider
+therefore loads the validated `tokenizer.json` (identified by SHA-256) itself. For any other
+model it keeps the library's tokenizer and refuses the model, as a load failure, when that
+tokenizer's algorithm differs from the file, or when neither `tokenizer.json` nor `vocab.txt`
+exists. This compares only the algorithm: other differences, and a snapshot that was re-saved
+after the library had already rewritten its tokenizer, are not detected. Use the upstream files.
+
+## Upgrade to the `tokenizer-json-v1` identity
+
+Every deployment with embeddings must rebuild once, including those whose model was not affected:
+vectors stored under a bare model name cannot be classified, so none of them is trusted. No schema
+migration is involved and stored assertions are not modified apart from their derived vectors.
+
+To judge beforehand whether existing vectors were affected, without changing anything: read
+`tokenizer_config.json` of every snapshot that may have produced them. A `tokenizer_class` of
+`PreTrainedTokenizerFast` with the validated `tokenizer.json` points to correct vectors; a missing
+one points to defective vectors. This does not change the steps below: nothing stored says which
+snapshot produced a vector, so the release does not exempt any.
+
+1. Take and verify a backup.
+2. Stop the old worker, then replace the API and worker together. A replica of the old release
+   reads and writes only under the bare model name: it never compares its vectors with new ones,
+   but what it writes stays outside the new release's semantic search.
+3. After the last old replica is gone, run `knowledge-vault-reembed` (step 5 above). Run it again
+   if an old replica was still writing when you first ran it.
+4. Wait until, in `get_knowledge_statistics`, `embeddings_awaiting_rebuild` is 0 and
+   `current_embedding_jobs` shows no pending, claimed or retrying job. Jobs under the old name do
+   not count towards this.
+
+Between upgrade and completion:
+
+- search excludes vectors of the old identity, answers from full text plus whatever is already
+  rebuilt, and reports `embedding_degraded: true`;
+- `check_knowledge_candidates` reports the same and also matches unrebuilt records by shared
+  words. That is weaker than vector matching: a reworded or translated duplicate can be missed,
+  so avoid large flushes until the rebuild has finished;
+- the watchdog reports `embeddings_awaiting_rebuild`;
+- jobs queued under the old name are never claimed by new workers. The rebuild queues a new job
+  for every assertion; the old rows stay in `embedding_jobs` and need no action. They keep
+  counting in `embedding_jobs` and the queue depth metric, but not in `current_embedding_jobs` or
+  the oldest-pending age. A dead old job also keeps raising `embedding_jobs_dead`.
+
+### Rollback
+
+A rebuild overwrites the single vector column, so going back to the previous image needs another
+rebuild with that image's `knowledge-vault-reembed`. Until it completes, the previous release
+excludes all rebuilt vectors and, unlike this one, does not report it: search looks healthy while
+being full-text only, and candidate checking can miss near duplicates. It would also restore the
+defective tokenization. Rolling back before any rebuild needs no vector work, except that records
+written by the new release are not embedded by the old one until it re-embeds them.
 
 ## Dashboard model isolation
 

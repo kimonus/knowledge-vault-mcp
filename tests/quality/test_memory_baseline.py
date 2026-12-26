@@ -230,7 +230,7 @@ async def test_memory_growth(integration_container, serve, mcp_connect, raw_toke
                     .where(
                         AssertionRow.embedding_state == "ready",
                         AssertionRow.embedding.is_not(None),
-                        AssertionRow.embedding_model == model,
+                        AssertionRow.embedding_model == c.settings.embedding_identity,
                     )
                 )
             assert total == ready

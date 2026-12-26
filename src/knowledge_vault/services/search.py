@@ -2,9 +2,10 @@ import hashlib
 import json
 import re
 import time
+from itertools import zip_longest
 from uuid import UUID
 
-from sqlalchemy import Select, Text, and_, cast, func, or_, select
+from sqlalchemy import Select, Text, and_, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import raiseload, selectinload
@@ -41,6 +42,7 @@ from knowledge_vault.observability.metrics import (
     SEARCH_RESULTS,
     USAGE_EVENTS,
 )
+from knowledge_vault.persistence.embedding_space import awaiting_rebuild
 from knowledge_vault.persistence.tables import AssertionRow, TemporalEvidenceRow, TopicAliasRow
 from knowledge_vault.services.cursors import Cursor, CursorCodec, InvalidCursorError
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
@@ -421,14 +423,17 @@ class SearchService:
                     .where(
                         AssertionRow.embedding_state == EmbeddingState.READY,
                         AssertionRow.embedding.is_not(None),
-                        # Vectors from another model live in a different space; ignore them
-                        # until the rebuild for the configured model has replaced them.
-                        AssertionRow.embedding_model == self._settings.embedding_model,
+                        # Vectors from another model or inference contract live in a different
+                        # space; ignore them until the rebuild has replaced them.
+                        AssertionRow.embedding_model == self._settings.embedding_identity,
                     )
                     .order_by(distance, AssertionRow.id)
                     .limit(candidate_limit)
                 )
                 vector_rows = list((await session.execute(vector_statement)).tuples().all())
+                # Say so when records in scope are missing from semantic ranking altogether.
+                stale = base.where(awaiting_rebuild(self._settings.embedding_identity)).limit(1)
+                degraded = await session.scalar(stale) is not None
 
         SEARCH_CANDIDATES.labels(source="strict").observe(strict_count)
         SEARCH_CANDIDATES.labels(source="question").observe(fallback_count)
@@ -520,7 +525,18 @@ class SearchService:
                 degraded = True
 
         results: list[CandidateCheck] = []
+        identity = self._settings.embedding_identity
         async with self._sessions() as session:
+            stale = bool(vectors) and bool(
+                await session.scalar(
+                    select(
+                        exists().where(
+                            AssertionRow.status.in_(_CHECKED_STATUSES), awaiting_rebuild(identity)
+                        )
+                    )
+                )
+            )
+            degraded = degraded or stale
             for index, error in enumerate(errors):
                 if error is not None:
                     results.append(CandidateCheck(index=index, error=error))
@@ -545,6 +561,7 @@ class SearchService:
                     AssertionRow.status.in_(_CHECKED_STATUSES),
                     AssertionRow.content_hash != hashes[index],
                 )
+                semantic: list[CandidateMatch] = []
                 if index in vectors:
                     distance = AssertionRow.embedding.cosine_distance(vectors[index])
                     rows = (
@@ -553,18 +570,25 @@ class SearchService:
                             .where(
                                 AssertionRow.embedding_state == EmbeddingState.READY,
                                 AssertionRow.embedding.is_not(None),
-                                AssertionRow.embedding_model == self._settings.embedding_model,
+                                AssertionRow.embedding_model == identity,
                                 distance <= 1.0 - min_similarity,
                             )
                             .order_by(distance, AssertionRow.id)
                             .limit(limit)
                         )
                     ).tuples()
-                    matches.extend(
+                    semantic = [
                         _match(row, exact=False, similarity=round(1.0 - float(found), 3))
                         for row, found in rows
-                    )
-                else:
+                    ]
+                lexical: list[CandidateMatch] = []
+                if index not in vectors or stale:
+                    # Without a query vector every record is matched by words. During a rebuild
+                    # only the records semantic ranking cannot see are, so that a near duplicate
+                    # is not reported as absent.
+                    searched = near
+                    if index in vectors:
+                        searched = near.where(awaiting_rebuild(identity))
                     # Rank by how many distinct words a stored assertion shares with the
                     # candidate, and require a fair share of them: term frequency would let a
                     # long record full of common words outrank the one that says the same thing.
@@ -582,7 +606,7 @@ class SearchService:
                     )
                     rows_by_words = (
                         await session.scalars(
-                            near.where(
+                            searched.where(
                                 AssertionRow.search_vector.op("@@")(any_word),
                                 shared * _LEXICAL_SHARE_DENOMINATOR
                                 >= func.cardinality(words) * _LEXICAL_SHARE_NUMERATOR,
@@ -591,9 +615,10 @@ class SearchService:
                             .limit(limit)
                         )
                     ).all()
-                    matches.extend(
-                        _match(row, exact=False, similarity=None) for row in rows_by_words
-                    )
+                    lexical = [_match(row, exact=False, similarity=None) for row in rows_by_words]
+                # Alternate the two sources so that neither one crowds the other out of `limit`.
+                for pair in zip_longest(lexical, semantic):
+                    matches.extend(match for match in pair if match is not None)
                 results.append(
                     CandidateCheck(
                         index=index, matches=matches[:limit], identity_ambiguous=len(same_hash) > 1

@@ -286,6 +286,10 @@ similarity that is reported.
 - When embeddings are unavailable, `embedding_degraded` is true, matches are found by shared
   words (a stored assertion must contain at least two fifths of the candidate's distinct words)
   and `similarity` is null.
+- `embedding_degraded` is also true while records await an embedding rebuild (see
+  [embeddings](runbooks/embeddings.md)). Those records are matched by shared words and the rest by
+  similarity, so one response can hold both. `search_knowledge` sets the flag whenever a record
+  within its filters awaits a rebuild.
 - A record whose embedding is still pending is found only by an exact match, so a fact stored
   seconds earlier can be missed by a reworded candidate.
 
@@ -412,7 +416,9 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   reverting to an earlier statement), that existing assertion becomes current again and the named
   one is superseded.
 - `get_knowledge_statistics()`: content-free counts (including `artifacts_total`) and embedding
-  queue state, plus
+  queue state, `embeddings_awaiting_rebuild` (assertions semantic search cannot see until a
+  rebuild), `current_embedding_jobs` (queue counts for the current identity; `embedding_jobs`
+  counts every row), plus
   `operations`: seconds since the worker and the backup last succeeded (`null` if never).
 - `forget_knowledge(dry_run, assertion_ids?, confirmation_token?)`: admin-only two-step deletion.
 
