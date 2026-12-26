@@ -31,6 +31,8 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- Clarify that lexical search support describes candidate selection, not factual verification
+  or absence of knowledge (#211).
 - Bound embedding inference OpenMP defaults to readable container CPU quotas,
   preserving explicit operator overrides (#206).
 

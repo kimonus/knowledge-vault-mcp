@@ -34,6 +34,9 @@ real data is claimed**; it serves the inflection cases reported in #183.
 
 ## Limits and rollback
 
-`support` is lexical: a correct answer in another language or wording reads `none`, and an
-unrelated record sharing a word reads `matched` or `partial`. Reverting the code restores the
-previous ranking and response; no data changes are involved.
+`support` describes the selected lexical candidate stage across the query before pagination,
+not factual relevance. A correct answer in another language or wording can have no lexical support;
+an unrelated record can have it. `match=semantic` means the result has no support from the selected
+text candidate channel, not that it shares zero query words. Candidate limits and fallback
+selection contribute to this distinction. Neither label verifies an answer or establishes its
+absence. Reverting the code restores the previous ranking and response; no data changes are involved.

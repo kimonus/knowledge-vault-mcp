@@ -404,15 +404,17 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   match word beginnings; questions, identifiers with digits, quoted, Boolean and exclusion
   queries never do. `-word` and `-"a phrase"` exclude records from text and semantic ranking.
   Use `resolve_knowledge_state` for classified current or historical state.
-- Word support. The page's `support` and each result's `match` say what stored words support:
-  `matched` / `text` (the words match), `partial` (only some word beginnings match), `none` /
-  `semantic` (nearness of meaning alone). `none` means insufficient evidence: a full page is
-  returned even for a subject the vault knows nothing about. It does not mean absence either, as
-  questions phrased unlike the record, or in another language, usually have no word match. Read
-  the results, and search again in the records' language when they do not answer. `score` is a
-  rank position, not a confidence; no similarity threshold is applied.
+- Lexical support. The page's `support` describes the selected text candidate channel for the
+  query before pagination: `matched` (strict or question fallback), `partial` (prefix or relaxed),
+  `none` (no lexical support). Each result's `match` is `text` or `partial` if selected by
+  that channel, otherwise `semantic`. A semantic result may share query words: the selected text
+  candidate list is bounded and does not include every lexical match. Neither label verifies factual
+  relevance, and `none` does not establish absence; a full page can contain unrelated results or
+  correct answers phrased differently or in another language. Read and verify the evidence, and
+  search again in the records' language when needed. `score` is a rank position, not confidence;
+  no similarity threshold is applied.
 - The compatibility `search` tool keeps its result shape and marks a title
-  `(unverified candidate)` when the record shares no words with the query.
+  `(unverified candidate)` when `match=semantic`. Unmarked titles are not verified answers either.
 - `config.searchDiagnostics` (`KNOWLEDGE_VAULT_SEARCH_DIAGNOSTICS`, off by default) logs a
   `search_diagnostics` event: text stage, candidate counts, per-position text and vector ranks,
   cosine distance, embedding identity and whether the model truncated the query. No text,

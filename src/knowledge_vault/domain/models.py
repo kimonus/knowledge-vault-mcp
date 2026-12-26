@@ -362,8 +362,9 @@ class SearchHit(BaseModel):
     assertion: AssertionView
     # Rank position only. It is not a similarity or a confidence.
     score: float = Field(ge=0.0)
-    # "text": the stored words match the query. "partial": only some word beginnings match.
-    # "semantic": nearness of meaning alone, which unrelated records also have.
+    # Membership in the selected text candidate channel: strict/question ("text"),
+    # prefix/relaxed ("partial"), or no channel support ("semantic").
+    # Not evidence of factual relevance or of zero shared words.
     match: Literal["text", "partial", "semantic"] = "semantic"
 
 
@@ -371,8 +372,8 @@ class SearchPage(BaseModel):
     results: list[SearchHit]
     next_cursor: str | None = None
     embedding_degraded: bool = False
-    # The strongest word evidence among all candidates of this query, the same on every page.
-    # "none" means insufficient evidence: the results are candidates to read, not answers.
+    # The selected lexical stage across the query before pagination, not answer confidence.
+    # "none" indicates no lexical support, not absence of relevant stored knowledge.
     support: Literal["matched", "partial", "none"] = "none"
 
 
