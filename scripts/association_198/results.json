@@ -1,0 +1,38 @@
+{
+  "derived": {
+    "abstentions": 15,
+    "complete": 0,
+    "correct_links": 0,
+    "decision_in_pool": 2,
+    "discovery_first": 2,
+    "false_links": 0,
+    "reason_recall": 0
+  },
+  "flat": {
+    "abstentions": 0,
+    "complete": 0,
+    "correct_links": 0,
+    "decision_in_pool": 2,
+    "discovery_first": 2,
+    "false_links": 0,
+    "reason_recall": 0
+  },
+  "oracle": {
+    "abstentions": 13,
+    "complete": 2,
+    "correct_links": 2,
+    "decision_in_pool": 2,
+    "discovery_first": 2,
+    "false_links": 0,
+    "reason_recall": 2
+  },
+  "validated": {
+    "abstentions": 12,
+    "complete": 2,
+    "correct_links": 2,
+    "decision_in_pool": 2,
+    "discovery_first": 2,
+    "false_links": 1,
+    "reason_recall": 2
+  }
+}

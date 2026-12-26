@@ -1,0 +1,1188 @@
+[
+  {
+    "name": "route-positive",
+    "family": "route",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "riverside route map transfer",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "route-negative",
+    "family": "route",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "d",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "material-positive",
+    "family": "material",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "selected bamboo material",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "bamboo resists moisture",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "bamboo material moisture comparison",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "bamboo has an attractive color",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "bamboo material moisture comparison",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "material-negative",
+    "family": "material",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "selected bamboo material",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "bamboo resists moisture",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "bamboo material moisture comparison",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "bamboo has an attractive color",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "selected bamboo",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "d",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "service-positive",
+    "family": "service",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose atlas service",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "atlas offers offline mode",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "atlas service offline guide",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "atlas has a blue icon",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "atlas service offline guide",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "service-negative",
+    "family": "service",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose atlas service",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "atlas offers offline mode",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "atlas service offline guide",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "atlas has a blue icon",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose atlas",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "d",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "storage-positive",
+    "family": "storage",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "selected folded storage",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "folded storage is compact",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "folded storage compact comparison",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "folded storage costs less",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "folded storage compact comparison",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "storage-negative",
+    "family": "storage",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "selected folded storage",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "folded storage is compact",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "folded storage compact comparison",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "folded storage costs less",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "selected folded",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "d",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "superseded",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "superseded",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "private",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "private"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "wrong-scope",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "work",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "missing",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "missing",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "malformed-source",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": ""
+    },
+    "gold": null
+  },
+  {
+    "name": "denied",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": true,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "duplicate",
+    "family": "boundary",
+    "category": "negative",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose riverside",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": null
+  },
+  {
+    "name": "route-positive-alternative-query",
+    "family": "route",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose riverside route",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "short transfer makes riverside route easier",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "riverside route map transfer",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "riverside route has a cafe",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "riverside route map transfer comparison",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "material-positive-alternative-query",
+    "family": "material",
+    "category": "positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "selected bamboo material",
+        "kind": "decision",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "bamboo resists moisture",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "bamboo material moisture comparison",
+        "kind": "other",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "bamboo has an attractive color",
+        "kind": "reason",
+        "episode": "episode",
+        "sources": [
+          "source"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "bamboo material moisture comparison comparison",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "episode",
+      "source": "source"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  }
+]
