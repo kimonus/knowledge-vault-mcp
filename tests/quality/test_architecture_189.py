@@ -1,24 +1,31 @@
 """Stdlib regressions for the isolated #189 architecture probe."""
 
+import sys
 import unittest
 from collections import Counter
+from pathlib import Path
 
-from scripts.architecture_189.core import (
-    PRIOR,
-    Row,
-    competitor_pairs,
-    corrupt_kind,
-    exact_pairs,
-    groups,
-    identifiers,
-    rank,
-    shared_centroid,
-    shared_max,
-    shuffled_pairs,
-    visible,
-    without_kind,
-)
-from scripts.architecture_189.fixtures import DENSITIES, growth
+_root = str(Path(__file__).resolve().parents[2])
+sys.path.insert(0, _root)
+try:
+    from scripts.architecture_189.core import (
+        PRIOR,
+        Row,
+        competitor_pairs,
+        corrupt_kind,
+        exact_pairs,
+        groups,
+        identifiers,
+        rank,
+        shared_centroid,
+        shared_max,
+        shuffled_pairs,
+        visible,
+        without_kind,
+    )
+    from scripts.architecture_189.fixtures import DENSITIES, growth
+finally:
+    sys.path.remove(_root)
 
 
 class ArchitectureScopeTests(unittest.TestCase):
