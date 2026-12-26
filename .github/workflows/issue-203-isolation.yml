@@ -1,0 +1,55 @@
+name: Issue 203 inference isolation
+on:
+  push:
+    branches: [experiment/203-inference-isolation]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          path: probe
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 1d49bd1851a5a5f717ba01ce3d884f0da135309f
+          path: baseline
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: '0.13.6'
+          enable-cache: false
+      - name: Install baseline and isolated historical diagnostic dependencies
+        working-directory: baseline
+        run: |
+          uv sync --locked --no-dev --extra embeddings
+          uv venv /tmp/kv202-onnx-env --python 3.12
+          uv pip install --python /tmp/kv202-onnx-env/bin/python 'onnxruntime==1.32.0' 'tokenizers==0.22.1' numpy
+      - name: Download pinned public files once
+        working-directory: baseline
+        run: |
+          .venv/bin/python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(repo_id='sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2', revision='b081807f763ca1fea901d72f9592869cc9250fb7', local_dir='/tmp/kv202-historical', allow_patterns=['*.json','*.safetensors','*.model','*.txt','1_Pooling/*','onnx/model.onnx'])
+          PY
+      - name: Offline layer isolation
+        working-directory: baseline
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          export PROBE_DIR="$GITHUB_WORKSPACE/probe/scripts/issue202"
+          git rev-parse HEAD
+          git -C ../probe rev-parse HEAD
+          sha256sum "$PROBE_DIR"/*.json "$GITHUB_WORKSPACE/probe/scripts/issue203/isolate.py"
+          .venv/bin/python "$GITHUB_WORKSPACE/probe/scripts/issue203/isolate.py" st
+          /tmp/kv202-onnx-env/bin/python "$GITHUB_WORKSPACE/probe/scripts/issue203/isolate.py" onnx
+          .venv/bin/python "$GITHUB_WORKSPACE/probe/scripts/issue203/isolate.py" compare
