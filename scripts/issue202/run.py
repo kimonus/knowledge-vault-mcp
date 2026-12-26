@@ -47,12 +47,13 @@ else:
   if not path.exists(): continue
   v=np.load(path); assert v.shape==(49,384) and np.isfinite(v).all(); v=v/np.linalg.norm(v,axis=1)[:,None]
   print('REFERENCE',backend,json.dumps(stats(v[43:],list(reference.values()))),flush=True)
+  for i,key in enumerate(refkeys): print('REFERENCE_ITEM',backend,key,json.dumps(stats(v[43+i:44+i],[reference[key]])),flush=True)
   for lang,start in [('ru',19),('en',31)]:
    hits=complete=0
    for i in range(12):
     sims=v[:19]@v[start+i]; order=np.argsort(-sims,kind='stable'); ranked=[labels[n] for n in order]; ranks={g:ranked.index(g)+1 for g in gold[i]}; hits+=any(x<=5 for x in ranks.values()); complete+=all(x<=5 for x in ranks.values())
     print('QUERY',backend,lang,i+1,json.dumps({'gold_ranks':ranks,'top5':ranked[:5]},ensure_ascii=False),flush=True)
-   cos=v[start:start+12]@v[start:start+12].T; pair=cos[np.triu_indices(12,1)]; print('AGG',backend,lang,json.dumps({'hit5':hits,'complete5':complete,'n':12,'query_pair_cos_min':float(pair.min()),'query_pair_cos_median':float(np.median(pair)),'query_pair_cos_max':float(pair.max()),'D2_F2_query_cos':float(cos[6,11])}),flush=True)
+   cos=v[start:start+12]@v[start:start+12].T; pair=cos[np.triu_indices(12,1)]; print('AGG',backend,lang,json.dumps({'hit5':hits,'complete5':complete,'n':12,'query_pair_cos_min':float(pair.min()),'query_pair_cos_median':float(np.median(pair)),'query_pair_cos_max':float(pair.max()),'D2_F2_query_cos':float(cos[6,10])}),flush=True)
   for label in ['A0','D2','F2']:
    i=labels.index(label); print('SELF',backend,label,int(np.argsort(-(v[:19]@v[i]),kind='stable').tolist().index(i)+1),flush=True)
  if Path('/tmp/kv202-onnx.npy').exists(): print('CROSS_BACKEND',json.dumps(stats(np.load('/tmp/kv202-torch.npy'),np.load('/tmp/kv202-onnx.npy'))),flush=True)
