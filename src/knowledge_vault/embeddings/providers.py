@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from knowledge_vault.embeddings.base import EmbeddingsUnavailableError
+from knowledge_vault.embeddings.cpu_threads import configure_cpu_threads
 from knowledge_vault.embeddings.manifest import ModelManifestError, verify_model_manifest
 from knowledge_vault.embeddings.tokenizer import apply_tokenizer_contract
 
@@ -77,6 +78,7 @@ class SentenceTransformerProvider:
 
     def _load(self) -> Any:
         self._verify_integrity()
+        configure_cpu_threads()
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:
