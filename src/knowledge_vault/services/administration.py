@@ -402,8 +402,19 @@ class AdministrationService:
                     func.extract(
                         "epoch", func.clock_timestamp() - func.min(EmbeddingJobRow.created_at)
                     )
-                ).where(EmbeddingJobRow.state == "pending")
+                ).where(
+                    EmbeddingJobRow.state == "pending",
+                    # Jobs of an earlier identity are never claimed and would age forever.
+                    EmbeddingJobRow.model == self._embedding_identity,
+                )
             )
+            current_job_rows = (
+                await session.execute(
+                    select(EmbeddingJobRow.state, func.count())
+                    .where(EmbeddingJobRow.model == self._embedding_identity)
+                    .group_by(EmbeddingJobRow.state)
+                )
+            ).all()
             usage_totals = {}
             for label, column in (
                 ("retrievals", AssertionUsageRow.retrieval_count),
@@ -500,6 +511,7 @@ class AdministrationService:
             "by_evidence_state": {str(key): count for key, count in evidence_rows},
             "by_embedding_state": {str(key): count for key, count in embedding_rows},
             "embedding_jobs": {str(key): count for key, count in job_rows},
+            "current_embedding_jobs": {str(key): count for key, count in current_job_rows},
             "embeddings_awaiting_rebuild": awaiting or 0,
             "unresolved_conflicts": conflicts or 0,
             "artifacts_total": artifacts or 0,

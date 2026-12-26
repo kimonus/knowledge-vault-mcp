@@ -2,11 +2,13 @@
 
 from typing import Any
 
+import httpx
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import func, select, update
 from test_candidate_check import ROUTER, WordBagProvider, flush, item
 
+from knowledge_vault.api.app import create_app
 from knowledge_vault.config import Settings
 from knowledge_vault.embeddings.identity import embedding_identity
 from knowledge_vault.persistence.tables import AssertionRow, EmbeddingJobRow
@@ -128,6 +130,47 @@ async def test_legacy_queue_is_never_claimed_and_is_recovered_by_rebuild(
         )
     assert await worker.reclaim_stale() == 1
     assert await _column(container, AssertionRow.embedding_state) == ["ready"]
+
+
+async def test_orphaned_old_jobs_do_not_block_completion_or_age_the_queue(
+    integration_container, serve
+) -> None:
+    container = integration_container
+    await flush(container, "orphan", [item(ROUTER), item(CHANNEL)])
+    legacy = await _upgrade_from_name_only_identity(container)
+    async with container.database.sessions.begin() as session:
+        await session.execute(update(EmbeddingJobRow).values(created_at=func.to_timestamp(0)))
+        retried = await session.scalar(select(EmbeddingJobRow).limit(1))
+        assert retried is not None
+        retried.state = "retry"
+
+    async def oldest_pending() -> float | None:
+        statistics = await container.administration.statistics()
+        return statistics["operations"]["oldest_pending_embedding_age_seconds"]
+
+    async def metrics() -> str:
+        async with httpx.AsyncClient(base_url=base) as client:
+            return (await client.get("/metrics")).text
+
+    base = await serve(create_app(container))
+    assert await oldest_pending() is None
+    assert "knowledge_vault_embedding_oldest_pending_present 0.0" in await metrics()
+
+    worker = _worker(container)
+    assert await worker.enqueue_rebuild(container.settings.embedding_identity) == 2
+    age = await oldest_pending()
+    assert age is not None and age < 3600
+    assert "knowledge_vault_embedding_oldest_pending_present 1.0" in await metrics()
+    assert await worker.process_once() == 2
+
+    statistics = await container.administration.statistics()
+    assert statistics["embeddings_awaiting_rebuild"] == 0
+    assert statistics["current_embedding_jobs"] == {"completed": 2}
+    assert statistics["embedding_jobs"] == {"completed": 2, "pending": 1, "retry": 1}
+    assert await oldest_pending() is None
+    assert "knowledge_vault_embedding_oldest_pending_present 0.0" in await metrics()
+    # The old rows are left exactly as they were.
+    assert sorted(await _column(container, EmbeddingJobRow.model)).count(legacy) == 2
 
 
 async def test_old_and_new_replicas_never_cross_identities(integration_container) -> None:

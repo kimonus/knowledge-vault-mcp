@@ -417,7 +417,8 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   one is superseded.
 - `get_knowledge_statistics()`: content-free counts (including `artifacts_total`) and embedding
   queue state, `embeddings_awaiting_rebuild` (assertions semantic search cannot see until a
-  rebuild), plus
+  rebuild), `current_embedding_jobs` (queue counts for the current identity; `embedding_jobs`
+  counts every row), plus
   `operations`: seconds since the worker and the backup last succeeded (`null` if never).
 - `forget_knowledge(dry_run, assertion_ids?, confirmation_token?)`: admin-only two-step deletion.
 

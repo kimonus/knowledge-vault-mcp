@@ -96,8 +96,10 @@ embedding jobs retry with backoff until they are marked dead.
      knowledge-vault-reembed
    ```
 
-6. Monitor pending/retry/dead counts (`get_knowledge_statistics`, or the worker's
-   `knowledge_vault_embedding_queue_depth` metric on its metrics port) until the queue is empty.
+6. Monitor `current_embedding_jobs` in `get_knowledge_statistics` until it shows no pending,
+   claimed or retrying job. Its dead jobs failed: fix the cause and rerun the command.
+   `embedding_jobs`, and the worker's `knowledge_vault_embedding_queue_depth` metric on its
+   metrics port, also count jobs of earlier identities, so they need not reach zero.
 7. Compare a fixed multilingual query set for relevance and fallback behavior.
 
 The same command recovers jobs that were buried after a model outage: fix the cause, then requeue.
@@ -137,8 +139,9 @@ snapshot produced a vector, so the release does not exempt any.
    but what it writes stays outside the new release's semantic search.
 3. After the last old replica is gone, run `knowledge-vault-reembed` (step 5 above). Run it again
    if an old replica was still writing when you first ran it.
-4. Wait until `embeddings_awaiting_rebuild` in `get_knowledge_statistics` is 0 and no job is
-   pending, claimed or retrying.
+4. Wait until, in `get_knowledge_statistics`, `embeddings_awaiting_rebuild` is 0 and
+   `current_embedding_jobs` shows no pending, claimed or retrying job. Jobs under the old name do
+   not count towards this.
 
 Between upgrade and completion:
 
@@ -149,9 +152,9 @@ Between upgrade and completion:
   so avoid large flushes until the rebuild has finished;
 - the watchdog reports `embeddings_awaiting_rebuild`;
 - jobs queued under the old name are never claimed by new workers. The rebuild queues a new job
-  for every assertion; the old rows stay in `embedding_jobs`, keep counting in the queue depth
-  and statistics as pending, retrying or dead, and need no action. A dead old job raises
-  `embedding_jobs_dead`.
+  for every assertion; the old rows stay in `embedding_jobs` and need no action. They keep
+  counting in `embedding_jobs` and the queue depth metric, but not in `current_embedding_jobs` or
+  the oldest-pending age. A dead old job also keeps raising `embedding_jobs_dead`.
 
 ### Rollback
 

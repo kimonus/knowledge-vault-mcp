@@ -242,7 +242,11 @@ def create_app(container: Container) -> FastAPI:
                         func.extract(
                             "epoch", func.clock_timestamp() - func.min(EmbeddingJobRow.created_at)
                         )
-                    ).where(EmbeddingJobRow.state == "pending")
+                    ).where(
+                        EmbeddingJobRow.state == "pending",
+                        # Jobs of an earlier identity are never claimed and would age forever.
+                        EmbeddingJobRow.model == container.settings.embedding_identity,
+                    )
                 )
                 EMBEDDING_OLDEST_PENDING.set(max(0.0, float(oldest)) if oldest is not None else 0)
                 EMBEDDING_OLDEST_PENDING_PRESENT.set(1 if oldest is not None else 0)
