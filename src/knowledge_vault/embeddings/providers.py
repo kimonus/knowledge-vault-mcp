@@ -113,6 +113,14 @@ class SentenceTransformerProvider:
                 self._unavailable_until = time.monotonic() + self._retry_after_seconds
                 raise
 
+    def truncates(self, text: str) -> bool | None:
+        """Whether the loaded model cuts this text off; None before a model is loaded."""
+        model = self._instance
+        if model is None:
+            return None
+        ids = model.tokenizer(text, truncation=False, verbose=False)["input_ids"]
+        return len(ids) > model.max_seq_length
+
     async def embed(self, texts: list[str]) -> list[list[float]]:
         model = await self._model()
 

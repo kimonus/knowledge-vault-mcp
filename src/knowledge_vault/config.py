@@ -161,6 +161,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = Field(default=384, ge=8, le=4096)
     embeddings_enabled: bool = True
     usage_tracking_enabled: bool = True
+    # Log why a search ranked as it did: counts, positions and distances, no content or ids.
+    search_diagnostics: bool = False
     # Model weights are loaded from local files only unless a developer opts in explicitly.
     embedding_allow_download: bool = False
     max_request_bytes: int = Field(default=2_000_000, ge=1024)
