@@ -25,6 +25,9 @@ Until then semantic search returns nothing for existing assertions and reports
 
 - Add optional MCP assertion preflight, safe rejection reasons and per-stage ingestion metrics.
 - Explain provenance and verification prerequisites in client-visible instructions and schemas.
+- Search results say what stored words support: page `support` and per-result `match`; the
+  compatibility `search` tool marks unverified candidates in the title.
+- Opt-in content-free `search_diagnostics` logging (`config.searchDiagnostics`).
 
 ### Fixed
 
@@ -44,6 +47,8 @@ Until then semantic search returns nothing for existing assertions and reports
 - Invalidate stale maintenance revisions when ingestion enriches sources or links evidence;
   preserve ignored-field diagnostics and require readback on temporal evidence replay.
 
+- Short keyword queries that matched nothing may match word beginnings (#183), and `-word`
+  exclusions now apply to semantic ranking too, not only to text ranking.
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
 - Report backup execution stages and failure exit codes; retain failure diagnostics in Kubernetes.
 
