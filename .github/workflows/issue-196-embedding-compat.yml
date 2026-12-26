@@ -1,0 +1,94 @@
+name: Issue 196 embedding compatibility
+on:
+  push:
+    branches: [experiment/196-embedding-compat]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: e7a74fadb36ed05a8012cc6eb1d4ee7fcc31ac1a
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: 758dd8b595c7d034f404dff01999ceea53869a0d
+          path: candidate
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.13.6"
+          enable-cache: false
+      - name: Install exact locked environments
+        run: |
+          cd base
+          uv sync --locked --no-dev --extra embeddings
+          cd ../candidate
+          uv sync --locked --no-dev --extra embeddings
+      - name: Download pinned public model snapshot
+        run: |
+          base/.venv/bin/python - <<'PY'
+          from huggingface_hub import snapshot_download
+          snapshot_download(
+              repo_id="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+              revision="bf3bf13ab40c3157080a7ab344c831b9ad18b5eb",
+              local_dir="/tmp/kv196-model",
+              allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "1_Pooling/*"],
+          )
+          PY
+      - name: Compare CPU offline embeddings and rankings
+        env:
+          HF_HUB_OFFLINE: "1"
+          TRANSFORMERS_OFFLINE: "1"
+        run: |
+          cat > /tmp/kv196-infer.py <<'PY'
+          import sys
+          import numpy as np
+          import torch
+          from sentence_transformers import SentenceTransformer
+          torch.set_num_threads(1)
+          texts = [
+              "A cat sleeps on a warm sofa.",
+              "The kitten is resting on the couch.",
+              "A database backup completed successfully.",
+              "The server restores a database from backup.",
+              "Кошка спит на диване.",
+              "Резервная копия базы данных готова.",
+              "A bicycle is parked outside the library.",
+              "The library has books about astronomy.",
+          ]
+          model = SentenceTransformer("/tmp/kv196-model", local_files_only=True, device="cpu")
+          vectors = model.encode(texts, convert_to_numpy=True, normalize_embeddings=False, show_progress_bar=False)
+          if vectors.shape != (len(texts), 384) or not np.isfinite(vectors).all():
+              raise SystemExit("Unexpected dimensions or non-finite embeddings")
+          np.save(sys.argv[1], vectors)
+          PY
+          base/.venv/bin/python /tmp/kv196-infer.py /tmp/kv196-base.npy
+          candidate/.venv/bin/python /tmp/kv196-infer.py /tmp/kv196-candidate.npy
+          base/.venv/bin/python - <<'PY'
+          import numpy as np
+          a = np.load("/tmp/kv196-base.npy")
+          b = np.load("/tmp/kv196-candidate.npy")
+          an = a / np.linalg.norm(a, axis=1, keepdims=True)
+          bn = b / np.linalg.norm(b, axis=1, keepdims=True)
+          sa, sb = an @ an.T, bn @ bn.T
+          np.fill_diagonal(sa, -np.inf)
+          np.fill_diagonal(sb, -np.inf)
+          ra, rb = np.argsort(-sa, axis=1), np.argsort(-sb, axis=1)
+          print("model revision: bf3bf13ab40c3157080a7ab344c831b9ad18b5eb")
+          print("dimensions:", a.shape, b.shape)
+          print("minimum paired cosine:", float(np.min(np.sum(an * bn, axis=1))))
+          print("maximum absolute vector delta:", float(np.max(np.abs(a-b))))
+          print("maximum per-vector L2 delta:", float(np.max(np.linalg.norm(a-b, axis=1))))
+          print("top-1 matches:", int(np.sum(ra[:, 0] == rb[:, 0])), "/", len(a))
+          print("complete ranking matches:", int(np.sum(np.all(ra == rb, axis=1))), "/", len(a))
+          PY
