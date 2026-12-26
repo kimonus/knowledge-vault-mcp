@@ -1,0 +1,1058 @@
+[
+  {
+    "name": "cedar-positive",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": [
+      "a",
+      "b"
+    ]
+  },
+  {
+    "name": "amber-positive",
+    "rows": [
+      {
+        "id": "e",
+        "text": "selected amber Y9 for garden",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "f",
+        "text": "amber Y9 tolerates frost",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "g",
+        "text": "garden amber Y9 brochure",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "h",
+        "text": "amber Y9 was rejected in winter",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "selected amber garden",
+    "scope": "home",
+    "link": {
+      "from": "e",
+      "to": "f",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": [
+      "e",
+      "f"
+    ]
+  },
+  {
+    "name": "cedar-episode",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "d",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "amber-episode",
+    "rows": [
+      {
+        "id": "e",
+        "text": "selected amber Y9 for garden",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "f",
+        "text": "amber Y9 tolerates frost",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "g",
+        "text": "garden amber Y9 brochure",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "h",
+        "text": "amber Y9 was rejected in winter",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "selected amber garden",
+    "scope": "home",
+    "link": {
+      "from": "e",
+      "to": "h",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "wrong-direction",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "b",
+      "to": "a",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "missing",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "missing",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "malformed",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": null,
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "collision",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "duplicate",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "contradiction",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": true,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "denial",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": true,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "unknown",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "b",
+      "relation": "because",
+      "state": "unknown",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "changed",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "old",
+        "text": "old cedar",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "superseded",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "old",
+      "to": "b",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "private",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "private",
+        "text": "private cedar",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "private"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "private",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "other-scope",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "external",
+        "text": "cedar",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "work",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "external",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  },
+  {
+    "name": "plausible-unrelated",
+    "rows": [
+      {
+        "id": "a",
+        "text": "chose cedar X7 for studio",
+        "kind": "decision",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "b",
+        "text": "cedar X7 absorbs noise",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "c",
+        "text": "studio cedar X7 catalog",
+        "kind": "other",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "d",
+        "text": "different X7 trial uses metal",
+        "kind": "reason",
+        "episode": "winter",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      },
+      {
+        "id": "z",
+        "text": "cedar X7 unrelated pricing",
+        "kind": "reason",
+        "episode": "spring",
+        "sources": [
+          "doc1"
+        ],
+        "scope": "home",
+        "status": "current",
+        "sensitivity": "normal"
+      }
+    ],
+    "query": "chose cedar studio",
+    "scope": "home",
+    "link": {
+      "from": "a",
+      "to": "z",
+      "relation": "because",
+      "state": "affirmed",
+      "contradiction": false,
+      "denial": false,
+      "episode": "spring",
+      "source": "doc1"
+    },
+    "gold": null
+  }
+]
