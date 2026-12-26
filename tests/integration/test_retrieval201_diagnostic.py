@@ -72,13 +72,14 @@ async def test_diagnostic(postgres_url, settings):
                 assert appended["accepted"]==19 and not appended["rejected"], appended
                 commit=await call("commit_knowledge_flush",{"batch_id":batch_id})
                 assert commit["counts"]["inserted"]==19, commit
-                async with container.database.engine.begin() as conn:
+                async with container.database.engine.connect() as conn:
                     for idx, row in enumerate(rows):
                         vec="[" + ",".join(map(str,batch[idx].tolist())) + "]"
                         result=await conn.execute(text("UPDATE assertions SET embedding=CAST(:v AS vector), "
                           "embedding_state='ready', embedding_model=:model WHERE content=:content"),
                           {"v":vec,"model":model,"content":row["content"]})
                         assert result.rowcount==1
+                    await conn.commit()
                     stored=(await conn.execute(text("SELECT content, embedding::text AS vec, embedding_model, "
                       "embedding_state FROM assertions"))).mappings().all()
                     assert len(stored)==19
