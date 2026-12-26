@@ -8,6 +8,11 @@ stable release.
 
 ## [Unreleased]
 
+**Action required on upgrade when embeddings are enabled: rebuild all embeddings.** See
+[the embedding runbook](docs/runbooks/embeddings.md#upgrade-to-the-tokenizer-jsonv1-identity).
+Until then semantic search returns nothing for existing assertions and reports
+`embedding_degraded`.
+
 ### Changed
 
 - Route CI checks by candidate changes, parallelize image/backup validation, and require
@@ -23,6 +28,14 @@ stable release.
 
 ### Fixed
 
+- Tokenize with the model's `tokenizer.json`. The library loader replaced the Unigram tokenizer
+  of the default multilingual model with a WordPiece one that mapped much non-English text to the
+  unknown token. A model whose loaded tokenizer algorithm differs from its `tokenizer.json` and is
+  not a validated snapshot, or that has neither `tokenizer.json` nor `vocab.txt`, is now refused.
+- Store vectors and jobs under `<model>#tokenizer-json-v1` instead of the model name, so vectors
+  of the previous inference path are never compared with corrected ones. During a rebuild search
+  reports `embedding_degraded`, candidate checking also matches unrebuilt records by words, and
+  statistics (`embeddings_awaiting_rebuild`) and the watchdog report the remaining records.
 - Separate ingestion identity from the historical normalized content fingerprint; preserve
   original technical wording, scopes, omission semantics and safer repeat metadata handling.
   Migration 0008 requires stopped writers and drained/aborted staging; previous writer versions

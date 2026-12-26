@@ -52,8 +52,8 @@ that field; its ID is then in `readback_ids`. Read that record once and report t
 
 `check_knowledge_candidates` fails after a retry. Flush the whole extraction, and report that
 reconciliation was skipped and duplicates of stored assertions may have been created. Never
-withhold knowledge because the check failed. When the result has `embedding_degraded: true`, the
-matches were found by shared words only and carry no similarity; use them the same way.
+withhold knowledge because the check failed. When the result has `embedding_degraded: true`, some
+or all matches were found by shared words only and carry no similarity; use them the same way.
 
 ## Natural variants
 
