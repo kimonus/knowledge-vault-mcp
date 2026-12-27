@@ -132,7 +132,10 @@ async def run(gate, model_path, provider):
                     page = json.loads(body)
                     events = [json.loads(x) for x in (bridge.OUT / "trace.jsonl").read_text().splitlines()]
                     seen = [e for e in events if e["event"] == "candidates" and e["ordinal"] == index]
-                    require(len(seen) == 1, "candidate observer did not fire once")
+                    # The observed line holds a comprehension, so it repeats once per text row with the same state.
+                    require(seen and all((e["text"], e["vector"], e["text_stage"]) ==
+                                         (seen[0]["text"], seen[0]["vector"], seen[0]["text_stage"]) for e in seen),
+                            "candidate observer state differs or is missing")
                     vector = [number[i] for i, _ in seen[0]["vector"]]
                     text = [number[i] for i in seen[0]["text"]]
                     returned = [number[x["assertion"]["id"]] for x in page["results"]]

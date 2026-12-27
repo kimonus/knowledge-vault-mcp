@@ -1,0 +1,14 @@
+{
+  "rows": 27,
+  "differing_columns": [
+    "updated_at"
+  ],
+  "search_vector_mismatches": 0,
+  "database": {
+    "schema_revision": "0008_ingestion_identity",
+    "postgres_version": "17.8 (Debian 17.8-1.pgdg13+1)"
+  },
+  "commit": "33997ea85c3f60504922dff338ef1eb19613f789",
+  "postgres_image": "pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf",
+  "persisted_sha256": "8eeb4f97a51a66f39d6b58bdf0de2442c9b861e35706a7b054111c3392ef5693"
+}
