@@ -17,3 +17,14 @@ exact-case promotion does not choose among records with the same spelling.
 
 Correction: commit cf44b43 published a candidate result from an uncommitted earlier revision under the name
 `after-f52393a.json` (the rerun had failed in the `EXPLAIN` helper). This file is the actual run of `f52393a`.
+
+## After review S01-S03 (candidate `e0088b0`)
+
+`measure.py` now holds 235 records (ordinary technical terms and mixed-case pairs added) and records pool sizes.
+The pair for this round is `before-19094a4-review.json` / `after-e0088b0.json`; the older pair above belongs to
+the 225-record set. Pools: the baseline's union of text and vector candidates against the candidate's ranked list,
+71 queries, total 3670 and 3670, none larger. The candidate fetches up to `candidate_limit // 2` further rows from
+the database, only when the pools hold a casing conflict (7 queries here).
+
+`probe.py` (same arguments, run from the repository root) locates the target of the two misses in each pool;
+output in `pool-boundary-e0088b0.txt`.

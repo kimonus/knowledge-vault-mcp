@@ -41,9 +41,16 @@ for upper, lower, sentence, a, b in FAMILIES:
 records += [f"relay_07 timeout check number {n} was completed." for n in range(70)]
 records += [f"Workshop note {n}: the {w} shelf was tidied." for n, w in enumerate(
     ["red", "blue", "tool", "paint", "paper", "wire", "glue", "lamp"] * 15)]
+# Ordinary technical wording, mixed spellings and pattern characters. Frozen with the baseline run.
+records += ["The club prints inventory sheets on a5 paper for the small binder.", "A5 is also a road near the depot.",
+            "The build server is x86 and the label printer is offline.", "Exports are written as UTF-8 text.",
+            "Pick the encoding that keeps Polish letters readable.", "Checksums use SHA256.",
+            "The COVID-19 archive box is on the top shelf.", "Archive boxes are labelled by year.",
+            "Relay_07 pumpctl-2 handover time is 11 minutes.", "Relay_07 PumpCtl-2 handover time is 25 minutes."]
 upper_row, lower_row = records[19], records[17]
 assert "датчик давления" in upper_row and "симулятор" in lower_row
-for query, row in [("Valve-X3 порог", upper_row), ("valve-x3 порог", lower_row),
+for query, row in [("Relay_07 PumpCtl-2 handover time", records[-1]), ("`Relay_07` `PumpCtl-2` handover", records[-1]),
+                   ("Valve-X3 порог", upper_row), ("valve-x3 порог", lower_row),
                    ("`Valve-X3` порог", upper_row), ("`valve-x3` порог", lower_row),
                    ("What is the threshold of valve-x3?", lower_row),
                    ("What is the threshold of Valve-X3?", upper_row),
@@ -51,6 +58,8 @@ for query, row in [("Valve-X3 порог", upper_row), ("valve-x3 порог", l
     expected[query] = row
 controls = [c["query"] for c in json.load(open(CONTROLS))]
 ordinary = [q for q in controls if "x3" not in q.lower()]
+ordinary += ["A5 binder", "x86 label printer", "which encoding keeps letters readable, UTF-8", "utf-8 export",
+             "sha256 checksums", "COVID-19 archive box"]
 ordinary += ["workshop shelf", "what was tidied", "paint shelf note", "timeout check", "заказал коробочки"]
 ambiguous = ["valve-x3", "Valve-X3", "relay_07", "VALVE-X3 порог", "relay_7 timeout"]
 
@@ -90,6 +99,19 @@ async def main():
             pass
         text_of = {ident(r): r for r in records}
 
+        pools = []
+        inner = c.search._log_diagnostics
+
+        def record_pool(query, **seen):
+            vector = {row.id for row, _ in seen["vector_rows"]}
+            union = seen.get("candidates") or len(set(seen["text_ids"]) | vector)
+            pools.append({"text": len(seen["text_ids"]), "vector": len(vector), "candidates": union,
+                          "exact_added": seen.get("exact_added", 0), "displaced": seen.get("displaced", 0)})
+            inner(query, **seen)
+
+        c.search._log_diagnostics = record_pool
+        c.search._settings = settings.model_copy(update={"search_diagnostics": True})
+
         async def run(query):
             page = await c.search.search(query, SearchFilters(statuses=["current"]), limit=10,
                                          purpose="maintenance")
@@ -111,13 +133,20 @@ async def main():
         for query, row in expected.items():
             page, got = await run(query)
             result["identifier"].append({"query": query, "rank": got.index(row) + 1 if row in got else None,
-                                         "support": page.support, "embedding_degraded": page.embedding_degraded})
+                                         "support": page.support, "embedding_degraded": page.embedding_degraded,
+                                         "pool": pools[-1]})
         for query in ordinary:
             page, got = await run(query)
             result["ordinary"][query] = [page.support, [[t, h.match, round(h.score, 8)] for t, h in zip(got, page.results)]]
         for query in ambiguous:
             page, got = await run(query)
             result["ambiguous"][query] = [page.support, [[t, h.match] for t, h in zip(got[:4], page.results)]]
+        result["pools"] = {}
+        for query in [*expected, *ordinary, *ambiguous]:
+            await run(query)
+            result["pools"][query] = pools[-1]
+        c.search._log_diagnostics = inner
+        c.search._settings = settings
         identifier_queries = ["Valve-X3 порог", "relay_07 timeout", "`cache_ttl` default"]
         plain_queries = ["workshop shelf", "small binder brand", "what was tidied"]
         result["latency_small"] = {"identifier": await timed(identifier_queries), "ordinary": await timed(plain_queries)}
