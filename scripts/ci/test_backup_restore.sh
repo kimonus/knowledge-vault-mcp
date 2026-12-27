@@ -215,10 +215,21 @@ case "${FAIL_RESTIC}:$*" in
   retention:"forget --tag "*) exit 1 ;;
   expiry:"forget --prune "*) exit 1 ;;
   listing:"snapshots "*) exit 1 ;;
+  json:"snapshots "*) printf '%s' "${FAKE_LISTING}"; exit 0 ;;
 esac
 exec /usr/local/bin/restic "$@"
 WRAPPER
-chmod 0755 "${recovery}/bin/restic"
+cat >"${recovery}/bin/psql" <<'WRAPPER'
+#!/bin/sh
+case "${FAIL_PSQL:-}:$*" in identity:*pg_control_system*) exit 1 ;; esac
+exec /usr/bin/psql "$@"
+WRAPPER
+cat >"${recovery}/bin/date" <<'WRAPPER'
+#!/bin/sh
+case "${FAIL_DATE:-}:$*" in conversion:"-d "*) exit 1 ;; esac
+exec /usr/bin/date "$@"
+WRAPPER
+chmod 0755 "${recovery}/bin/restic" "${recovery}/bin/psql" "${recovery}/bin/date"
 
 repo_run() {
   engine run --rm --volume "${recovery}/repository:/repository" \
@@ -257,30 +268,70 @@ database() {
     -d "${2:-knowledge_vault}" -c "$1"
 }
 state() { database "UPDATE backup_probe SET marker = '$1' WHERE id = 1" >/dev/null; }
-heartbeat() { database "SELECT succeeded_at FROM operational_heartbeats WHERE name = 'backup'"; }
-ids() {
-  repo_restic snapshots --tag "$1" --json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 || true
-}
-count() { ids "$1" | grep -c . || true; }
 regular=knowledge-vault-postgresql
 protected=knowledge-vault-preupgrade
-# added TAG BEFORE: the snapshot of TAG that is not in the BEFORE list. `--latest` cannot be used:
-# restic applies it per path, and every run dumps into a new directory.
-added() {
-  new="$(ids "$1" | grep -vxF "$2")"
-  [ "$(printf '%s\n' "$new" | grep -c .)" -eq 1 ] || fail "expected one new $1 snapshot"
-  printf '%s\n' "$new"
+# The helpers below set a variable instead of printing into $(...), where a failed listing would
+# become an empty result that passes a zero-count check.
+# list_ids TAG: set `listed` to the sorted full IDs carrying TAG.
+list_ids() {
+  listing="$(repo_restic snapshots --tag "$1" --json)" || fail "cannot list $1 snapshots"
+  case "${listing}" in '['*']') ;; *) fail "unexpected listing of $1 snapshots" ;; esac
+  listed="$(printf '%s' "${listing}" | { grep -o '"id":"[0-9a-f]*"' || true; } | cut -d'"' -f4 | sort)"
 }
-# seed TAG AGE: a dump of the current state, recorded as if it had been taken AGE ago.
+count_is() {
+  list_ids "$1"
+  counted="$(printf '%s' "${listed}" | grep -c . || true)"
+  [ "${counted}" -eq "$2" ] || fail "${counted} $1 snapshots, expected $2"
+}
+# same_ids TAG IDS: the same set, in any order.
+same_ids() {
+  list_ids "$1"
+  [ "${listed}" = "$(printf '%s\n' "$2" | sort)" ] || fail "the set of $1 snapshots changed"
+}
+# has_ids TAG IDS: every one of IDS is still there.
+has_ids() {
+  list_ids "$1"
+  for wanted in $2; do
+    printf '%s\n' "${listed}" | grep -Fx "${wanted}" >/dev/null || fail "a $1 snapshot is gone"
+  done
+}
+# added TAG BEFORE: set `new_id` to the one snapshot of TAG that is not in BEFORE. `--latest` cannot
+# be used: restic applies it per path, and every run dumps into a new directory.
+added() {
+  list_ids "$1"
+  new_id="$(printf '%s\n' "${listed}" | { grep -vxF "$2" || true; })"
+  [ "$(printf '%s\n' "${new_id}" | grep -c .)" -eq 1 ] || fail "expected one new $1 snapshot"
+}
+read_heartbeat() {
+  heartbeat="$(database "SELECT succeeded_at FROM operational_heartbeats WHERE name = 'backup'")" \
+    || fail 'cannot read the heartbeat'
+  [ -n "${heartbeat}" ] || fail 'no heartbeat'
+}
+owner_of() {
+  database "SELECT 'knowledge-vault-owner-' || c.system_identifier || '-' || d.oid
+    FROM pg_control_system() AS c, pg_database AS d WHERE d.datname = current_database()" "$1"
+}
+# seed TAG AGE [DATABASE]: a dump of that database's current state, recorded as if taken AGE ago.
+# Sets `seeded`. A protected snapshot also gets the owner tag the job itself would give it.
 seed() {
-  repo_run --read-only --tmpfs /tmp:rw,size=256m --network "container:${database_container}" \
-    --env "DATABASE_URL=${tls_connection}" --env RESTIC_CACHE_DIR=/tmp/cache \
+  seed_database="${3:-knowledge_vault}"
+  seed_tags="$1"
+  if [ "$1" = "${protected}" ]; then
+    seed_owner="$(owner_of "${seed_database}")" || fail 'cannot read the database identity'
+    seed_tags="$1,${seed_owner}"
+  fi
+  seed_url="$(printf '%s' "${tls_connection}" | sed "s|/knowledge_vault?|/${seed_database}?|")"
+  summary="$(repo_run --read-only --tmpfs /tmp:rw,size=256m \
+    --network "container:${database_container}" \
+    --env "DATABASE_URL=${seed_url}" --env RESTIC_CACHE_DIR=/tmp/cache \
     --entrypoint sh "${image}" -ec '
       cd "$(mktemp -d)"
       pg_dump --dbname="$DATABASE_URL" --format=custom --file=knowledge-vault.dump
       restic backup knowledge-vault.dump --host knowledge-vault --tag "$1" \
-        --time "$(date -d "$2 ago" "+%F %T")" --json | tail -1' sh "$1" "$2" \
-    | grep -o '"snapshot_id":"[0-9a-f]*"' | cut -d'"' -f4
+        --time "$(date -d "$2 ago" "+%F %T")" --json' sh "${seed_tags}" "$2")" \
+    || fail 'seeding failed'
+  seeded="$(printf '%s\n' "${summary}" | grep -o '"snapshot_id":"[0-9a-f]*"' | cut -d'"' -f4)"
+  [ -n "${seeded}" ] || fail 'seeding recorded no snapshot'
 }
 # restores SNAPSHOT MARKER: restore into an empty database and compare the content.
 restores() {
@@ -303,130 +354,223 @@ restores() {
 
 repo_restic init >/dev/null
 
-# Invalid settings stop before the database or the repository is touched.
-for setting in BACKUP_CLASS=preupgrade BACKUP_PRE_UPGRADE_KEEP_HOURS=0 \
-  BACKUP_PRE_UPGRADE_KEEP_HOURS=23 BACKUP_PRE_UPGRADE_KEEP_HOURS=337 \
-  BACKUP_PRE_UPGRADE_KEEP_HOURS=072 BACKUP_PRE_UPGRADE_KEEP_HOURS=forever; do
-  fails_at configuration job --env "${setting}"
+# The helpers must not read a failed or malformed listing as "no snapshots".
+for broken in 'return 12' 'echo null' 'echo {}'; do
+  if (repo_restic() { eval "${broken}"; }; count_is "${protected}" 0) >/dev/null 2>&1; then
+    fail "count accepted a listing that does: ${broken}"
+  fi
 done
+
+# Invalid settings stop before the database or the repository is touched.
+fails_at configuration job --env BACKUP_CLASS=preupgrade
 test "$(repo_restic snapshots --json)" = '[]'
 
-# H: a snapshot in the earlier format. F: pre-upgrade points on both sides of the 72 h window.
-state legacy
-legacy_id="$(seed "${regular}" '2 days')"
-state aged
-aged_id="$(seed "${protected}" '960 hours')"
-seed "${protected}" '73 hours' >/dev/null
-state young
-young_id="$(seed "${protected}" '71 hours')"
+# A second installation: its own database, the same default BACKUP_HOST, the same repository. A
+# shared repository is unsupported, but it must not cost the other installation its recovery point.
+database 'CREATE DATABASE second_installation' postgres >/dev/null
+database "CREATE TABLE backup_probe (id integer PRIMARY KEY, marker text NOT NULL);
+  INSERT INTO backup_probe VALUES (1, 'second-installation')" second_installation >/dev/null
+# The identity is readable without superuser rights.
+database 'CREATE ROLE backup_reader' >/dev/null
+database 'SET ROLE backup_reader; SELECT system_identifier FROM pg_control_system()' >/dev/null
 
+# H: a snapshot in the earlier format. F: pre-upgrade points on both sides of the 72 h window, far
+# enough from it that a slow run cannot move one across.
+state legacy
+seed "${regular}" '2 days'
+legacy_id="${seeded}"
+state aged
+seed "${protected}" '960 hours'
+aged_id="${seeded}"
+seed "${protected}" '84 hours'
+state young
+seed "${protected}" '60 hours'
+young_id="${seeded}"
+seed "${protected}" '30 hours'
+recent_id="${seeded}"
+seed "${protected}" '84 hours' second_installation
+foreign_id="${seeded}"
+young_ids="$(printf '%s\n' "${young_id}" "${recent_id}" "${foreign_id}")"
+
+# A removed setting that tries to shorten the window changes nothing.
 state nightly
-succeeds job
-test "$(count "${protected}")" -eq 1
-test "$(ids "${protected}")" = "${young_id}"
-ids "${regular}" | grep -Fx "${legacy_id}" >/dev/null
+succeeds job --env BACKUP_PRE_UPGRADE_KEEP_HOURS=1
+same_ids "${protected}" "${young_ids}"
+printf '%s\n' "$output" \
+  | grep -Fx 'backup stage=retention status=warning expired_foreign_pre_upgrade=1' >/dev/null \
+  || fail 'the expired point of another database was not reported'
+restores "${foreign_id}" second-installation
 restores "${legacy_id}" legacy
-nightly_id="$(added "${regular}" "${legacy_id}")"
+added "${regular}" "${legacy_id}"
+nightly_id="${new_id}"
 
 # B: the pre-upgrade run removes nothing and leaves the scheduled heartbeat alone.
 state before-first-upgrade
-regular_before="$(ids "${regular}")"
-heartbeat_before="$(heartbeat)"
-protected_before="$(ids "${protected}")"
+list_ids "${regular}"
+regular_before="${listed}"
+list_ids "${protected}"
+protected_before="${listed}"
+read_heartbeat
+heartbeat_before="${heartbeat}"
 succeeds job --env BACKUP_CLASS=pre-upgrade
-first_id="$(added "${protected}" "${protected_before}")"
-test "$(ids "${regular}")" = "${regular_before}"
-test "$(count "${protected}")" -eq 2
-test "$(heartbeat)" = "${heartbeat_before}"
-ids "${regular}" | grep -Fx "${nightly_id}" >/dev/null
+added "${protected}" "${protected_before}"
+first_id="${new_id}"
+same_ids "${regular}" "${regular_before}"
+has_ids "${regular}" "${nightly_id}"
+read_heartbeat
+test "${heartbeat}" = "${heartbeat_before}"
+# The job tags its point with the owner that expiry later compares.
+repo_restic snapshots "${first_id}" --json | grep -F "\"$(owner_of knowledge_vault)\"" >/dev/null
 
 # D: a second deployment within the window keeps both points.
 state damaged
 succeeds job
 state before-second-upgrade
-protected_before="$(ids "${protected}")"
+list_ids "${protected}"
+protected_before="${listed}"
 succeeds job --env BACKUP_CLASS=pre-upgrade
-second_id="$(added "${protected}" "${protected_before}")"
+added "${protected}" "${protected_before}"
+second_id="${new_id}"
 
 # A, C: repeated runs under the strictest policy still leave one scheduled snapshot.
 for marker in post-upgrade-1 post-upgrade-2 post-upgrade-3; do
   state "${marker}"
   succeeds job --env BACKUP_KEEP_DAILY=1 --env BACKUP_KEEP_WEEKLY=1 --env BACKUP_KEEP_MONTHLY=1
 done
-test "$(count "${regular}")" -eq 1
-test "$(count "${protected}")" -eq 3
-# E: the content of each pre-upgrade state is still recoverable after prune.
+count_is "${regular}" 1
+kept="$(printf '%s\n' "${young_ids}" "${first_id}" "${second_id}")"
+same_ids "${protected}" "${kept}"
+# E: the content of each protected state is still recoverable after prune.
+restores "${young_id}" young
 restores "${first_id}" before-first-upgrade
 restores "${second_id}" before-second-upgrade
-restores "$(ids "${regular}")" post-upgrade-3
+list_ids "${regular}"
+restores "${listed}" post-upgrade-3
 
-# L: the previous image, as after a rollback, applies its own policy to scheduled snapshots only.
-# It ignores BACKUP_CLASS and releases nothing, even a point older than the window.
-seed "${protected}" '100 hours' >/dev/null
+# L: the previous image, as on the first upgrade or after a rollback, ignores BACKUP_CLASS, applies
+# its own policy to scheduled snapshots only and releases nothing, even past the window.
+seed "${protected}" '100 hours'
+overdue_id="${seeded}"
+kept="$(printf '%s\n' "${kept}" "${overdue_id}")"
 state rolled-back
-succeeds old_job --env BACKUP_KEEP_DAILY=1 --env BACKUP_KEEP_WEEKLY=1 --env BACKUP_KEEP_MONTHLY=1
-test "$(count "${regular}")" -eq 1
-test "$(count "${protected}")" -eq 4
+succeeds old_job --env BACKUP_CLASS=pre-upgrade \
+  --env BACKUP_KEEP_DAILY=1 --env BACKUP_KEEP_WEEKLY=1 --env BACKUP_KEEP_MONTHLY=1
+count_is "${regular}" 1
+same_ids "${protected}" "${kept}"
 restores "${first_id}" before-first-upgrade
 
-# I: a failed dump creates no point and releases nothing.
+# I: a failed dump or an unreadable identity creates no point and releases nothing.
 wrong_url="$(printf '%s' "${tls_connection}" | sed 's/disposable-database-password/wrong-password/')"
+inject() {
+  job --volume "${recovery}/bin:/fault:ro" --env PATH=/fault:/usr/local/bin:/usr/bin:/bin "$@"
+}
 fails_at dump job --env BACKUP_CLASS=pre-upgrade --env "DATABASE_URL=${wrong_url}"
 fails_at dump job --env "DATABASE_URL=${wrong_url}"
-test "$(count "${protected}")" -eq 4
+fails_at snapshot inject --env BACKUP_CLASS=pre-upgrade --env FAIL_PSQL=identity
+same_ids "${protected}" "${kept}"
 
-# J: a failed retention or release is a failed backup with no heartbeat.
-inject() {
-  job --volume "${recovery}/bin:/fault:ro" \
-    --env PATH=/fault:/usr/local/bin:/usr/bin:/bin --env "FAIL_RESTIC=$1"
+# J: a failed retention or release is a failed backup with no heartbeat. Everything that goes wrong
+# before the plan is complete removes nothing at all.
+read_heartbeat
+heartbeat_before="${heartbeat}"
+full_id="${overdue_id}"
+tagged='"tags":["knowledge-vault-preupgrade"]'
+good="{\"id\":\"${full_id}\",\"time\":\"2020-01-01T00:00:00Z\",${tagged}}"
+refused() {
+  list_ids "${regular}"
+  regular_before="${listed}"
+  fails_at retention inject "$@"
+  has_ids "${regular}" "${regular_before}"
+  same_ids "${protected}" "${kept}"
+  read_heartbeat
+  test "${heartbeat}" = "${heartbeat_before}"
 }
-heartbeat_before="$(heartbeat)"
-for fault in retention listing expiry; do
-  fails_at retention inject "${fault}"
-  test "$(heartbeat)" = "${heartbeat_before}"
+for listing_fault in '' 'not json' 'null' '{}' '""' '[1]' '[null]' '[{}]' \
+  "[{\"time\":\"2020-01-01T00:00:00Z\",${tagged}}]" \
+  "[{\"id\":\"abc123\",\"time\":\"2020-01-01T00:00:00Z\",${tagged}}]" \
+  "[{\"id\":\"${full_id}\",${tagged}}]" \
+  "[{\"id\":\"${full_id}\",\"time\":\"\",${tagged}}]" \
+  "[{\"id\":\"${full_id}\",\"time\":\"yesterday\",${tagged}}]" \
+  "[{\"id\":\"${full_id}\",\"time\":\"2020-13-45T00:00:00Z\",${tagged}}]" \
+  "[{\"id\":\"${full_id}\",\"time\":\"2020-01-01T00:00:00Z\"}]" \
+  "[${good},{}]"; do
+  refused --env FAIL_RESTIC=json --env "FAKE_LISTING=${listing_fault}"
 done
-test "$(count "${protected}")" -eq 4
+refused --env FAIL_RESTIC=listing
+refused --env FAIL_RESTIC=retention
+refused --env FAIL_DATE=conversion
+refused --env FAIL_PSQL=identity
+# An empty array is a valid answer.
+succeeds inject --env FAIL_RESTIC=json --env 'FAKE_LISTING=[]'
+same_ids "${protected}" "${kept}"
+read_heartbeat
+heartbeat_before="${heartbeat}"
+fails_at retention inject --env FAIL_RESTIC=expiry
+same_ids "${protected}" "${kept}"
+read_heartbeat
+test "${heartbeat}" = "${heartbeat_before}"
 # K: the next run completes what the failed one did not.
 succeeds job
-test "$(count "${protected}")" -eq 3
+kept="$(printf '%s\n' "${kept}" | grep -vxF "${overdue_id}")"
+same_ids "${protected}" "${kept}"
 restores "${first_id}" before-first-upgrade
 
 # K: another restic process, and then the lock it leaves when killed, block the exclusive lock
 # that retention and verification need. Both classes fail visibly, the pre-upgrade run only after
-# its snapshot is written, and a repeated run after unlocking succeeds.
+# its snapshot is written. Plain unlock leaves a live lock alone, and a fresh orphan too.
+locks() {
+  lock_list="$(repo_restic list locks --no-lock)" || fail 'cannot list locks'
+  lock_count="$(printf '%s' "${lock_list}" | grep -c . || true)"
+}
 holder="$(repo_run --detach --entrypoint sh "${image}" -c \
   '{ echo x; sleep 600; } | restic backup --stdin --tag interrupted')"
 attempts=0
-until [ "$(repo_restic list locks --no-lock | grep -c .)" -gt 0 ]; do
+locks
+until [ "${lock_count}" -gt 0 ]; do
   attempts=$((attempts + 1))
   [ "${attempts}" -lt 30 ] || fail 'no lock appeared'
   sleep 1
+  locks
 done
+repo_restic cat lock "${lock_list}" --no-lock | grep -F '"hostname"' >/dev/null
+repo_restic unlock >/dev/null
+locks
+test "${lock_count}" -eq 1
 fails_at retention job
 engine kill "${holder}" >/dev/null
 engine rm --force "${holder}" >/dev/null 2>&1 || true
 fails_at retention job
+list_ids "${protected}"
+protected_before="${listed}"
 fails_at verification job --env BACKUP_CLASS=pre-upgrade
-test "$(count "${protected}")" -eq 4
+added "${protected}" "${protected_before}"
+unaccepted_id="${new_id}"
+# The holder is known to be gone and no other client uses this disposable repository.
 repo_restic unlock --remove-all >/dev/null
+list_ids "${protected}"
+protected_before="${listed}"
 succeeds job --env BACKUP_CLASS=pre-upgrade
+added "${protected}" "${protected_before}"
+repeated_id="${new_id}"
 succeeds job
-test "$(count "${protected}")" -eq 5
+kept="$(printf '%s\n' "${kept}" "${unaccepted_id}" "${repeated_id}")"
+same_ids "${protected}" "${kept}"
 restores "${first_id}" before-first-upgrade
 
 # G: with no further deployment, the last point is released although it is alone under its tag.
-# shellcheck disable=SC2046 # One argument per snapshot ID.
-repo_restic forget $(ids "${protected}") >/dev/null
-seed "${protected}" '960 hours' >/dev/null
+# The other installation's expired point stays until that installation runs.
+# shellcheck disable=SC2086 # One argument per snapshot ID.
+repo_restic forget ${kept} >/dev/null
+seed "${protected}" '960 hours'
 succeeds job
-test "$(count "${protected}")" -eq 0
-
-# The window is configurable within its bounds.
-seed "${protected}" '25 hours' >/dev/null
+count_is "${protected}" 0
+seed "${protected}" '84 hours' second_installation
+foreign_id="${seeded}"
 succeeds job
-test "$(count "${protected}")" -eq 1
-succeeds job --env BACKUP_PRE_UPGRADE_KEEP_HOURS=24
-test "$(count "${protected}")" -eq 0
+same_ids "${protected}" "${foreign_id}"
+succeeds job --env "DATABASE_URL=$(printf '%s' "${tls_connection}" \
+  | sed 's|/knowledge_vault?|/second_installation?|')"
+count_is "${protected}" 0
 
 # J: repository damage is reported by verification, for both classes.
 engine run --rm --user 0:0 --volume "${recovery}/repository:/repository" --entrypoint sh \
@@ -434,9 +578,11 @@ engine run --rm --user 0:0 --volume "${recovery}/repository:/repository" --entry
     pack="$(find /repository/data -type f | head -1)"
     chmod u+w "$pack"
     printf damaged | dd of="$pack" bs=1 seek=40 conv=notrunc 2>/dev/null'
-heartbeat_before="$(heartbeat)"
+read_heartbeat
+heartbeat_before="${heartbeat}"
 fails_at verification job --env BACKUP_CLASS=pre-upgrade
-test "$(heartbeat)" = "${heartbeat_before}"
+read_heartbeat
+test "${heartbeat}" = "${heartbeat_before}"
 
 echo "pre-upgrade recovery point test passed"
 

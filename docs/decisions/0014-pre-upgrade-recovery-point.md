@@ -15,16 +15,32 @@ Verified with restic 0.19.1:
 
 ## Decision
 
-- `BACKUP_CLASS=pre-upgrade` writes a snapshot tagged only `knowledge-vault-preupgrade`, in the same
-  repository. The tag is set by `restic backup`, so there is no moment without protection. That run
-  removes nothing and does not refresh the backup heartbeat.
-- Scheduled runs keep their existing policy, then forget by ID, and prune, the pre-upgrade
-  snapshots older than `preUpgradeKeepHours` by the clock.
-- The window defaults to 72 hours, so a deployment late on a Friday is still covered on Monday.
-  It is configurable from 24 to 336 hours; there is no unlimited setting.
+- One installation uses one restic repository. Ordinary retention groups by tag alone, so a second
+  installation in the same repository already displaces the first one's scheduled snapshots.
+  Sharing a repository is unsupported.
+- `BACKUP_CLASS=pre-upgrade` writes a snapshot tagged `knowledge-vault-preupgrade` and
+  `knowledge-vault-owner-SYSTEM_IDENTIFIER-DATABASE_OID`, both set by the one `restic backup`, so
+  there is no moment without protection. That run removes nothing and does not refresh the backup
+  heartbeat.
+- The window is a fixed 72 hours by the clock, so a deployment late on a Friday is still covered on
+  Monday. There is no setting: one applied at cleanup time could shorten a guarantee already given.
+- Scheduled runs keep their existing policy, then forget by ID, and prune, the expired pre-upgrade
+  snapshots of their own database. The listing is validated and the whole release decided before
+  anything is removed; anything unexpected fails the run. Expired snapshots of another owner are
+  left and counted in a warning.
 
 ## Consequences
 
+- The owner comes from the database, not from `BACKUP_HOST`, which is the same by default in every
+  installation. It survives restarts, upgrades and rollbacks of the same cluster and database. It
+  changes when the data is restored into a new cluster or database (disaster recovery,
+  `pg_upgrade` by dump): points taken before that are no longer released automatically and must be
+  removed by hand. Normal operation accumulates nothing.
+- A copy of the same database cluster made at block level keeps the identity and counts as the same
+  owner. It still cannot release a point before 72 hours.
+- Scheduled runs need `pg_control_system()`, which PostgreSQL grants to every role, but only when
+  a pre-upgrade snapshot exists.
+- While the listing cannot be validated, scheduled retention is not applied and the run fails.
 - Earlier images filter on `knowledge-vault-postgresql`, so after a rollback they cannot remove a
   pre-upgrade snapshot. They also cannot release one: it stays until a scheduled run of a newer
   image, or manual removal. They ignore `BACKUP_CLASS` and write an ordinary snapshot.
@@ -39,6 +55,12 @@ Verified with restic 0.19.1:
 
 ## Alternatives rejected
 
+- A configurable window: the cleanup run's value would apply to earlier points. Recording a
+  deadline per snapshot would fix that at the cost of another format to validate.
+- Ownership by `BACKUP_HOST`: identical by default. An operator-chosen ID: one more setting that
+  is silently wrong when copied.
+- A dedicated repository alone, without an owner tag: a misconfigured second installation would
+  remove the first one's expired points.
 - `--keep-within` on all snapshots: keeps every scheduled and manual run of the window, is anchored
   to the newest snapshot, and an earlier image would drop the protection after a rollback.
 - A second tag alongside the common one: the earlier image would still match and prune it.

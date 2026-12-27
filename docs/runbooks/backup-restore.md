@@ -7,9 +7,9 @@ The Kubernetes/reference-deployment procedure below keeps its existing retention
 The backup image runs `pg_dump --format=custom` into a temporary filesystem, sends it to an
 encrypted restic repository, applies retention, and executes `restic check --read-data-subset`.
 The Job runs with a read-only root filesystem; the dump and the restic cache live on its `/tmp`
-volume. Every snapshot carries the tag `knowledge-vault-postgresql` and the host name
-`knowledge-vault` (override with `BACKUP_HOST`), and retention is applied to that tag as one
-group, so `keepDaily`/`keepWeekly`/`keepMonthly` bound the repository regardless of which Pod
+volume. Every scheduled snapshot carries the tag `knowledge-vault-postgresql` (pre-upgrade ones
+carry [other tags](#pre-upgrade-recovery-point)) and the host name `knowledge-vault` (override with
+`BACKUP_HOST`), and retention is applied to that tag as one group, so `keepDaily`/`keepWeekly`/`keepMonthly` bound the repository regardless of which Pod
 produced a snapshot. Snapshots written by earlier versions under per-run paths carry the same tag
 and are pruned by the same policy on the next run.
 The chart is disabled by default and requires an existing Secret containing `database-url`,
@@ -17,7 +17,8 @@ The chart is disabled by default and requires an existing Secret containing `dat
 
 ## Configure and verify backups
 
-Use an off-cluster restic repository and an independently protected password/recovery record.
+Give each installation its own repository: retention would otherwise remove another installation's
+snapshots. Use an off-cluster restic repository and an independently protected password/recovery record.
 Initialize the repository once with the official restic client, create the Kubernetes Secret, set
 `backup.enabled=true`, and inspect every CronJob result. At least monthly, run a full `restic check
 --read-data`; the scheduled subset check is not a substitute for restore testing.
@@ -25,8 +26,8 @@ Initialize the repository once with the official restic client, create the Kuber
 ## Pre-upgrade recovery point
 
 Before every production upgrade, take a snapshot that scheduled and manual retention cannot
-displace. Run one backup Job from the CronJob with `BACKUP_CLASS=pre-upgrade`, using a backup image
-that supports it:
+displace. It is guaranteed for 72 hours. Run one backup Job from the CronJob with
+`BACKUP_CLASS=pre-upgrade`, using a backup image that supports it:
 
 ```bash
 kubectl -n NAMESPACE create job --from=cronjob/RELEASE-knowledge-vault-backup JOB \
@@ -38,22 +39,62 @@ kubectl -n NAMESPACE wait --for=condition=complete job/JOB --timeout=30m
 kubectl -n NAMESPACE logs job/JOB
 ```
 
-The log must contain both `backup class=pre-upgrade` and `backup stage=complete status=success`;
-do not upgrade otherwise. **An earlier image ignores the setting and silently writes an ordinary
-snapshot**, so on the first upgrade to this feature the image override above is required. Record
-the snapshot ID from the `snapshot ID saved` line, restore-test that ID, and confirm it is listed by
-`restic snapshots --tag knowledge-vault-preupgrade`. Delete the restored dump after the test; the
-encrypted snapshot is the recovery point.
+Do not upgrade unless all of these hold:
 
-The first scheduled backup that finds it older than `backup.preUpgradeKeepHours` (72) removes it, so
-it normally lives up to one day longer than the window. If backups are failing, it stays. Each
-deployment has its own point; repeating an interrupted deployment adds one and keeps the earlier
-ones. After an upgrade has changed or damaged data, do not take that second snapshot as a
-substitute: use the ID recorded before the first attempt. To keep a point longer during an
-incident, suspend the backup CronJob and resume it afterwards.
+1. The Job completed, and its log contains both `backup class=pre-upgrade` and
+   `backup stage=complete status=success`. A failed Job is not accepted even if it saved a snapshot.
+2. You recorded the ID from the `snapshot ID saved` line.
+3. `restic snapshots --tag knowledge-vault-preupgrade` lists that ID.
+4. A restore test of that ID succeeded. Delete the restored dump afterwards; the encrypted snapshot
+   is the recovery point.
 
-After a rollback to an image without this feature, the protected snapshots are neither pruned nor
-expired. Remove one that is no longer needed with `restic forget --prune ID`.
+**An earlier image ignores `BACKUP_CLASS` and silently writes an ordinary snapshot**, so on the
+first upgrade to this feature the image override above is required.
+
+The snapshot also carries `knowledge-vault-owner-…`, which identifies the database it came from.
+The first scheduled backup of that database that finds it older than 72 hours removes it, so it
+normally lives up to one day longer. If backups are failing, it stays. Each deployment has its own
+point; repeating an interrupted deployment adds one and keeps the earlier ones. After an upgrade
+has changed or damaged data, do not take another snapshot as a substitute: use the ID recorded
+before the first attempt. To keep a point longer during an incident, suspend the backup CronJob and
+resume it afterwards.
+
+### Snapshots that are not released automatically
+
+Remove these by hand once they are older than 72 hours and no recovery needs them:
+
+- after a rollback to an image without this feature, which neither prunes nor expires them, for as
+  long as the rollback lasts;
+- after the data moved into a new PostgreSQL cluster or database, because the old owner no longer
+  runs. Scheduled backups then report `status=warning expired_foreign_pre_upgrade=N`.
+
+```bash
+restic snapshots --tag knowledge-vault-preupgrade   # check each time and owner tag
+restic forget --prune SNAPSHOT_ID
+```
+
+## Stale repository locks
+
+A lock usually has a living owner: a backup Job, a `restore`, `check`, `forget` or `prune` from an
+operator shell, or another client of the repository. Removing its lock lets a second writer work
+against it and can damage the repository.
+
+1. Stop new work: suspend the backup CronJob. Suspending does not stop Jobs that already run.
+2. List Jobs and wait for every backup Job to finish, including manually created ones, or stop one
+   deliberately. Stop or wait for every manual restic command and every other client, on all hosts.
+3. Inspect what is left, and match its host name, PID and time to a process that is gone:
+
+   ```bash
+   restic list locks --no-lock
+   restic cat lock LOCK_ID --no-lock
+   ```
+
+4. Run `restic unlock`. It removes only locks restic considers stale and leaves a live one alone.
+   A fresh orphan is not yet stale: waiting about 30 minutes and repeating this is safest.
+5. Only if a lock remains, you have confirmed independently that its owner no longer exists, and no
+   other client can reach the repository meanwhile, run `restic unlock --remove-all`. This removes
+   **every** lock, live ones included. Never automate it.
+6. Run `restic check`, resume the CronJob and repeat the failed backup.
 
 ## Disposable restore test
 
@@ -86,8 +127,7 @@ affected snapshots with `restic forget --prune`.
 
 Retention and `restic check` need an exclusive repository lock. A backup Job that was killed can
 leave a lock behind, and later runs, including pre-upgrade ones, then fail with
-`repository is already locked`. Confirm that no backup is running, then run
-`restic unlock --remove-all` and repeat.
+`repository is already locked`. See [Stale repository locks](#stale-repository-locks).
 
 A successful scheduled run records a `backup` heartbeat in the database; the
 [watchdog](monitoring.md) reports when it goes stale.

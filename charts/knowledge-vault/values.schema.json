@@ -516,7 +516,6 @@
           "type": "integer",
           "minimum": 0
         },
-        "preUpgradeKeepHours": {"type": "integer", "minimum": 24, "maximum": 336},
         "checkSubset": {
           "type": "string"
         },

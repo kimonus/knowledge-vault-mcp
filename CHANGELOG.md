@@ -19,8 +19,9 @@ Until then semantic search returns nothing for existing assertions and reports
 ### Added
 
 - `BACKUP_CLASS=pre-upgrade` writes an encrypted snapshot that ordinary retention, including that
-  of earlier images, does not remove; scheduled backups release it after
-  `backup.preUpgradeKeepHours` (72). Fixes same-day retention displacing the pre-upgrade snapshot.
+  of earlier images, does not remove; scheduled backups of the same database release it after a
+  fixed 72 hours. Fixes same-day retention displacing the pre-upgrade snapshot. Each installation
+  needs its own restic repository.
 
 ### Changed
 

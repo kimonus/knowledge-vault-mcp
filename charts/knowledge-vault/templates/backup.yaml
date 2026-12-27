@@ -52,7 +52,6 @@ spec:
                 - {name: BACKUP_KEEP_DAILY, value: {{ .Values.backup.keepDaily | int64 | quote }}}
                 - {name: BACKUP_KEEP_WEEKLY, value: {{ .Values.backup.keepWeekly | int64 | quote }}}
                 - {name: BACKUP_KEEP_MONTHLY, value: {{ .Values.backup.keepMonthly | int64 | quote }}}
-                - {name: BACKUP_PRE_UPGRADE_KEEP_HOURS, value: {{ .Values.backup.preUpgradeKeepHours | int64 | quote }}}
                 - {name: BACKUP_CHECK_SUBSET, value: {{ .Values.backup.checkSubset | quote }}}
               volumeMounts:
                 - {name: restic-password, mountPath: /secrets/restic, readOnly: true}
