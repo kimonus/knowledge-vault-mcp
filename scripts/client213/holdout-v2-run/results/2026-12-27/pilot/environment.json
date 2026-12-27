@@ -1,0 +1,14 @@
+{
+  "database": {
+    "schema_revision": "0008_ingestion_identity",
+    "postgres_version": "17.8 (Debian 17.8-1.pgdg13+1)"
+  },
+  "commit": "42e38e356681bec84746cd9dda2c9b878ccd1549",
+  "postgres_image": "pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf",
+  "embedding_identity": "<snapshot-root>/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1",
+  "uv_lock_sha256": "a5f2651089a3ed0e82eae624954cbffb453c417cc5bb85f6c71726fe372b13d9",
+  "input_sha256": {
+    "ingestion/conversations.json": "3bc945ddcf80818f683b3842c12aa25ae1ddd189e36c5209a9cc5c04b178c657",
+    "answer/questions.json": "2f921c0c86b81f8e3980ea9d151bee9828d466f34494b64cfe3312627ff663bf"
+  }
+}

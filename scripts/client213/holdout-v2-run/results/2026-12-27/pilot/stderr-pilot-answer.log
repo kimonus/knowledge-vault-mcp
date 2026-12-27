@@ -1,0 +1,2 @@
+2026-12-27T06:48:13.283147Z ERROR codex_app_server: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+2026-12-27T06:48:29.465878Z  WARN codex_core::responses_retry: retrying response stream turn_id=01a2b642-03ea-74d3-ad62-1893c7f11a57 request=Sampling retries=1 max_retries=5 delay=20.999562284s error_kind="retry_limit" http_status_code=429

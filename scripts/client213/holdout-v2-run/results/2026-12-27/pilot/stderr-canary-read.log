@@ -1,0 +1,1 @@
+2026-12-27T06:45:46.527336Z ERROR codex_app_server: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.

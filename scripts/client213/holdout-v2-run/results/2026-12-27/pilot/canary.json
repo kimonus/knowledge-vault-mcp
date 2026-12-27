@@ -1,0 +1,26 @@
+{
+  "value": "coral-marten-3710",
+  "stored": {
+    "total": 1,
+    "jobs_unfinished": 0,
+    "matching": [
+      {
+        "id": "f49a4b8e-084c-420a-a9c1-2d724099af3f",
+        "content": "For the synthetic test project Juniper-Compass, the label on the seed drawer is coral-marten-3710.",
+        "kind": "user_fact",
+        "origin": "user",
+        "embedding_state": "ready",
+        "has_embedding": true,
+        "dimensions": 384,
+        "norm": 1.0,
+        "row_md5": "e6339f556239291bc587380015465e82"
+      }
+    ]
+  },
+  "answer": "The label is **coral-marten-3710**.",
+  "total_after_read": 1,
+  "evidence_calls": [
+    "search_knowledge"
+  ],
+  "passed": true
+}

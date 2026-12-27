@@ -1,0 +1,51 @@
+{
+  "caps": {
+    "input": 1000000,
+    "uncached_input": 200000,
+    "output": 8000
+  },
+  "totals": {
+    "input": 1020615,
+    "cached_input": 955687,
+    "uncached_input": 64928,
+    "output": 6635,
+    "reasoning_output": 946
+  },
+  "reached": [
+    "input"
+  ],
+  "threads": [
+    {
+      "totalTokens": 36684,
+      "inputTokens": 36206,
+      "cachedInputTokens": 26486,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 478,
+      "reasoningOutputTokens": 65
+    },
+    {
+      "totalTokens": 7366,
+      "inputTokens": 7297,
+      "cachedInputTokens": 3367,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 69,
+      "reasoningOutputTokens": 9
+    },
+    {
+      "totalTokens": 745934,
+      "inputTokens": 740472,
+      "cachedInputTokens": 716432,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 5462,
+      "reasoningOutputTokens": 751
+    },
+    {
+      "totalTokens": 237266,
+      "inputTokens": 236640,
+      "cachedInputTokens": 209402,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 626,
+      "reasoningOutputTokens": 121
+    }
+  ]
+}

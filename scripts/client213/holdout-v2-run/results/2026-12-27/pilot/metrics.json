@@ -1,0 +1,110 @@
+{
+  "assertions": 27,
+  "ingestion_calls": {
+    "check_knowledge_candidates": 8,
+    "begin_knowledge_flush": 10,
+    "append_knowledge": 9,
+    "commit_knowledge_flush": 11
+  },
+  "searches": [
+    {
+      "question": "Q01",
+      "text_stage": "none",
+      "text_pool": 0,
+      "vector_pool": 27,
+      "evidence_vector_ranks": {
+        "9": 2,
+        "10": 5
+      },
+      "evidence_returned_ranks": {
+        "9": 2,
+        "10": 5
+      }
+    },
+    {
+      "question": "Q02",
+      "text_stage": "none",
+      "text_pool": 0,
+      "vector_pool": 27,
+      "evidence_vector_ranks": {},
+      "evidence_returned_ranks": {}
+    },
+    {
+      "question": "Q03",
+      "text_stage": "none",
+      "text_pool": 0,
+      "vector_pool": 27,
+      "evidence_vector_ranks": {
+        "13": 1,
+        "12": 2,
+        "14": 3
+      },
+      "evidence_returned_ranks": {
+        "13": 1,
+        "12": 2,
+        "14": 3
+      }
+    },
+    {
+      "question": "Q05",
+      "text_stage": "none",
+      "text_pool": 0,
+      "vector_pool": 27,
+      "evidence_vector_ranks": {},
+      "evidence_returned_ranks": {}
+    },
+    {
+      "question": "Q09",
+      "text_stage": "none",
+      "text_pool": 0,
+      "vector_pool": 27,
+      "evidence_vector_ranks": {},
+      "evidence_returned_ranks": {}
+    }
+  ],
+  "questions": {
+    "Q01": {
+      "calls": 1,
+      "evidence_in_session": "2/2"
+    },
+    "Q02": {
+      "calls": 1,
+      "evidence_in_session": null
+    },
+    "Q03": {
+      "calls": 1,
+      "evidence_in_session": "3/3"
+    },
+    "Q04": {
+      "calls": 0,
+      "evidence_in_session": "1/1"
+    },
+    "Q05": {
+      "calls": 1,
+      "evidence_in_session": null
+    },
+    "Q06": {
+      "calls": 0,
+      "evidence_in_session": "1/1"
+    },
+    "Q07": {
+      "calls": 0,
+      "evidence_in_session": "1/1"
+    },
+    "Q08": {
+      "calls": 0,
+      "evidence_in_session": "2/2"
+    },
+    "Q09": {
+      "calls": 1,
+      "evidence_in_session": null
+    }
+  },
+  "usage": {
+    "input": 1020615,
+    "cached_input": 955687,
+    "uncached_input": 64928,
+    "output": 6635,
+    "reasoning_output": 946
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "mode": "pilot",
+  "stage": "answering",
+  "stop": "ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)",
+  "ingestion_completed": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F",
+    "G",
+    "H"
+  ],
+  "answer_completed": [
+    "Q01",
+    "Q02",
+    "Q03",
+    "Q04",
+    "Q05",
+    "Q06",
+    "Q07",
+    "Q08",
+    "Q09"
+  ],
+  "usage": {
+    "input": 1020615,
+    "cached_input": 955687,
+    "uncached_input": 64928,
+    "output": 6635,
+    "reasoning_output": 946
+  }
+}
