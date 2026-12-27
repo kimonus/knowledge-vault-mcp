@@ -146,3 +146,35 @@ workflow is therefore not sufficient evidence of publication. Explicit direct
 dependency success conditions replace the implicit transitive success check;
 main-only delivery-verified fails if delivery or bundle is not successful.
 All original digest checks and publication authorization remain unchanged.
+
+## Kubernetes schema snapshot
+
+CI, release verification and the delivery bundle validate rendered manifests only through
+`scripts/ci/kubeconform.sh`. It reads the schemas committed in `scripts/ci/schemas/kubernetes/`,
+checks them against `SHA256SUMS` and runs `kubeconform -strict` without any remote schema location,
+so validation needs no network. Installing Helm and kubeconform still downloads pinned,
+checksum-verified archives.
+
+A changed, missing or extra file in the snapshot fails the run. A resource kind that has no schema
+fails as well: add it to the snapshot instead of passing `-ignore-missing-schemas`, which the
+wrapper rejects. The only skip is Traefik's `IngressRoute` custom resource in the Traefik example.
+
+The checksums detect corruption and make every change visible; they do not authenticate a change
+made together with its manifest. Review any diff under `scripts/ci/schemas/`.
+
+### Updating the schemas
+
+Update when a chart renders a new resource kind, when the validated Kubernetes version changes, or
+to take an upstream schema fix.
+
+1. Edit `scripts/ci/schemas/kubernetes/source.conf`: `KUBERNETES_VERSION`, the full
+   `UPSTREAM_COMMIT` SHA from `yannh/kubernetes-json-schema`, and `SCHEMAS` (file names without
+   `.json`, such as `deployment-apps-v1`).
+2. Run `sh scripts/ci/update_kubernetes_schemas.sh`. It downloads from that commit only and
+   regenerates `SHA256SUMS`.
+3. Review `git diff scripts/ci/schemas`. Without a `source.conf` change the diff must be empty.
+4. Run `sh scripts/ci/test_kubeconform.sh` with kubeconform on `PATH`, render the chart and
+   validate it with the wrapper, then open a pull request.
+
+The test fixtures use `ConfigMap`, `Service` and, as the deliberately absent kind, `Secret`. If
+`Secret` is ever added to the snapshot, pick another absent kind in `test_kubeconform.sh`.

@@ -643,7 +643,7 @@ jobs:
           uv sync --locked
           PATH="$RUNNER_TEMP/bin:$PATH" uv run python scripts/ci/check_dashboard_chart.py \
             --output-dir "$RUNNER_TEMP/dashboard-renders"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/dashboard-renders"/*.yaml
           sh scripts/ci/check_rendered_numbers.sh "$RUNNER_TEMP/dashboard-renders"/*.yaml
       - run: |
@@ -651,7 +651,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/bin/helm" template knowledge-vault charts/knowledge-vault -f charts/knowledge-vault/values-minikube.yaml > "$RUNNER_TEMP/rendered.yaml"
       - run: |
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 "$RUNNER_TEMP/rendered.yaml"
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh "$RUNNER_TEMP/rendered.yaml"
       - name: Render Cloudflare production path
         run: |
           "$RUNNER_TEMP/bin/helm" lint charts/knowledge-vault \
@@ -673,7 +673,7 @@ jobs:
             --set cloudflareTunnel.existingSecret=knowledge-vault-cloudflared \
             --set cloudflareTunnel.image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
             > "$RUNNER_TEMP/rendered-cloudflare.yaml"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/rendered-cloudflare.yaml"
       - name: Render optional components and scheduling overrides
         run: |
@@ -686,7 +686,7 @@ jobs:
             --set 'tolerations[0].key=dedicated' \
             --set 'tolerations[0].operator=Exists' \
             > "$RUNNER_TEMP/rendered-optional.yaml"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/rendered-optional.yaml"
       - name: Render the Traefik and host-path example with backups and the watchdog
         run: |
@@ -695,9 +695,10 @@ jobs:
             --set watchdog.webhook.existingSecret=knowledge-vault-alerts \
             --set-string extraEnv.KNOWLEDGE_VAULT_RATE_WRITE_PER_MINUTE=60 \
             > "$RUNNER_TEMP/rendered-traefik.yaml"
-          # Traefik's IngressRoute is a custom resource without a bundled schema.
-          "$RUNNER_TEMP/bin/kubeconform" -strict -ignore-missing-schemas -summary \
-            -kubernetes-version 1.33.0 "$RUNNER_TEMP/rendered-traefik.yaml"
+          # Traefik's IngressRoute is a custom resource without a bundled schema. Skip exactly
+          # that kind, so a missing schema for any other resource still fails.
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
+            -skip traefik.io/v1alpha1/IngressRoute "$RUNNER_TEMP/rendered-traefik.yaml"
       - name: Misspelled values must be rejected by the schema
         run: |
           if "$RUNNER_TEMP/bin/helm" template knowledge-vault charts/knowledge-vault \
@@ -715,7 +716,7 @@ jobs:
             -f charts/knowledge-vault/values-minikube.yaml \
             -f charts/knowledge-vault/values-ingestion-policy.yaml \
             > "$RUNNER_TEMP/rendered-policy.yaml"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/rendered-policy.yaml"
           if "$RUNNER_TEMP/bin/helm" template knowledge-vault charts/knowledge-vault \
             -f charts/knowledge-vault/values-minikube.yaml \
@@ -732,6 +733,12 @@ jobs:
             --set backup.keepDaily=1000000 \
             > "$RUNNER_TEMP/rendered-large-numbers.yaml"
           sh scripts/ci/check_rendered_numbers.sh "$RUNNER_TEMP"/rendered*.yaml
+      - name: Schema validation fails closed and needs no network
+        run: |
+          # A new network namespace has no route out; the unprivileged user is restored inside.
+          sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups \
+            env HOME="$(mktemp -d)" PATH="$RUNNER_TEMP/bin:$PATH" \
+            sh scripts/ci/test_kubeconform_offline.sh "$RUNNER_TEMP"
 
   inspector:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)

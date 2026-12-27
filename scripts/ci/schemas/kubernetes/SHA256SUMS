@@ -1,0 +1,14 @@
+557176ee78f6a6e9c28ebc0f0037ab9acb887b3b5167e9494195109b05affc14  ./LICENSE
+c3fc341f40af3697e2e11dfae662f938be5f778bd0f4df423976735c2a097ab5  ./source.conf
+e0eaddebd677c08aa092b2da2264d86ac4fc34eed112b9fac2945b3f00c1e9b1  ./v1.33.0-standalone-strict/configmap-v1.json
+935e47c2ea166bdefe5f74e562a96a69a387f23d2feb95722c06466915a4d898  ./v1.33.0-standalone-strict/cronjob-batch-v1.json
+8a4163cd36194edf94abdedff96b5bd8f612f76818a2a3767b35d1c72b8a7868  ./v1.33.0-standalone-strict/deployment-apps-v1.json
+4e0f63ad84c2bf22565e489d1f4b885ddaa9f6bf7cff1ddd562553760afe4d79  ./v1.33.0-standalone-strict/ingress-networking-v1.json
+4d80238a95af71e5f7d29edb5a00c40c8a7f7ffe9aab64ba884262b563fe45c6  ./v1.33.0-standalone-strict/job-batch-v1.json
+68f66caa6cb28841e7ab6b2b1cf5ac56085d50730a3813e538dd9204529b5b04  ./v1.33.0-standalone-strict/networkpolicy-networking-v1.json
+09f837305f75d376e096bd032f8c2950a2faabcaa0ce8f40e6c4a6ffb17f8ba7  ./v1.33.0-standalone-strict/persistentvolume-v1.json
+80c8a28ccf546b79da8efe17f91c4a70ab047b4ccbc68c3b8543aa92d30cc5af  ./v1.33.0-standalone-strict/persistentvolumeclaim-v1.json
+da73f50ad0264d73f668eecaa9959da65afe2846602a7a5c8fd51f7799d6a258  ./v1.33.0-standalone-strict/poddisruptionbudget-policy-v1.json
+8bf019854daed511e7c174896a898173fa65d88ec5937c687a37303d4cc9351b  ./v1.33.0-standalone-strict/service-v1.json
+8193d6c3561475c6d3d5c44e1faedb1df53905373d904bc17015694326d659cf  ./v1.33.0-standalone-strict/serviceaccount-v1.json
+929e56842b3bcc743c8180e2cfd2b11060fb3fde338c70b225d3b5cd5d76625f  ./v1.33.0-standalone-strict/statefulset-apps-v1.json

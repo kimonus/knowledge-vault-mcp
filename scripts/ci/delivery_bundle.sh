@@ -26,7 +26,7 @@ chart=("$out"/knowledge-vault-*.tgz)
 helm lint "${chart[0]}" -f charts/knowledge-vault/values-minikube.yaml -f "$out/images.yaml"
 helm template knowledge-vault "${chart[0]}" -f charts/knowledge-vault/values-minikube.yaml \
   -f "$out/images.yaml" > "$out/rendered-test.yaml"
-kubeconform -strict -summary -kubernetes-version 1.33.0 "$out/rendered-test.yaml"
+sh scripts/ci/kubeconform.sh "$out/rendered-test.yaml"
 rm "$out/rendered-test.yaml"
 printf '%s\n' "$GITHUB_SHA" > "$out/COMMIT"
 (

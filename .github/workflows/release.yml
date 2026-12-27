@@ -135,7 +135,7 @@ jobs:
         run: |
           PATH="$RUNNER_TEMP/bin:$PATH" uv run python scripts/ci/check_dashboard_chart.py \
             --output-dir "$RUNNER_TEMP/dashboard-renders"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/dashboard-renders"/*.yaml
           sh scripts/ci/check_rendered_numbers.sh "$RUNNER_TEMP/dashboard-renders"/*.yaml
       - run: |
@@ -154,7 +154,7 @@ jobs:
             --set cloudflareTunnel.existingSecret=knowledge-vault-cloudflared \
             --set cloudflareTunnel.image.digest=sha256:0000000000000000000000000000000000000000000000000000000000000000 \
             > "$RUNNER_TEMP/rendered-cloudflare.yaml"
-          "$RUNNER_TEMP/bin/kubeconform" -strict -summary -kubernetes-version 1.33.0 \
+          PATH="$RUNNER_TEMP/bin:$PATH" sh scripts/ci/kubeconform.sh \
             "$RUNNER_TEMP/rendered-cloudflare.yaml"
 
       - name: Rehearse chart packaging without publication
