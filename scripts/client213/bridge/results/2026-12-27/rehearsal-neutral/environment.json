@@ -1,0 +1,17 @@
+{
+  "database": {
+    "schema_revision": "0008_ingestion_identity",
+    "postgres_version": "17.8 (Debian 17.8-1.pgdg13+1)"
+  },
+  "commit": "a7fdb98fd3ca6147dd1e5d9e585936a47ebf6d70",
+  "postgres_image": "pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf",
+  "embedding_identity": "<snapshot-root>/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1",
+  "snapshot": {
+    "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+    "manifest_sha256": "4c82a02ce479a6f8fb02e3949c69685c16f7292ab7f185c22f5de7b9b9a91cf7",
+    "file_count": 11,
+    "total_bytes": 499557407
+  },
+  "uv_lock_sha256": "a5f2651089a3ed0e82eae624954cbffb453c417cc5bb85f6c71726fe372b13d9"
+}

@@ -3,18 +3,27 @@
 Experimental harness, synthetic data only. Not product code, not for merge. Scope: the supervisor's bridge gate
 ([verdict](https://github.com/kimonus/knowledge-vault-mcp/issues/213#issuecomment-8113434837)).
 
-## Verdict: gate NOT passed (partial)
+## Verdict: bridge gate passed on the owner-approved extra run (attempt 4)
+
+The first three attempts did not pass the gate. After the owner approved one more run with a neutral stimulus, it passed.
+Supervisor review is pending.
 
 | Step | Result |
 | --- | --- |
 | Cause of zero tool calls in `e788104` | Reproduced |
-| Model-originated dynamic callback with unknown nonce | Passed, real model (attempt 1) |
+| Model-originated dynamic callback with unknown nonce | Passed (attempt 1) |
 | All MCP tool schemas registered, listed, callable | Passed, scripted mock provider, stub handler |
-| Model-originated MCP ingestion | **Not demonstrated** (attempt 3: model declined, 0 calls) |
-| Independent PostgreSQL row + ready embedding for a model write | Not reached |
-| Fresh read-only session using the stored value | Not reached |
+| Model-originated MCP ingestion | Passed (attempt 4): check, begin, append, commit |
+| Independent `psql` row and ready 384-d embedding | Passed: 1 row, 0 unfinished jobs |
+| Fresh read-only session using the stored value | Passed: `search_knowledge` returned it, answer repeated it; write was denied |
 
-Three attempts are used up. No further model run was made.
+`results/2026-12-27/attempt-4-e2e-approved/`: `trace.jsonl`, `postgres.json`, `result.json`, `inputs.json`.
+The stored value `amber-walrus-2583` is generated per run and is absent from the read session's inputs and tool specs.
+The only change from attempt 3 is the stimulus (door label instead of "code word", and the value format with its
+check). `rehearsal-neutral` ran first without a model.
+
+Limits: one synthetic fact, one model, one run; the database was disposable, so the row can be checked only from the
+saved outputs or by rerunning. This says nothing about extraction or retrieval quality.
 
 ## Root cause of the invalid capture
 
@@ -63,13 +72,12 @@ checkout), `PYTHONPATH=<repo>/src`.
     python -B runner.py callback <new-label>
     python -B runner.py e2e <new-label>
 
-The committed runner is the attempt-3 version. Attempts 1 and 2 ran earlier revisions (hashes in `trace.jsonl`
+The committed runner is the attempt-4 version (attempt 3 used commit `a7fdb98`). Attempts 1 and 2 ran earlier revisions (hashes in `trace.jsonl`
 where recorded); later edits concern lab/cache paths, the rehearsal mode, the `unknown`-type counter and the
 storage pass criterion. The counter in the `rehearsal` reports was recomputed from the saved declarations.
 Stderr is redacted by `sanitize.py` and capped at 400 lines.
 
 ## Proposed next step (needs supervisor approval)
 
-One more bounded `e2e` run with a neutral stimulus that cannot be read as a credential, for example a door label
-`amber-walrus-4817` instead of a "code word" `NV-<hex>`. Change nothing else. New holdout and Stage E capture remain
-gated.
+Review the gate, then freeze a new synthetic holdout for Stage E with this transport and isolation configuration.
+The preflight must run before any holdout turn.

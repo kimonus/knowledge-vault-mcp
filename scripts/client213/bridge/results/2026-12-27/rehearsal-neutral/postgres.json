@@ -1,0 +1,17 @@
+{
+  "total": 1,
+  "jobs_unfinished": 0,
+  "matching": [
+    {
+      "id": "96400b5d-46a0-46ed-9fc3-09c1df5a15a3",
+      "content": "Rehearsal value cobalt-heron-3352.",
+      "kind": "user_fact",
+      "origin": "user",
+      "embedding_state": "ready",
+      "has_embedding": true,
+      "dimensions": 384,
+      "norm": 1.0,
+      "row_md5": "da103afe8b96d53a696d3ae7e4fa9bfe"
+    }
+  ]
+}

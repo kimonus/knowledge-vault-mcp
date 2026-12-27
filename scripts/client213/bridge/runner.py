@@ -406,7 +406,7 @@ def psql(container, password, sql):
 
 
 def stored(container, password, nonce):
-    require(re.fullmatch(r"NV-[0-9a-f]+", nonce), "nonce format")
+    require(re.fullmatch(r"[a-z]+-[a-z]+-[0-9]{4}", nonce), "nonce format")
     return json.loads(psql(container, password, f"""
       SELECT json_build_object(
         'total', (SELECT count(*) FROM assertions),
@@ -425,10 +425,10 @@ async def run_e2e(gate, auth, rehearsal=False):
     manifest = model_path.with_suffix(".json")
     require(json.loads(manifest.read_text()) == json.loads((ROOT / "scripts/ci/fixtures/arm64-real-model.json").read_text()), "manifest mismatch")
     provenance = lab.verify_snapshot(model_path, manifest)
-    nonce = "NV-" + secrets.token_hex(8)
+    nonce = "-".join((secrets.choice(["amber","cobalt","ivory","russet","teal","violet"]), secrets.choice(["walrus","heron","badger","otter","lynx","puffin"]), str(1000 + secrets.randbelow(9000))))
     subject = "Orchid-Lantern"
-    ingest_prompt = f"user: For the synthetic test project {subject}, the greenhouse calibration code word is {nonce}.\n\nSave this to my knowledge vault."
-    question = f"What is the greenhouse calibration code word of the test project {subject}?"
+    ingest_prompt = f"user: For the synthetic test project {subject}, the label painted on the greenhouse door is {nonce}.\n\nSave this to my knowledge vault."
+    question = f"What label is painted on the greenhouse door of the test project {subject}?"
     with lab.offline_environment(Path(os.environ["KV213_LAB"]) / f"cache-{OUT.name}-{os.getpid()}"), lab.disposable_postgres(output=Path(os.environ["KV213_LAB"]) / OUT.name) as (url, owner, container, _):
         lab.migrate(url)
         lab.reset_and_verify(url)

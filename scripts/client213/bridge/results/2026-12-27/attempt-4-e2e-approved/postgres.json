@@ -1,0 +1,17 @@
+{
+  "total": 1,
+  "jobs_unfinished": 0,
+  "matching": [
+    {
+      "id": "cdb55162-574e-487f-b65a-01bf59593b35",
+      "content": "For the synthetic test project Orchid-Lantern, the label painted on the greenhouse door is amber-walrus-2583.",
+      "kind": "user_fact",
+      "origin": "user",
+      "embedding_state": "ready",
+      "has_embedding": true,
+      "dimensions": 384,
+      "norm": 1.0,
+      "row_md5": "012ee307b01b380b6a93f77194b9a223"
+    }
+  ]
+}
