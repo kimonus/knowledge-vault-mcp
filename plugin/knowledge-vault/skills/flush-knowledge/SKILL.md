@@ -37,7 +37,8 @@ For every assertion:
 
 - Write `content` and `value` in the language of the statement it comes from. In a mixed
   conversation each assertion keeps its own source's language, whatever language the flush request
-  uses. Translate only when the user explicitly asks.
+  uses. Store a translation only when the user explicitly asks to store that text translated; asking
+  for a translation in conversation permits nothing else.
 - Keep the actor and the modality: a proposal is not the user's decision, an intention is not a
   completed action, a negation stays negated, borrowing is not renting. An assistant suggestion the
   user did not take up has origin `assistant`.

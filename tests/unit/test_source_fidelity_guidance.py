@@ -36,7 +36,8 @@ def _instructions(policy: str) -> str:
     "rule",
     [
         "language of the statement it comes from",
-        "explicitly asks for a translation",
+        "only when the user explicitly asks to store that text translated",
+        "asking for a translation in conversation permits nothing else",
         "a proposal is not the user's",
         "a negation stays negated",
         "borrowing is not renting",
@@ -64,7 +65,8 @@ def test_language_rule_is_general_and_stated_once():
     "rule",
     [
         "language of the statement it comes from",
-        "translate only when the user explicitly asks",
+        "only when the user explicitly asks to store that text translated",
+        "asking for a translation in conversation permits nothing else",
         "a proposal is not the user's decision",
         "borrowing is not renting",
         "stated reason",

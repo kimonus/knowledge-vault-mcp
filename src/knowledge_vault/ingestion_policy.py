@@ -95,7 +95,8 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
 - Source fidelity, for every assertion's content and value:
   - Write it in the language of the statement it comes from, not of the request, of these
     instructions or of the rest of the conversation. In a mixed conversation each assertion keeps
-    its own source's language. Translate only when the user explicitly asks for a translation.
+    its own source's language. Store a translation only when the user explicitly asks to store that
+    text translated; asking for a translation in conversation permits nothing else.
   - Copy names, identifiers, commands and other technical literals exactly, including case.
   - Keep who said or did it, and how firmly: a proposal is not the user's consideration or
     decision, an intention is not a completed action, a negation stays negated, and borrowing is
