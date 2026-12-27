@@ -1,0 +1,3254 @@
+{
+ "records": 235,
+ "identifier": [
+  {
+   "query": "What is the timeout of Relay_07?",
+   "rank": 1,
+   "support": "partial",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 50,
+    "vector": 50,
+    "candidates": 64,
+    "exact_added": 2,
+    "displaced": 2
+   }
+  },
+  {
+   "query": "What is the timeout of `Relay_07`?",
+   "rank": 1,
+   "support": "partial",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 50,
+    "vector": 50,
+    "candidates": 64,
+    "exact_added": 2,
+    "displaced": 2
+   }
+  },
+  {
+   "query": "What is the timeout of relay_07?",
+   "rank": null,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 50,
+    "vector": 50,
+    "candidates": 63,
+    "exact_added": 1,
+    "displaced": 1
+   }
+  },
+  {
+   "query": "What is the timeout of `relay_07`?",
+   "rank": null,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 50,
+    "vector": 50,
+    "candidates": 64,
+    "exact_added": 1,
+    "displaced": 1
+   }
+  },
+  {
+   "query": "PumpCtl-2 firmware channel",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "`PumpCtl-2` firmware channel",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "pumpctl-2 firmware channel",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "`pumpctl-2` firmware channel",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "default value of CACHE_TTL in minutes",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "default value of `CACHE_TTL` in minutes",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "default value of cache_ttl in minutes",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "default value of `cache_ttl` in minutes",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "какой адрес у Датчик_B4 в шине",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "какой адрес у `Датчик_B4` в шине",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "какой адрес у датчик_b4 в шине",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "какой адрес у `датчик_b4` в шине",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "Relay_07 PumpCtl-2 handover time",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 1,
+    "displaced": 1
+   }
+  },
+  {
+   "query": "`Relay_07` `PumpCtl-2` handover",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 2,
+    "displaced": 2
+   }
+  },
+  {
+   "query": "Valve-X3 порог",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "valve-x3 порог",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "`Valve-X3` порог",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "`valve-x3` порог",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "What is the threshold of valve-x3?",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "What is the threshold of Valve-X3?",
+   "rank": 1,
+   "support": "none",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 0,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  },
+  {
+   "query": "Какой порог у `valve-x3`?",
+   "rank": 1,
+   "support": "matched",
+   "embedding_degraded": false,
+   "pool": {
+    "text": 2,
+    "vector": 50,
+    "candidates": 50,
+    "exact_added": 0,
+    "displaced": 0
+   }
+  }
+ ],
+ "ordinary": {
+  "встречи шахматного клуба где теперь почему": [
+   "none",
+   [
+    [
+     "7 мая пользователь выбрал кафе «Клён» для ежемесячных встреч шахматного клуба, потому что там большие столы.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 1: the blue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 78: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 72: the red shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 0: the red shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "small binder brand": [
+   "partial",
+   [
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "partial",
+     0.01065574
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 22: the glue shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 14: the glue shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 70: the glue shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 46: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 118: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 30: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 78: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "storage-room hygrometer humidity reading trust reliable": [
+   "none",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Прозрачные коробочки выбраны потому, что образцы можно осмотреть, не вынимая их.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Пользователь рассматривает возможность арендовать более яркий проектор в следующем месяце, если помещение будет доступно.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Для читального зала «Ирис» отмечено, что там тихо и не нужно заказывать еду.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Подписанные исходные листы для каталога гербария по-прежнему хранятся в формате PDF.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "С 10 июня рабочие таблицы для каталога гербария сохраняются в формате CSV, чтобы проще сравнивать версии.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 92: the paper shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "сколько коробочек с мягким вкладышем заказал": [
+   "none",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Прозрачные коробочки выбраны потому, что образцы можно осмотреть, не вынимая их.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 21: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 53: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 101: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "ile kosztował higrometr w magazynku cena koszt": [
+   "none",
+   [
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "The COVID-19 archive box is on the top shelf.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 82: the tool shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 114: the tool shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 42: the tool shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "Где теперь будут встречи шахматного клуба и почему?": [
+   "none",
+   [
+    [
+     "7 мая пользователь выбрал кафе «Клён» для ежемесячных встреч шахматного клуба, потому что там большие столы.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "До 10 июня рабочие таблицы для каталога гербария создавались в формате XLSX.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Для читального зала «Ирис» отмечено, что там тихо и не нужно заказывать еду.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "relay_07 timeout check number 63 was completed.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "What brand is the small binder?": [
+   "none",
+   [
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 22: the glue shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 70: the glue shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 14: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 46: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 118: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 78: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "What humidity did the storage-room hygrometer report, and can we trust that reading?": [
+   "none",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 92: the paper shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 84: the paper shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 76: the paper shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 68: the paper shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 108: the paper shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 116: the paper shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 44: the paper shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "Сколько коробочек с мягким вкладышем я заказал?": [
+   "none",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Деревянный ящик с перегородками рассматривался как вариант упаковки, но ещё не куплен и пока покупать его не планируется.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 102: the glue shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 117: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 118: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "Ile kosztował higrometr w magazynku?": [
+   "none",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "The COVID-19 archive box is on the top shelf.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 82: the tool shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 47: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 55: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "шахматный клуб встреча": [
+   "partial",
+   [
+    [
+     "7 мая пользователь выбрал кафе «Клён» для ежемесячных встреч шахматного клуба, потому что там большие столы.",
+     "partial",
+     0.01065574
+    ],
+    [
+     "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+     "partial",
+     0.01048387
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "До 10 июня рабочие таблицы для каталога гербария создавались в формате XLSX.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 78: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 70: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "small binder": [
+   "matched",
+   [
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 22: the glue shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 14: the glue shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 70: the glue shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 46: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 118: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 54: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "mały segregator": [
+   "partial",
+   [
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 117: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 21: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 85: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 1: the blue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "hygrometer humidity": [
+   "none",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "The firmware channel of pumpctl-2 is beta.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 75: the paint shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 107: the paint shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 91: the paint shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "higrometr wilgotność": [
+   "matched",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 15: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 23: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "коробочки вкладыш": [
+   "partial",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "partial",
+     0.01065574
+    ],
+    [
+     "Workshop note 53: the wire shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 85: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 93: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 101: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "higrometr cena": [
+   "partial",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "partial",
+     0.01060286
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "partial",
+     0.01053675
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "partial",
+     0.01031746
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 87: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 55: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 47: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "шахматного клуба": [
+   "matched",
+   [
+    [
+     "7 мая пользователь выбрал кафе «Клён» для ежемесячных встреч шахматного клуба, потому что там большие столы.",
+     "text",
+     0.01639344
+    ],
+    [
+     "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+     "text",
+     0.01612903
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "До 10 июня рабочие таблицы для каталога гербария создавались в формате XLSX.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "małym segregatorze": [
+   "matched",
+   [
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "text",
+     0.00901639
+    ],
+    [
+     "Arkusze A4 były rozważane, ale użytkownik je odrzucił, ponieważ nie mieszczą się w małym segregatorze.",
+     "text",
+     0.00887097
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 117: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 21: the wire shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ]
+   ]
+  ],
+  "higrometr wilgotność 68%": [
+   "matched",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "The firmware channel of pumpctl-2 is beta.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "The default of cache_ttl is 90 minutes.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 71: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "higrometr wilgotności": [
+   "matched",
+   [
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "text",
+     0.01615925
+    ],
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 15: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 119: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "коробочки вкладышем": [
+   "matched",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Workshop note 53: the wire shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 85: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 93: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "higrometr magazynku": [
+   "matched",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "text",
+     0.01627446
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 87: the lamp shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 55: the lamp shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 47: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 95: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 103: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.": [
+   "matched",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Прозрачные коробочки выбраны потому, что образцы можно осмотреть, не вынимая их.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 54: the glue shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 18: the tool shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 50: the tool shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 46: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 26: the tool shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.": [
+   "matched",
+   [
+    [
+     "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+     "text",
+     0.01639344
+    ],
+    [
+     "7 мая пользователь выбрал кафе «Клён» для ежемесячных встреч шахматного клуба, потому что там большие столы.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Большие столы есть в кафе «Клён», но о размере столов в читальном зале «Ирис» пока ничего не известно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Пользователь рассматривает возможность арендовать более яркий проектор в следующем месяце, если помещение будет доступно.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "До 10 июня рабочие таблицы для каталога гербария создавались в формате XLSX.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "relay_07 timeout check number 63 was completed.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "relay_07 timeout check number 67 was completed.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "relay_07 timeout check number 21 was completed.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "Wieczorem higrometr w magazynku pokazał wilgotność 68%.": [
+   "matched",
+   [
+    [
+     "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Użytkownik podejrzewa, że odczyt 68% może być zawyżony, ponieważ higrometr stał blisko mokrej ścierki.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Użytkownik nie sprawdzał wilgotności innym urządzeniem i nie wie, czy higrometr jest zepsuty; na razie podejrzewa tylko, że odczyt jest niewiarygodny.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 71: the lamp shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 79: the lamp shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 63: the lamp shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 119: the lamp shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 103: the lamp shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "portable projector Ivo": [
+   "none",
+   [
+    [
+     "Коллега пользователя Иво взял напрокат портативный проектор в пятницу для общественного кинопоказа; пользователь сам его не брал.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Пользователь рассматривает возможность арендовать более яркий проектор в следующем месяце, если помещение будет доступно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 18: the tool shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 26: the tool shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 114: the tool shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 34: the tool shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 106: the tool shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 66: the tool shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 42: the tool shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "проектор Иво": [
+   "matched",
+   [
+    [
+     "Коллега пользователя Иво взял напрокат портативный проектор в пятницу для общественного кинопоказа; пользователь сам его не брал.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Пользователь рассматривает возможность арендовать более яркий проектор в следующем месяце, если помещение будет доступно.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 82: the tool shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 18: the tool shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 10: the tool shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 42: the tool shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 26: the tool shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 2: the tool shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "A5 small binder": [
+   "matched",
+   [
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Arkusze A4 były rozważane, ale użytkownik je odrzucił, ponieważ nie mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Wczoraj użytkownik sprawdził metalową linijkę 40 cm; jej długość jest odpowiednia do małych ramek.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 54: the glue shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 86: the glue shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 46: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 94: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 60: the paper shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "A5 segregatorze": [
+   "matched",
+   [
+    [
+     "Użytkownik preferuje strony A5 do arkuszy inwentaryzacyjnych klubu kolei modelarskiej, ponieważ mieszczą się w małym segregatorze.",
+     "text",
+     0.01615925
+    ],
+    [
+     "Arkusze A4 były rozważane, ale użytkownik je odrzucił, ponieważ nie mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "A5 is also a road near the depot.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Адрес объекта датчик_b4 в шине равен 42.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Адрес объекта Датчик_B4 в шине равен 17.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "relay_07 timeout check number 5 was completed.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "A5 binder": [
+   "matched",
+   [
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Workshop note 6: the glue shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Arkusze A4 były rozważane, ale użytkownik je odrzucił, ponieważ nie mieszczą się w małym segregatorze.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "A5 is also a road near the depot.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Адрес объекта датчик_b4 в шине равен 42.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 54: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 86: the glue shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 5: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 60: the paper shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "x86 label printer": [
+   "matched",
+   [
+    [
+     "The build server is x86 and the label printer is offline.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "The club prints inventory sheets on a5 paper for the small binder.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Metalowa linijka 60 cm z uchwytem jest dopiero rozważana, nie została zamówiona, a jej producent jest nieznany.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 54: the glue shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 44: the paper shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 78: the glue shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 110: the glue shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "which encoding keeps letters readable, UTF-8": [
+   "none",
+   [
+    [
+     "Exports are written as UTF-8 text.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Pick the encoding that keeps Polish letters readable.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Бумажные конверты оставлены только для этикеток, а не для упаковки образцов.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "relay_07 timeout check number 8 was completed.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "`Valve-X3` и `valve-x3` — два отдельных объекта, поскольку регистр значим.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "relay_07 timeout check number 9 was completed.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "The build server is x86 and the label printer is offline.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "relay_07 timeout check number 6 was completed.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "relay_07 timeout check number 11 was completed.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "utf-8 export": [
+   "none",
+   [
+    [
+     "Exports are written as UTF-8 text.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "The firmware channel of pumpctl-2 is beta.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "The build server is x86 and the label printer is offline.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Pick the encoding that keeps Polish letters readable.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "The firmware channel of PumpCtl-2 is stable.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "relay_07 timeout check number 8 was completed.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Relay_07 pumpctl-2 handover time is 11 minutes.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Metalowa linijka 60 cm z uchwytem jest dopiero rozważana, nie została zamówiona, a jej producent jest nieznany.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "sha256 checksums": [
+   "matched",
+   [
+    [
+     "Checksums use SHA256.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Адрес объекта датчик_b4 в шине равен 42.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "relay_07 timeout check number 35 was completed.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "relay_07 timeout check number 43 was completed.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "relay_07 timeout check number 44 was completed.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "relay_07 timeout check number 21 was completed.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "relay_07 timeout check number 25 was completed.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "relay_07 timeout check number 27 was completed.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "relay_07 timeout check number 32 was completed.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "relay_07 timeout check number 41 was completed.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "COVID-19 archive box": [
+   "matched",
+   [
+    [
+     "The COVID-19 archive box is on the top shelf.",
+     "text",
+     0.01639344
+    ],
+    [
+     "Archive boxes are labelled by year.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Адрес объекта Датчик_B4 в шине равен 17.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Адрес объекта датчик_b4 в шине равен 42.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Użytkownik kupił już do warsztatu oprawiania obrazów metalową linijkę o długości 40 cm.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Checksums use SHA256.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "С 10 июня рабочие таблицы для каталога гербария сохраняются в формате CSV, чтобы проще сравнивать версии.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "relay_07 timeout check number 18 was completed.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "relay_07 timeout check number 24 was completed.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Użytkownik nie wydrukował jeszcze nowych arkuszy inwentaryzacyjnych.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "workshop shelf": [
+   "matched",
+   [
+    [
+     "Workshop note 58: the tool shelf was tidied.",
+     "text",
+     0.01511549
+    ],
+    [
+     "Workshop note 65: the blue shelf was tidied.",
+     "text",
+     0.01345882
+    ],
+    [
+     "Workshop note 48: the red shelf was tidied.",
+     "text",
+     0.01324877
+    ],
+    [
+     "Workshop note 9: the blue shelf was tidied.",
+     "text",
+     0.01320166
+    ],
+    [
+     "Workshop note 40: the red shelf was tidied.",
+     "text",
+     0.0130406
+    ],
+    [
+     "Workshop note 2: the tool shelf was tidied.",
+     "text",
+     0.01271686
+    ],
+    [
+     "Workshop note 80: the red shelf was tidied.",
+     "text",
+     0.01266026
+    ],
+    [
+     "Workshop note 57: the blue shelf was tidied.",
+     "text",
+     0.01255147
+    ],
+    [
+     "Workshop note 104: the red shelf was tidied.",
+     "text",
+     0.01214286
+    ],
+    [
+     "Workshop note 66: the tool shelf was tidied.",
+     "text",
+     0.01191077
+    ]
+   ]
+  ],
+  "what was tidied": [
+   "none",
+   [
+    [
+     "Workshop note 117: the wire shelf was tidied.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Workshop note 29: the wire shelf was tidied.",
+     "semantic",
+     0.00725806
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 37: the wire shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 77: the wire shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 21: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 53: the wire shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 61: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 45: the wire shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ],
+  "paint shelf note": [
+   "matched",
+   [
+    [
+     "Workshop note 3: the paint shelf was tidied.",
+     "text",
+     0.01563404
+    ],
+    [
+     "Workshop note 75: the paint shelf was tidied.",
+     "text",
+     0.01541193
+    ],
+    [
+     "Workshop note 107: the paint shelf was tidied.",
+     "text",
+     0.01511521
+    ],
+    [
+     "Workshop note 99: the paint shelf was tidied.",
+     "text",
+     0.01506819
+    ],
+    [
+     "Workshop note 67: the paint shelf was tidied.",
+     "text",
+     0.01504975
+    ],
+    [
+     "Workshop note 11: the paint shelf was tidied.",
+     "text",
+     0.01501131
+    ],
+    [
+     "Workshop note 19: the paint shelf was tidied.",
+     "text",
+     0.01489011
+    ],
+    [
+     "Workshop note 59: the paint shelf was tidied.",
+     "text",
+     0.01488934
+    ],
+    [
+     "Workshop note 35: the paint shelf was tidied.",
+     "text",
+     0.01487097
+    ],
+    [
+     "Workshop note 83: the paint shelf was tidied.",
+     "text",
+     0.01473069
+    ]
+   ]
+  ],
+  "timeout check": [
+   "matched",
+   [
+    [
+     "relay_07 timeout check number 3 was completed.",
+     "text",
+     0.01547619
+    ],
+    [
+     "relay_07 timeout check number 2 was completed.",
+     "text",
+     0.01523419
+    ],
+    [
+     "relay_07 timeout check number 4 was completed.",
+     "text",
+     0.01522908
+    ],
+    [
+     "relay_07 timeout check number 1 was completed.",
+     "text",
+     0.01511949
+    ],
+    [
+     "relay_07 timeout check number 59 was completed.",
+     "text",
+     0.01479202
+    ],
+    [
+     "relay_07 timeout check number 28 was completed.",
+     "text",
+     0.01424895
+    ],
+    [
+     "relay_07 timeout check number 39 was completed.",
+     "text",
+     0.01343243
+    ],
+    [
+     "relay_07 timeout check number 38 was completed.",
+     "text",
+     0.01326513
+    ],
+    [
+     "relay_07 timeout check number 68 was completed.",
+     "text",
+     0.01292929
+    ],
+    [
+     "relay_07 timeout check number 36 was completed.",
+     "text",
+     0.01280862
+    ]
+   ]
+  ],
+  "заказал коробочки": [
+   "partial",
+   [
+    [
+     "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+     "partial",
+     0.01048387
+    ],
+    [
+     "Деревянный ящик с перегородками рассматривался как вариант упаковки, но ещё не куплен и пока покупать его не планируется.",
+     "semantic",
+     0.00737705
+    ],
+    [
+     "Workshop note 53: the wire shelf was tidied.",
+     "semantic",
+     0.00714286
+    ],
+    [
+     "Workshop note 96: the red shelf was tidied.",
+     "semantic",
+     0.00703125
+    ],
+    [
+     "Workshop note 48: the red shelf was tidied.",
+     "semantic",
+     0.00692308
+    ],
+    [
+     "Workshop note 56: the red shelf was tidied.",
+     "semantic",
+     0.00681818
+    ],
+    [
+     "Workshop note 69: the wire shelf was tidied.",
+     "semantic",
+     0.00671642
+    ],
+    [
+     "Workshop note 88: the red shelf was tidied.",
+     "semantic",
+     0.00661765
+    ],
+    [
+     "Workshop note 13: the wire shelf was tidied.",
+     "semantic",
+     0.00652174
+    ],
+    [
+     "Workshop note 8: the red shelf was tidied.",
+     "semantic",
+     0.00642857
+    ]
+   ]
+  ]
+ },
+ "ambiguous": {
+  "valve-x3": [
+   "matched",
+   [
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "text"
+    ],
+    [
+     "`Valve-X3` и `valve-x3` — два отдельных объекта, поскольку регистр значим.",
+     "text"
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "partial"
+    ],
+    [
+     "The firmware channel of PumpCtl-2 is stable.",
+     "semantic"
+    ]
+   ]
+  ],
+  "Valve-X3": [
+   "matched",
+   [
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "text"
+    ],
+    [
+     "`Valve-X3` и `valve-x3` — два отдельных объекта, поскольку регистр значим.",
+     "text"
+    ],
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "partial"
+    ],
+    [
+     "The firmware channel of pumpctl-2 is beta.",
+     "semantic"
+    ]
+   ]
+  ],
+  "relay_07": [
+   "matched",
+   [
+    [
+     "relay_07 timeout check number 28 was completed.",
+     "text"
+    ],
+    [
+     "relay_07 timeout check number 14 was completed.",
+     "text"
+    ],
+    [
+     "relay_07 timeout check number 12 was completed.",
+     "text"
+    ],
+    [
+     "relay_07 timeout check number 1 was completed.",
+     "text"
+    ]
+   ]
+  ],
+  "VALVE-X3 порог": [
+   "partial",
+   [
+    [
+     "В учебном макете насоса `valve-x3` — симулятор сигнала; для него порог составляет 36 кПа.",
+     "partial"
+    ],
+    [
+     "В учебном макете насоса `Valve-X3` — это датчик давления; для него порог составляет 24 кПа.",
+     "partial"
+    ],
+    [
+     "`Valve-X3` и `valve-x3` — два отдельных объекта, поскольку регистр значим.",
+     "semantic"
+    ],
+    [
+     "relay_07 timeout check number 3 was completed.",
+     "semantic"
+    ]
+   ]
+  ],
+  "relay_7 timeout": [
+   "none",
+   [
+    [
+     "relay_07 timeout check number 7 was completed.",
+     "semantic"
+    ],
+    [
+     "relay_07 timeout check number 8 was completed.",
+     "semantic"
+    ],
+    [
+     "relay_07 timeout check number 12 was completed.",
+     "semantic"
+    ],
+    [
+     "relay_07 timeout check number 6 was completed.",
+     "semantic"
+    ]
+   ]
+  ]
+ },
+ "pools": {
+  "What is the timeout of Relay_07?": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 64,
+   "exact_added": 2,
+   "displaced": 2
+  },
+  "What is the timeout of `Relay_07`?": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 64,
+   "exact_added": 2,
+   "displaced": 2
+  },
+  "What is the timeout of relay_07?": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 63,
+   "exact_added": 1,
+   "displaced": 1
+  },
+  "What is the timeout of `relay_07`?": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 64,
+   "exact_added": 1,
+   "displaced": 1
+  },
+  "PumpCtl-2 firmware channel": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "`PumpCtl-2` firmware channel": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "pumpctl-2 firmware channel": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "`pumpctl-2` firmware channel": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "default value of CACHE_TTL in minutes": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "default value of `CACHE_TTL` in minutes": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "default value of cache_ttl in minutes": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "default value of `cache_ttl` in minutes": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "какой адрес у Датчик_B4 в шине": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "какой адрес у `Датчик_B4` в шине": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "какой адрес у датчик_b4 в шине": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "какой адрес у `датчик_b4` в шине": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Relay_07 PumpCtl-2 handover time": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 1,
+   "displaced": 1
+  },
+  "`Relay_07` `PumpCtl-2` handover": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 2,
+   "displaced": 2
+  },
+  "Valve-X3 порог": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "valve-x3 порог": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "`Valve-X3` порог": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "`valve-x3` порог": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "What is the threshold of valve-x3?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "What is the threshold of Valve-X3?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Какой порог у `valve-x3`?": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "встречи шахматного клуба где теперь почему": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "small binder brand": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "storage-room hygrometer humidity reading trust reliable": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "сколько коробочек с мягким вкладышем заказал": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "ile kosztował higrometr w magazynku cena koszt": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Где теперь будут встречи шахматного клуба и почему?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "What brand is the small binder?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "What humidity did the storage-room hygrometer report, and can we trust that reading?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Сколько коробочек с мягким вкладышем я заказал?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Ile kosztował higrometr w magazynku?": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "шахматный клуб встреча": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "small binder": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "mały segregator": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 52,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "hygrometer humidity": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "higrometr wilgotność": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "коробочки вкладыш": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 51,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "higrometr cena": {
+   "text": 3,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "шахматного клуба": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "małym segregatorze": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 52,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "higrometr wilgotność 68%": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "higrometr wilgotności": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "коробочки вкладышем": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "higrometr magazynku": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Wieczorem higrometr w magazynku pokazał wilgotność 68%.": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "portable projector Ivo": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "проектор Иво": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "A5 small binder": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "A5 segregatorze": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "A5 binder": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "x86 label printer": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "which encoding keeps letters readable, UTF-8": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "utf-8 export": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "sha256 checksums": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "COVID-19 archive box": {
+   "text": 1,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "workshop shelf": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 80,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "what was tidied": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "paint shelf note": {
+   "text": 15,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "timeout check": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 62,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "заказал коробочки": {
+   "text": 3,
+   "vector": 50,
+   "candidates": 52,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "valve-x3": {
+   "text": 3,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "Valve-X3": {
+   "text": 3,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "relay_07": {
+   "text": 50,
+   "vector": 50,
+   "candidates": 66,
+   "exact_added": 1,
+   "displaced": 1
+  },
+  "VALVE-X3 порог": {
+   "text": 2,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  },
+  "relay_7 timeout": {
+   "text": 0,
+   "vector": 50,
+   "candidates": 50,
+   "exact_added": 0,
+   "displaced": 0
+  }
+ },
+ "latency_small": {
+  "identifier": {
+   "n": 45,
+   "median_ms": 32.6,
+   "p95_ms": 41.7
+  },
+  "ordinary": {
+   "n": 45,
+   "median_ms": 31.5,
+   "p95_ms": 37.2
+  }
+ },
+ "latency_20k": {
+  "rare identifier": {
+   "n": 15,
+   "median_ms": 90.9,
+   "p95_ms": 99.6
+  },
+  "identifier in 2,000 rows": {
+   "n": 15,
+   "median_ms": 112.0,
+   "p95_ms": 118.3
+  },
+  "ordinary": {
+   "n": 45,
+   "median_ms": 87.2,
+   "p95_ms": 101.6
+  }
+ },
+ "plans": {
+  "Valve-X3": [
+   "Limit (actual time=0.308..0.309 rows=2 loops=1)",
+   "  ->  Sort (actual time=0.307..0.308 rows=2 loops=1)",
+   "        Sort Key: (CASE WHEN (strpos(lower(replace(content, 'Valve-X3'::text, ' '::text)), 'valve-x3'::text) > 0) THEN (regexp_count(content, '(?<!\\w)(?<!\\w[-./",
+   "        Sort Method: quicksort  Memory: 27kB",
+   "        ->  Bitmap Heap Scan on assertions (actual time=0.091..0.295 rows=2 loops=1)",
+   "              Recheck Cond: (search_vector @@ '''valve-x3'' <-> ''valve'' <-> ''x3'''::tsquery)",
+   "              Filter: ((confidence >= '0'::double precision) AND (content ~ '(?<!\\w)(?<!\\w[-./:])Valve\\-X3(?!\\w)(?![-./:]\\w)'::text) AND ((status)::text = 'curr",
+   "              Rows Removed by Filter: 1",
+   "              Heap Blocks: exact=5",
+   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.018..0.018 rows=6 loops=1)",
+   "                    Index Cond: (search_vector @@ '''valve-x3'' <-> ''valve'' <-> ''x3'''::tsquery)",
+   "Planning Time: 0.614 ms",
+   "Execution Time: 0.350 ms"
+  ],
+  "relay_07": [
+   "Limit (actual time=14.615..14.618 rows=50 loops=1)",
+   "  ->  Sort (actual time=14.614..14.615 rows=50 loops=1)",
+   "        Sort Key: (CASE WHEN (strpos(lower(replace(content, 'relay_07'::text, ' '::text)), 'relay_07'::text) > 0) THEN (regexp_count(content, '(?<!\\w)(?<!\\w[-./",
+   "        Sort Method: top-N heapsort  Memory: 94kB",
+   "        ->  Bitmap Heap Scan on assertions (actual time=0.507..12.620 rows=2071 loops=1)",
+   "              Recheck Cond: (search_vector @@ '''relay'' <-> ''07'''::tsquery)",
+   "              Filter: ((confidence >= '0'::double precision) AND (content ~ '(?<!\\w)(?<!\\w[-./:])relay_07(?!\\w)(?![-./:]\\w)'::text) AND ((status)::text = 'curre",
+   "              Rows Removed by Filter: 3",
+   "              Heap Blocks: exact=512",
+   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.384..0.385 rows=2148 loops=1)",
+   "                    Index Cond: (search_vector @@ '''relay'' <-> ''07'''::tsquery)",
+   "Planning Time: 0.614 ms",
+   "Execution Time: 14.663 ms"
+  ]
+ }
+}

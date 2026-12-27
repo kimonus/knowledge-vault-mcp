@@ -28,3 +28,13 @@ the database, only when the pools hold a casing conflict (7 queries here).
 
 `probe.py` (same arguments, run from the repository root) locates the target of the two misses in each pool;
 output in `pool-boundary-e0088b0.txt`.
+
+## After review S04 (candidate `0bd9125`)
+
+Same `measure.py`, records and baseline as the previous round. Two runs: `after-d232a1e.json` (first S04 fix; the
+recovery query for an identifier in 2,000 rows got slower, median 133.5 ms) and `after-0bd9125.json` (patterns gated
+behind string functions, 112.0 ms). Results, scores and pool sizes of all runs since `e0088b0` are identical. The
+frozen set has no mixed-record crowding, so S04 itself is covered by regression tests, not by these numbers.
+
+Correction on the two misses: exact recovery did run for both (`exact_added` 1, `displaced` 1). The target is absent
+from the returned top 10 although it is recovered or, for the backticked query, already in the vector candidates.
