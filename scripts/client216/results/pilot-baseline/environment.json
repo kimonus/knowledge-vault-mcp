@@ -1,0 +1,13 @@
+{
+  "arm": "baseline",
+  "arm_commit": "9aab70c1d5b1dbff2b5dcfdbcbe823b2d9d3d871",
+  "harness_commit": "df0841020557b0d3e71b8d8f1c1e8d1d85c89c7f",
+  "database": {
+    "schema_revision": "0008_ingestion_identity",
+    "postgres_version": "17.8 (Debian 17.8-1.pgdg13+1)"
+  },
+  "postgres_image": "pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf",
+  "codex": "codex-cli 0.178.0",
+  "uv_lock_sha256": "953ed8516703cf876c4ff1085534e2b56eb8e5abdd5e12301e963ddb4b432856",
+  "conversations_sha256": "c83ea1af2aa176cd9d2bcc4d06db53f4acd7506708292167681aaaafe8180c60"
+}

@@ -1,0 +1,23 @@
+{
+  "mode": "pilot",
+  "arm": "baseline",
+  "outcome": "complete",
+  "stop": null,
+  "started": [
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "completed": [
+    "S1",
+    "S2",
+    "S3"
+  ],
+  "usage": {
+    "input": 125964,
+    "cached_input": 115787,
+    "uncached_input": 10177,
+    "output": 1290,
+    "reasoning_output": 182
+  }
+}

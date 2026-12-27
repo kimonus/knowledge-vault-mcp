@@ -1,0 +1,7 @@
+{
+  "model_id": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "revision": "e8f8c211226b894fcb81acc59f3b34ba3efd5f42",
+  "manifest_sha256": "4c82a02ce479a6f8fb02e3949c69685c16f7292ab7f185c22f5de7b9b9a91cf7",
+  "file_count": 11,
+  "total_bytes": 499557407
+}

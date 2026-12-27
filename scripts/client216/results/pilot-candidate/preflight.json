@@ -1,0 +1,63 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest",
+    "goals",
+    "apps",
+    "image_generation",
+    "browser_use",
+    "browser_use_external",
+    "computer_use",
+    "in_app_browser",
+    "hooks",
+    "memories"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [
+    "append_knowledge",
+    "apply_patch",
+    "begin_knowledge_flush",
+    "check_knowledge_candidates",
+    "commit_knowledge_flush",
+    "get_knowledge",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "read_mcp_resource",
+    "view_image"
+  ],
+  "expected_tools": [
+    "append_knowledge",
+    "begin_knowledge_flush",
+    "check_knowledge_candidates",
+    "commit_knowledge_flush",
+    "get_knowledge"
+  ],
+  "declared_in_exec_description": 5,
+  "unknown_typed_fields": {
+    "append_knowledge": 0,
+    "begin_knowledge_flush": 0,
+    "check_knowledge_candidates": 0,
+    "commit_knowledge_flush": 0,
+    "get_knowledge": 0
+  },
+  "callbacks": [
+    "append_knowledge",
+    "begin_knowledge_flush",
+    "check_knowledge_candidates",
+    "commit_knowledge_flush",
+    "get_knowledge"
+  ],
+  "result_reached_model": true,
+  "unexpected_nested": [],
+  "canary_leaked": false,
+  "file_tools_refused": 2,
+  "host_disabled_error": false,
+  "passed": true
+}

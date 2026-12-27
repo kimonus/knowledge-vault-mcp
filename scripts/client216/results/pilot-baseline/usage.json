@@ -1,0 +1,19 @@
+{
+  "share": {
+    "input": 200000,
+    "uncached_input": 40000,
+    "output": 2000
+  },
+  "combined_caps": {
+    "input": 400000,
+    "uncached_input": 80000,
+    "output": 4000
+  },
+  "totals": {
+    "input": 125964,
+    "cached_input": 115787,
+    "uncached_input": 10177,
+    "output": 1290,
+    "reasoning_output": 182
+  }
+}
