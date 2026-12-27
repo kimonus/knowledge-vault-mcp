@@ -6,6 +6,7 @@ from sqlalchemy import select, update
 
 from knowledge_vault.domain.enums import AssertionStatus, EmbeddingState
 from knowledge_vault.domain.models import AssertionInput, SearchFilters
+from knowledge_vault.embeddings.identity import embedding_identity
 from knowledge_vault.embeddings.providers import DeterministicFakeProvider
 from knowledge_vault.persistence.tables import AssertionRow, EmbeddingJobRow, FlushPartRow
 from knowledge_vault.services.cursors import InvalidCursorError
@@ -226,13 +227,13 @@ async def test_worker_retry_dead_rebuild_and_release(integration_container) -> N
         DeterministicFakeProvider(dimensions=384, model_id="replacement"),
         worker_id="rebuild-worker",
     )
-    assert await rebuild.enqueue_rebuild("replacement") == 1
+    assert await rebuild.enqueue_rebuild(embedding_identity("replacement")) == 1
     assert await failing.process_once() == 0
     assert await rebuild.process_once() == 1
     async with container.database.sessions() as session:
         assertion = await session.get(AssertionRow, result.assertion_ids[0])
         assert assertion is not None
-        assert assertion.embedding_model == "replacement"
+        assert assertion.embedding_model == embedding_identity("replacement")
         assert assertion.embedding_state == EmbeddingState.READY
 
     rebuild = EmbeddingWorker(
@@ -241,7 +242,7 @@ async def test_worker_retry_dead_rebuild_and_release(integration_container) -> N
         DeterministicFakeProvider(dimensions=384, model_id="replacement-2"),
         worker_id="rebuild-worker",
     )
-    assert await rebuild.enqueue_rebuild("replacement-2") == 1
+    assert await rebuild.enqueue_rebuild(embedding_identity("replacement-2")) == 1
     assert len(await rebuild.claim()) == 1
     assert await rebuild.release_claims() == 1
     async with container.database.sessions.begin() as session:

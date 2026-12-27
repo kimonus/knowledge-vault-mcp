@@ -57,6 +57,14 @@ async def evaluate(container: Container) -> list[Finding]:
     dead_jobs = int(statistics["embedding_jobs"].get("dead", 0))
     if dead_jobs:
         findings.append(Finding("embedding_jobs_dead", f"{dead_jobs} embedding jobs are dead"))
+    awaiting = int(statistics.get("embeddings_awaiting_rebuild", 0))
+    if awaiting and settings.embeddings_enabled:
+        findings.append(
+            Finding(
+                "embeddings_awaiting_rebuild",
+                f"{awaiting} assertions are outside semantic search until embeddings are rebuilt",
+            )
+        )
     if (
         settings.watchdog_mcp_calls_24h_threshold
         or settings.watchdog_retrieval_calls_24h_threshold

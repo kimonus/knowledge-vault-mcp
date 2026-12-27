@@ -13,6 +13,7 @@ from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, Settings
 from knowledge_vault.auth.hosts import canonical_host, strict_host
 from knowledge_vault.auth.tokens import Scope
 from knowledge_vault.domain.secrets import detect_secret
+from knowledge_vault.embeddings.identity import MAX_IDENTITY_CHARS, embedding_identity
 from knowledge_vault.ingestion_policy import DEFAULT_INGESTION_POLICY
 
 
@@ -160,6 +161,8 @@ class Settings(BaseSettings):
     embedding_dimensions: int = Field(default=384, ge=8, le=4096)
     embeddings_enabled: bool = True
     usage_tracking_enabled: bool = True
+    # Log why a search ranked as it did: counts, positions and distances, no content or ids.
+    search_diagnostics: bool = False
     # Model weights are loaded from local files only unless a developer opts in explicitly.
     embedding_allow_download: bool = False
     max_request_bytes: int = Field(default=2_000_000, ge=1024)
@@ -269,6 +272,17 @@ class Settings(BaseSettings):
         if not valid_scheme:
             raise _SafeConfigError("alert webhook URL must be an http or https URL")
         return value
+
+    @property
+    def embedding_identity(self) -> str:
+        """The stored identity of vectors; `embedding_model` remains the load path."""
+        return embedding_identity(self.embedding_model)
+
+    @model_validator(mode="after")
+    def validate_embedding_identity(self) -> "Settings":
+        if len(self.embedding_identity) > MAX_IDENTITY_CHARS:
+            raise ValueError("embedding_model is too long")
+        return self
 
     @model_validator(mode="after")
     def validate_standalone_hosts(self) -> "Settings":

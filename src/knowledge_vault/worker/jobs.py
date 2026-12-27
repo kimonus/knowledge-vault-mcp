@@ -25,7 +25,7 @@ def retry_delay(
 
 
 class EmbeddingWorker:
-    """Process embedding jobs for the configured model only."""
+    """Process embedding jobs for the configured embedding identity only."""
 
     def __init__(
         self,
@@ -75,7 +75,7 @@ class EmbeddingWorker:
                             EmbeddingJobRow.state.in_([JobState.PENDING, JobState.RETRY]),
                             EmbeddingJobRow.available_at <= now,
                             # A worker only embeds with the model it has loaded.
-                            EmbeddingJobRow.model == self._settings.embedding_model,
+                            EmbeddingJobRow.model == self._settings.embedding_identity,
                         )
                         .order_by(EmbeddingJobRow.available_at, EmbeddingJobRow.id)
                         .limit(self._settings.embedding_batch_size)
@@ -157,8 +157,13 @@ class EmbeddingWorker:
         if job.attempts >= self._settings.embedding_max_attempts:
             job.state = JobState.DEAD
             assertion = await session.get(AssertionRow, job.assertion_id, with_for_update=True)
-            # A failed rebuild must not hide a vector that is still valid for search.
-            if assertion and assertion.embedding_model != job.model:
+            # A failed rebuild must not hide a vector that is still valid for search, and an
+            # abandoned job of an earlier identity says nothing about the current vector.
+            if (
+                assertion
+                and job.model == self._settings.embedding_identity
+                and assertion.embedding_model != job.model
+            ):
                 assertion.embedding_state = EmbeddingState.FAILED
             return "dead"
         job.state = JobState.RETRY
