@@ -54,7 +54,7 @@ def whole_token_pattern(identifier: str) -> str:
 class Spelling:
     """How one record spells the identifiers a query asked about."""
 
-    exact: int
+    exact: bool
     # Some occurrence is cased differently from every requested spelling.
     other_case: bool
     # A requested identifier appears, but only in another casing: not exact evidence for it.
@@ -63,17 +63,20 @@ class Spelling:
     mentioned: bool
 
     @property
-    def level(self) -> tuple[int, int] | None:
-        """Precedence between records; None for a record that has nothing to do with it."""
+    def level(self) -> int | None:
+        """Precedence between records; None for a record that has nothing to do with it.
+
+        2: only requested spellings. 1: a requested spelling beside another casing, which is
+        relationship evidence at best. 0: the characters, but no requested spelling. How many
+        identifiers a record has says nothing about case, so it is not part of the precedence.
+        """
         if self.exact:
-            # A record that also carries another casing is relationship evidence at best.
-            return (1 if self.other_case else 2), self.exact
-        return (0, 0) if self.mentioned else None
+            return 1 if self.other_case else 2
+        return 0 if self.mentioned else None
 
 
 def spelling(content: str, identifiers: Sequence[str]) -> Spelling:
-    exact = 0
-    other_case = wrong_only = False
+    exact = other_case = wrong_only = False
     folded = content.casefold()
     for identifier in identifiers:
         pattern = whole_token_pattern(identifier)
@@ -81,7 +84,7 @@ def spelling(content: str, identifiers: Sequence[str]) -> Spelling:
         others = any(
             match not in identifiers for match in re.findall(pattern, content, re.IGNORECASE)
         )
-        exact += found
+        exact = exact or found
         other_case = other_case or others
         wrong_only = wrong_only or (others and not found)
     mentioned = any(identifier.casefold() in folded for identifier in identifiers)
@@ -98,7 +101,7 @@ def exact_before_conflicting[T: Hashable](
     """
     order = list(ranked)
     levels = {item: spellings[item].level for item in order}
-    for level in sorted({v for v in levels.values() if v and v[0] > 0}, reverse=True):
+    for level in (2, 1):
         anchor = next(
             (i for i, item in enumerate(order) if (v := levels[item]) is not None and v < level),
             None,

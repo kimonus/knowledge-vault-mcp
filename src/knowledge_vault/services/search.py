@@ -334,7 +334,7 @@ def assertion_view(row: AssertionRow, *, include_related: bool = True) -> Assert
 
 def _conflicts(found: Spelling) -> bool:
     """Whether an exact record could be owed a place above this one."""
-    return found.level is not None and found.level[0] < 2
+    return found.level is not None and found.level < 2
 
 
 class SearchService:
@@ -633,13 +633,13 @@ class SearchService:
                 added.add(row.id)
             candidates = [item.item for item in fused if item.item not in dropped]
             candidates += [row.id for row in exact_rows]
-            # The score is a rank position only, and has to fall with position for cursors.
-            fused = [
-                RankedItem(ident, 1.0 / (60 + position))
-                for position, ident in enumerate(
-                    exact_before_conflicting(candidates, spellings), start=1
-                )
-            ]
+            ordered = exact_before_conflicting(candidates, spellings)
+            if ordered != [item.item for item in fused]:
+                # The score is a rank position only, and has to fall with position for cursors.
+                fused = [
+                    RankedItem(ident, 1.0 / (60 + position))
+                    for position, ident in enumerate(ordered, start=1)
+                ]
             # A case-folded match is approximate: it must not read as exact evidence.
             downgraded = {ident for ident, found in spellings.items() if found.wrong_only}
             if support == "matched" and set(text_ids) <= downgraded:
@@ -734,7 +734,7 @@ class SearchService:
         candidates: int | None,
         exact_added: int,
         displaced: int,
-        page_spelling: list[tuple[int, int] | None],
+        page_spelling: list[int | None],
     ) -> None:
         """Opt-in ranking explanation: counts and positions, never text, vectors or ids."""
         text_ranks = {ident: rank for rank, ident in enumerate(text_ids, start=1)}

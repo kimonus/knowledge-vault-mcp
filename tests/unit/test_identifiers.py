@@ -68,12 +68,12 @@ def test_whole_token_boundaries(content, found):
 @pytest.mark.parametrize(
     ("content", "level", "wrong_only"),
     [
-        ("Relay_07 and PumpCtl-2 are wired", (2, 2), False),
-        ("Relay_07 timeout is 10", (2, 1), False),
-        ("Relay_07 pumpctl-2 timeout is 10", (1, 1), True),
-        ("Relay_07 (formerly relay_07)", (1, 1), False),
-        ("pumpctl-2 only", (0, 0), True),
-        ("Relay_070 is another part", (0, 0), False),
+        ("Relay_07 and PumpCtl-2 are wired", 2, False),
+        ("Relay_07 timeout is 10", 2, False),
+        ("Relay_07 pumpctl-2 timeout is 10", 1, True),
+        ("Relay_07 (formerly relay_07)", 1, False),
+        ("pumpctl-2 only", 0, True),
+        ("Relay_070 is another part", 0, False),
         ("nothing related", None, False),
     ],
 )
@@ -84,7 +84,7 @@ def test_each_identifier_is_judged_on_its_own(content, level, wrong_only):
 
 def test_asking_for_both_spellings_makes_neither_wrong():
     found = spelling("Valve-X3 and valve-x3 differ", ["Valve-X3", "valve-x3"])
-    assert (found.level, found.wrong_only) == ((2, 2), False)
+    assert (found.level, found.wrong_only) == (2, False)
 
 
 def _order(records: dict[str, str], asked: list[str]) -> list[str]:
@@ -101,6 +101,11 @@ def test_exact_records_rise_only_past_conflicting_ones():
         "exact": "valve-x3 limit",
     }
     assert _order(records, ["valve-x3"]) == ["answer", "exact", "mixed", "wrong", "note"]
+
+
+def test_the_number_of_identifiers_alone_moves_nothing():
+    records = {"one": "Relay_07 timeout", "both": "Relay_07 and PumpCtl-2"}
+    assert _order(records, ["Relay_07", "PumpCtl-2"]) == ["one", "both"]
 
 
 def test_nothing_moves_without_a_conflict():

@@ -322,6 +322,36 @@ async def test_ordinary_technical_terms_rank_as_before(integration_container, mo
         assert _outcome(await c.search.search(query, purpose="maintenance")) == after[query], query
 
 
+async def test_a_ranking_without_a_conflict_keeps_its_scores(integration_container, monkeypatch):
+    c = integration_container
+    await _seed(c, "no-conflict", [_facts("Valve-X3", n) for n in range(3)])
+    await _embed(c)
+
+    async def scored() -> list[tuple[UUID, float]]:
+        page = await c.search.search("Valve-X3 threshold", purpose="maintenance")
+        return [(hit.assertion.id, hit.score) for hit in page.results]
+
+    after = await scored()
+    _without_the_rule(monkeypatch)
+    assert await scored() == after
+
+
+async def test_a_compound_ordinary_term_still_follows_its_casing(integration_container):
+    """Known trade-off: `UTF-8` has the shape of `Valve-X3`, so the same rule applies to it."""
+    c = integration_container
+    lower, exact = await _seed(
+        c,
+        "trade-off",
+        [
+            {"content": "Export files use utf-8 utf-8 utf-8."},
+            {"content": "A UTF-8 sticker is on the printer."},
+        ],
+    )
+    page = await _text_only(c).search("UTF-8", purpose="maintenance")
+    assert _ids(page) == [exact, lower]
+    assert [hit.match for hit in page.results] == ["text", "partial"]
+
+
 async def test_exact_records_replace_candidates_instead_of_adding_them(
     integration_container, monkeypatch
 ):
@@ -349,7 +379,7 @@ async def test_exact_records_replace_candidates_instead_of_adding_them(
     assert after["exact_added"] == after["displaced"] <= 25
     assert after["text_vector_overlap"] == before["text_vector_overlap"]
     # The one exact record is first, whether a channel had found it or it was added.
-    assert after["page_spelling"][0] == (2, 1)
+    assert after["page_spelling"][0] == 2
 
 
 async def test_cursors_do_not_cross_ranking_versions(integration_container):
