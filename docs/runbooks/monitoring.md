@@ -191,7 +191,7 @@ Background duties record a heartbeat in the database when they succeed:
 | Heartbeat | Written by | Reported as a problem when |
 |---|---|---|
 | `worker` | the worker, after each maintenance pass (every five minutes by default) | older than `watchdog.workerMaxAgeSeconds` (15 minutes) or missing |
-| `backup` | the backup job, after a snapshot is written, retention is applied, and `restic check` passes | `backup.enabled` and older than `watchdog.backupMaxAgeSeconds` (36 hours) or missing |
+| `backup` | a scheduled (not pre-upgrade) backup job, after a snapshot is written, retention is applied, and `restic check` passes | `backup.enabled` and older than `watchdog.backupMaxAgeSeconds` (36 hours) or missing |
 
 The watchdog also reports embedding jobs in the `dead` state and assertions that await an
 embedding rebuild.

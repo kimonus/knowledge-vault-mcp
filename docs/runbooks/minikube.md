@@ -210,7 +210,8 @@ independently. Restrict edits to trusted operators; no MCP tool can update this 
 
 Use the release's existing complete operator values file so unrelated deployment settings are
 preserved. Build/load the new application image and pin it in that file before the first upgrade
-that introduces these settings. Render and validate before upgrading:
+that introduces these settings. In production, first take a
+[pre-upgrade recovery point](backup-restore.md#pre-upgrade-recovery-point). Render and validate before upgrading:
 
 ```bash
 helm template knowledge-vault charts/knowledge-vault -n knowledge-vault \
