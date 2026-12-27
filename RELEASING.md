@@ -151,6 +151,9 @@ basename instead.
 
 ## Rollback
 
+Before upgrading a production deployment, create and restore-test a
+[pre-upgrade recovery point](docs/runbooks/backup-restore.md#pre-upgrade-recovery-point).
+
 Roll back application and backup images to the previous verified digests. Database rollback is a
 separate decision: never reverse a migration unless its downgrade path and data-loss implications
 were tested. If compatibility is uncertain, stop writes, preserve the volume, restore the last

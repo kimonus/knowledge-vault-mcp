@@ -29,7 +29,7 @@ cleanup() {
   engine run --rm --user 0:0 \
     --volume "${work_dir}:/cleanup" \
     --entrypoint rm "${image}" \
-    -rf /cleanup/repository /cleanup/restore >/dev/null 2>&1 || true
+    -rf /cleanup/repository /cleanup/restore /cleanup/recovery >/dev/null 2>&1 || true
   rm -rf "${work_dir}" || true
   exit "${status}"
 }
@@ -200,5 +200,244 @@ row_count="$(engine exec "${database_container}" psql -At \
   -U knowledge_vault -d knowledge_vault_restored \
   -c "SELECT count(*) FROM backup_probe WHERE id = 1 AND marker = 'synthetic';")"
 test "${row_count}" = "1"
+
+# --- Pre-upgrade recovery point (issue #221) ------------------------------------------------
+# A separate repository, seeded with synthetic timestamps, with a distinct database marker per
+# state so that every claim is proved by restored content rather than by a snapshot listing.
+recovery="${work_dir}/recovery"
+mkdir -p "${recovery}/repository" "${recovery}/bin"
+chmod 0777 "${recovery}" "${recovery}/repository"
+chmod 0755 "${recovery}/bin"
+# Fault injection: fail exactly one restic operation and delegate everything else.
+cat >"${recovery}/bin/restic" <<'WRAPPER'
+#!/bin/sh
+case "${FAIL_RESTIC}:$*" in
+  retention:"forget --tag "*) exit 1 ;;
+  expiry:"forget --prune "*) exit 1 ;;
+  listing:"snapshots "*) exit 1 ;;
+esac
+exec /usr/local/bin/restic "$@"
+WRAPPER
+chmod 0755 "${recovery}/bin/restic"
+
+repo_run() {
+  engine run --rm --volume "${recovery}/repository:/repository" \
+    --volume "${work_dir}/secrets:/secrets:ro" \
+    --env RESTIC_REPOSITORY=/repository --env RESTIC_PASSWORD_FILE=/secrets/password \
+    "$@"
+}
+repo_restic() { repo_run --entrypoint restic "${image}" "$@"; }
+# Extra arguments are engine options, for example --env NAME=value.
+job() {
+  repo_run --read-only --tmpfs /tmp:rw,size=256m --network "container:${database_container}" \
+    --env "DATABASE_URL=${tls_connection}" --env BACKUP_CHECK_SUBSET=100% "$@" "${image}" 2>&1
+}
+old_job() {
+  repo_run --read-only --tmpfs /tmp:rw,size=256m --network "container:${database_container}" \
+    --volume "${script_dir}/fixtures/backup-before-pre-upgrade.sh:/old-backup.sh:ro" \
+    --env "DATABASE_URL=${tls_connection}" --env BACKUP_CHECK_SUBSET=100% "$@" \
+    --entrypoint sh "${image}" /old-backup.sh 2>&1
+}
+fail() { echo "recovery point test: $1" >&2; exit 1; }
+succeeds() {
+  output="$("$@")" || { printf '%s\n' "$output" >&2; fail "backup failed: $*"; }
+  printf '%s\n' "$output" | grep -Fx 'backup stage=complete status=success' >/dev/null
+  if printf '%s\n' "$output" | grep -F 'disposable-' >/dev/null; then fail 'secret in output'; fi
+}
+fails_at() {
+  expected_stage="$1"
+  shift
+  if output="$("$@")"; then fail "backup succeeded: $*"; fi
+  printf '%s\n' "$output" | grep -E "^backup stage=${expected_stage} status=failed " >/dev/null \
+    || { printf '%s\n' "$output" >&2; fail "did not fail at ${expected_stage}"; }
+  if printf '%s\n' "$output" | grep -F 'status=success' >/dev/null; then fail 'false success'; fi
+}
+database() {
+  engine exec "${database_container}" psql -At -v ON_ERROR_STOP=1 -U knowledge_vault \
+    -d "${2:-knowledge_vault}" -c "$1"
+}
+state() { database "UPDATE backup_probe SET marker = '$1' WHERE id = 1" >/dev/null; }
+heartbeat() { database "SELECT succeeded_at FROM operational_heartbeats WHERE name = 'backup'"; }
+ids() {
+  repo_restic snapshots --tag "$1" --json | grep -o '"id":"[0-9a-f]*"' | cut -d'"' -f4 || true
+}
+count() { ids "$1" | grep -c . || true; }
+regular=knowledge-vault-postgresql
+protected=knowledge-vault-preupgrade
+# added TAG BEFORE: the snapshot of TAG that is not in the BEFORE list. `--latest` cannot be used:
+# restic applies it per path, and every run dumps into a new directory.
+added() {
+  new="$(ids "$1" | grep -vxF "$2")"
+  [ "$(printf '%s\n' "$new" | grep -c .)" -eq 1 ] || fail "expected one new $1 snapshot"
+  printf '%s\n' "$new"
+}
+# seed TAG AGE: a dump of the current state, recorded as if it had been taken AGE ago.
+seed() {
+  repo_run --read-only --tmpfs /tmp:rw,size=256m --network "container:${database_container}" \
+    --env "DATABASE_URL=${tls_connection}" --env RESTIC_CACHE_DIR=/tmp/cache \
+    --entrypoint sh "${image}" -ec '
+      cd "$(mktemp -d)"
+      pg_dump --dbname="$DATABASE_URL" --format=custom --file=knowledge-vault.dump
+      restic backup knowledge-vault.dump --host knowledge-vault --tag "$1" \
+        --time "$(date -d "$2 ago" "+%F %T")" --json | tail -1' sh "$1" "$2" \
+    | grep -o '"snapshot_id":"[0-9a-f]*"' | cut -d'"' -f4
+}
+# restores SNAPSHOT MARKER: restore into an empty database and compare the content.
+restores() {
+  rm -rf "${recovery}/restore" 2>/dev/null || engine run --rm --user 0:0 \
+    --volume "${recovery}:/recovery" --entrypoint rm "${image}" -rf /recovery/restore
+  mkdir "${recovery}/restore"
+  chmod 0777 "${recovery}/restore"
+  repo_run --volume "${recovery}/restore:/restore" --entrypoint restic "${image}" \
+    restore "$1" --target /restore >/dev/null
+  database 'DROP DATABASE IF EXISTS recovery_check' postgres >/dev/null
+  database 'CREATE DATABASE recovery_check' postgres >/dev/null
+  engine run --rm --network "container:${database_container}" \
+    --volume "${recovery}/restore:/restore:ro" --volume "${work_dir}/secrets:/secrets:ro" \
+    --entrypoint pg_restore "${image}" --no-owner --no-privileges \
+    --dbname="$(printf '%s' "${tls_connection}" | sed 's|/knowledge_vault?|/recovery_check?|')" \
+    /restore/knowledge-vault.dump
+  restored="$(database 'SELECT marker FROM backup_probe WHERE id = 1' recovery_check)"
+  [ "${restored}" = "$2" ] || fail "snapshot restored '${restored}', expected '$2'"
+}
+
+repo_restic init >/dev/null
+
+# Invalid settings stop before the database or the repository is touched.
+for setting in BACKUP_CLASS=preupgrade BACKUP_PRE_UPGRADE_KEEP_HOURS=0 \
+  BACKUP_PRE_UPGRADE_KEEP_HOURS=23 BACKUP_PRE_UPGRADE_KEEP_HOURS=337 \
+  BACKUP_PRE_UPGRADE_KEEP_HOURS=072 BACKUP_PRE_UPGRADE_KEEP_HOURS=forever; do
+  fails_at configuration job --env "${setting}"
+done
+test "$(repo_restic snapshots --json)" = '[]'
+
+# H: a snapshot in the earlier format. F: pre-upgrade points on both sides of the 72 h window.
+state legacy
+legacy_id="$(seed "${regular}" '2 days')"
+state aged
+aged_id="$(seed "${protected}" '960 hours')"
+seed "${protected}" '73 hours' >/dev/null
+state young
+young_id="$(seed "${protected}" '71 hours')"
+
+state nightly
+succeeds job
+test "$(count "${protected}")" -eq 1
+test "$(ids "${protected}")" = "${young_id}"
+ids "${regular}" | grep -Fx "${legacy_id}" >/dev/null
+restores "${legacy_id}" legacy
+nightly_id="$(added "${regular}" "${legacy_id}")"
+
+# B: the pre-upgrade run removes nothing and leaves the scheduled heartbeat alone.
+state before-first-upgrade
+regular_before="$(ids "${regular}")"
+heartbeat_before="$(heartbeat)"
+protected_before="$(ids "${protected}")"
+succeeds job --env BACKUP_CLASS=pre-upgrade
+first_id="$(added "${protected}" "${protected_before}")"
+test "$(ids "${regular}")" = "${regular_before}"
+test "$(count "${protected}")" -eq 2
+test "$(heartbeat)" = "${heartbeat_before}"
+ids "${regular}" | grep -Fx "${nightly_id}" >/dev/null
+
+# D: a second deployment within the window keeps both points.
+state damaged
+succeeds job
+state before-second-upgrade
+protected_before="$(ids "${protected}")"
+succeeds job --env BACKUP_CLASS=pre-upgrade
+second_id="$(added "${protected}" "${protected_before}")"
+
+# A, C: repeated runs under the strictest policy still leave one scheduled snapshot.
+for marker in post-upgrade-1 post-upgrade-2 post-upgrade-3; do
+  state "${marker}"
+  succeeds job --env BACKUP_KEEP_DAILY=1 --env BACKUP_KEEP_WEEKLY=1 --env BACKUP_KEEP_MONTHLY=1
+done
+test "$(count "${regular}")" -eq 1
+test "$(count "${protected}")" -eq 3
+# E: the content of each pre-upgrade state is still recoverable after prune.
+restores "${first_id}" before-first-upgrade
+restores "${second_id}" before-second-upgrade
+restores "$(ids "${regular}")" post-upgrade-3
+
+# L: the previous image, as after a rollback, applies its own policy to scheduled snapshots only.
+# It ignores BACKUP_CLASS and releases nothing, even a point older than the window.
+seed "${protected}" '100 hours' >/dev/null
+state rolled-back
+succeeds old_job --env BACKUP_KEEP_DAILY=1 --env BACKUP_KEEP_WEEKLY=1 --env BACKUP_KEEP_MONTHLY=1
+test "$(count "${regular}")" -eq 1
+test "$(count "${protected}")" -eq 4
+restores "${first_id}" before-first-upgrade
+
+# I: a failed dump creates no point and releases nothing.
+wrong_url="$(printf '%s' "${tls_connection}" | sed 's/disposable-database-password/wrong-password/')"
+fails_at dump job --env BACKUP_CLASS=pre-upgrade --env "DATABASE_URL=${wrong_url}"
+fails_at dump job --env "DATABASE_URL=${wrong_url}"
+test "$(count "${protected}")" -eq 4
+
+# J: a failed retention or release is a failed backup with no heartbeat.
+inject() {
+  job --volume "${recovery}/bin:/fault:ro" \
+    --env PATH=/fault:/usr/local/bin:/usr/bin:/bin --env "FAIL_RESTIC=$1"
+}
+heartbeat_before="$(heartbeat)"
+for fault in retention listing expiry; do
+  fails_at retention inject "${fault}"
+  test "$(heartbeat)" = "${heartbeat_before}"
+done
+test "$(count "${protected}")" -eq 4
+# K: the next run completes what the failed one did not.
+succeeds job
+test "$(count "${protected}")" -eq 3
+restores "${first_id}" before-first-upgrade
+
+# K: another restic process, and then the lock it leaves when killed, block the exclusive lock
+# that retention and verification need. Both classes fail visibly, the pre-upgrade run only after
+# its snapshot is written, and a repeated run after unlocking succeeds.
+holder="$(repo_run --detach --entrypoint sh "${image}" -c \
+  '{ echo x; sleep 600; } | restic backup --stdin --tag interrupted')"
+attempts=0
+until [ "$(repo_restic list locks --no-lock | grep -c .)" -gt 0 ]; do
+  attempts=$((attempts + 1))
+  [ "${attempts}" -lt 30 ] || fail 'no lock appeared'
+  sleep 1
+done
+fails_at retention job
+engine kill "${holder}" >/dev/null
+engine rm --force "${holder}" >/dev/null 2>&1 || true
+fails_at retention job
+fails_at verification job --env BACKUP_CLASS=pre-upgrade
+test "$(count "${protected}")" -eq 4
+repo_restic unlock --remove-all >/dev/null
+succeeds job --env BACKUP_CLASS=pre-upgrade
+succeeds job
+test "$(count "${protected}")" -eq 5
+restores "${first_id}" before-first-upgrade
+
+# G: with no further deployment, the last point is released although it is alone under its tag.
+# shellcheck disable=SC2046 # One argument per snapshot ID.
+repo_restic forget $(ids "${protected}") >/dev/null
+seed "${protected}" '960 hours' >/dev/null
+succeeds job
+test "$(count "${protected}")" -eq 0
+
+# The window is configurable within its bounds.
+seed "${protected}" '25 hours' >/dev/null
+succeeds job
+test "$(count "${protected}")" -eq 1
+succeeds job --env BACKUP_PRE_UPGRADE_KEEP_HOURS=24
+test "$(count "${protected}")" -eq 0
+
+# J: repository damage is reported by verification, for both classes.
+engine run --rm --user 0:0 --volume "${recovery}/repository:/repository" --entrypoint sh \
+  "${image}" -ec '
+    pack="$(find /repository/data -type f | head -1)"
+    chmod u+w "$pack"
+    printf damaged | dd of="$pack" bs=1 seek=40 conv=notrunc 2>/dev/null'
+heartbeat_before="$(heartbeat)"
+fails_at verification job --env BACKUP_CLASS=pre-upgrade
+test "$(heartbeat)" = "${heartbeat_before}"
+
+echo "pre-upgrade recovery point test passed"
 
 echo "backup and restore smoke test passed"

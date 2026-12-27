@@ -185,6 +185,9 @@ backup:
   keepDaily: 7
   keepWeekly: 4
   keepMonthly: 6
+  # How long a snapshot taken with BACKUP_CLASS=pre-upgrade is kept apart from the policy above.
+  # It is released by the first scheduled backup after this age.
+  preUpgradeKeepHours: 72
   checkSubset: 5%
   # Take the database user, password, and name from the internal PostgreSQL Secret instead of a
   # `database-url` key in the backup Secret.

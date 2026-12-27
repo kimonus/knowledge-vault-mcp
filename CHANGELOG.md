@@ -13,6 +13,15 @@ stable release.
 Until then semantic search returns nothing for existing assertions and reports
 `embedding_degraded`.
 
+**Action required before each production upgrade:** take a
+[pre-upgrade recovery point](docs/runbooks/backup-restore.md#pre-upgrade-recovery-point).
+
+### Added
+
+- `BACKUP_CLASS=pre-upgrade` writes an encrypted snapshot that ordinary retention, including that
+  of earlier images, does not remove; scheduled backups release it after
+  `backup.preUpgradeKeepHours` (72). Fixes same-day retention displacing the pre-upgrade snapshot.
+
 ### Changed
 
 - Route CI checks by candidate changes, parallelize image/backup validation, and require
