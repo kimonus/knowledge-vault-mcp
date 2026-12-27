@@ -399,18 +399,24 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
 - `search_knowledge(query, filters?, limit?, cursor?)`: hybrid search with lifecycle, kind, topic,
   origin, sensitivity, confidence, and validity filters. The cursor is signed and bound to the
   query and filters; it is stable while the corpus is unchanged, and concurrent writes can shift
-  ranks between pages. Plain questions with no strict text match get a second, conjunctive
+  ranks between pages. A cursor for a query that names a protected identifier is bound to the
+  ranking rules: after an upgrade or rollback that changes them it fails with `invalid_cursor`, and
+  the client restarts from the first page. Plain questions with no strict text match get a second, conjunctive
   subject-term text query. A keyword query of one to three terms that still matches nothing may
   match word beginnings; questions, identifiers with digits, quoted, Boolean and exclusion
   queries never do. `-word` and `-"a phrase"` exclude records from text and semantic ranking.
-  Technical identifiers are matched by case. A token in backticks, or one that starts with a
-  letter or `_` and contains a digit or `_` (`Valve-X3`, `MAX_RETRIES`, `A5`), is protected:
-  records in scope that contain that exact spelling as a whole token rank first, ahead of those
-  that also carry another casing of it. Nothing is filtered out. A record that has only another
-  casing is labelled `partial`, not `text`. Ordinary words stay case-insensitive. At most five
-  identifiers per query are considered, and only assertion content is checked, not topics.
-  Among several records with the same spelling, ordering is the usual hybrid ranking; the exact
-  spelling says nothing about which property a record answers.
+  Case of technical identifiers. A record that spells a protected identifier exactly, as a whole
+  token, never ranks below one that only conflicts with that spelling (another casing, a mix of
+  casings, or a longer token containing it). Records that do not mention it keep their places,
+  nothing is filtered out, and a ranking without such a conflict is unchanged. Protected are:
+  any text in backticks without white space, taken literally; and, without backticks, a compound
+  identifier starting with a letter or `_` that contains `_`, or has a `-`, `.`, `/` or `:` joiner
+  and a digit (`Valve-X3`, `MAX_RETRIES`, `node.v2`, `UTF-8`). Single words such as `A5`, `x86` or
+  `sha256` need backticks. At most five per query; only assertion content is checked. When the
+  text or vector candidates contain a conflict, exact records outside them replace the
+  lowest-ranked other candidates, at most half a channel's limit, so the candidate count does not
+  grow. A record with a requested identifier only in another casing is labelled `partial`. Which of
+  several records with the same spelling answers a question is left to the usual ranking.
   Use `resolve_knowledge_state` for classified current or historical state.
 - Lexical support. The page's `support` describes the selected text candidate channel for the
   query before pagination: `matched` (strict or question fallback), `partial` (prefix, relaxed, or

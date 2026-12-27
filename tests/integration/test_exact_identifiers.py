@@ -7,9 +7,12 @@ rank 1 here is never a lucky semantic ordering.
 from uuid import UUID
 
 import pytest
+from structlog.testing import capture_logs
 
 from knowledge_vault.domain.models import SearchFilters, SearchPage
-from knowledge_vault.services.search import SearchService
+from knowledge_vault.services import search as search_module
+from knowledge_vault.services.cursors import Cursor, InvalidCursorError
+from knowledge_vault.services.search import SearchService, _query_hash
 
 pytestmark = pytest.mark.integration
 
@@ -232,11 +235,136 @@ async def test_the_requested_property_leads_among_exact_records(integration_cont
 
 
 @pytest.mark.parametrize(
-    "identifier",
-    ["C++", "$HOME", "items[0]", "a(b", "x*y", "%s_1", "a\\d1", "^x_1|y", "{n}_2", "\\1"],
+    ("asked", "other"),
+    [
+        ("C++", "c++"),
+        ("$HOME", "$home"),
+        ("items[0]", "Items[0]"),
+        ("a(b", "A(b"),
+        ("x*y", "X*Y"),
+        ("%s_1", "%S_1"),
+        ("foo::", "FOO::"),
+        ("getValue()", "getvalue()"),
+        ("^x_1|y", "^X_1|y"),
+        ("A5", "a5"),
+    ],
 )
-async def test_pattern_characters_are_literal(integration_container, identifier):
+async def test_backticked_syntax_is_literal_and_recognised(integration_container, asked, other):
     c = integration_container
-    ids = await _seed(c, "literal", [{"content": f"The token {identifier} is in use."}])
-    page = await _text_only(c).search(f"`{identifier}`", purpose="maintenance")
-    assert _ids(page) in ([], ids)
+    ids = await _seed(
+        c,
+        "literal",
+        [
+            {"content": f"The token {other} is in use. {other} {other}"},
+            {"content": f"The token {asked} is in use."},
+        ],
+    )
+    page = await _text_only(c).search(f"`{asked}`", purpose="maintenance")
+    assert _ids(page) == [ids[1], ids[0]]
+    assert [hit.match for hit in page.results] == ["text", "partial"]
+
+
+async def test_a_wrongly_cased_second_identifier_is_not_exact_evidence(integration_container):
+    c = integration_container
+    mixed, both = await _seed(
+        c,
+        "mixed",
+        [
+            {"content": "Relay_07 pumpctl-2 timeout is 10."},
+            {"content": "Relay_07 PumpCtl-2 timeout is 20."},
+        ],
+    )
+    await _embed(c)
+    page = await c.search.search("Relay_07 PumpCtl-2", purpose="maintenance")
+    assert _ids(page) == [both, mixed]
+    assert [hit.match for hit in page.results] == ["text", "partial"]
+    # With only the mixed record left, the page must not claim a full match.
+    alone = await c.search.search("Relay_07 PumpCtl-2 -20", SearchFilters(), purpose="maintenance")
+    assert _ids(alone) == [mixed]
+    assert alone.results[0].match == "partial" and alone.support == "partial"
+
+
+def _without_the_rule(monkeypatch) -> None:
+    monkeypatch.setattr(search_module, "protected_identifiers", lambda query: [])
+
+
+def _outcome(page: SearchPage) -> tuple[object, ...]:
+    return page.support, [(hit.assertion.id, hit.match) for hit in page.results]
+
+
+# Ordinary technical wording: the relevant record need not repeat the term or its casing.
+ORDINARY = [
+    {"content": "The club prints inventory sheets on a5 paper for the small binder."},
+    {"content": "A5 is also a road near the depot."},
+    {"content": "The build server is x86 and the binder label printer is offline."},
+    {"content": "Exports are written as UTF-8 text."},
+    {"content": "Pick the encoding that keeps Polish letters readable."},
+    {"content": "Checksums use SHA256."},
+    {"content": "The COVID-19 archive box is on the top shelf."},
+    {"content": "Archive boxes are labelled by year."},
+]
+
+
+async def test_ordinary_technical_terms_rank_as_before(integration_container, monkeypatch):
+    c = integration_container
+    await _seed(c, "ordinary-terms", ORDINARY)
+    await _embed(c)
+    queries = [
+        "A5 binder",
+        "x86 label printer",
+        "which encoding keeps letters readable, UTF-8",
+        "sha256 checksums",
+        "COVID-19 archive box",
+    ]
+    after = {q: _outcome(await c.search.search(q, purpose="maintenance")) for q in queries}
+    _without_the_rule(monkeypatch)
+    for query in queries:
+        assert _outcome(await c.search.search(query, purpose="maintenance")) == after[query], query
+
+
+async def test_exact_records_replace_candidates_instead_of_adding_them(
+    integration_container, monkeypatch
+):
+    c = integration_container
+    noise = [{"content": f"valve-x3 valve-x3 threshold reading {n}."} for n in range(120)]
+    ids = await _seed(c, "budget", [*noise, _facts("Valve-X3", 24)])
+    await _embed(c)
+    settings = c.settings.model_copy(update={"search_diagnostics": True})
+    search = SearchService(c.database.sessions, settings, c.embedder)
+
+    async def diagnostics() -> dict[str, object]:
+        with capture_logs() as logs:
+            await search.search("Valve-X3 threshold", limit=5, purpose="maintenance")
+        (event,) = [entry for entry in logs if entry["event"] == "search_diagnostics"]
+        rendered = repr(event)
+        assert "threshold" not in rendered and "alve" not in rendered
+        assert not any(str(ident) in rendered for ident in ids)
+        return event
+
+    after = await diagnostics()
+    _without_the_rule(monkeypatch)
+    before = await diagnostics()
+    assert after["candidates"] == before["candidates"]
+    assert after["identifiers"] == 1 and before["identifiers"] == 0
+    assert after["exact_added"] == after["displaced"] <= 25
+    assert after["text_vector_overlap"] == before["text_vector_overlap"]
+    # The one exact record is first, whether a channel had found it or it was added.
+    assert after["page_spelling"][0] == (2, 1)
+
+
+async def test_cursors_do_not_cross_ranking_versions(integration_container):
+    c = integration_container
+    ids = await _seed(c, "cursors", [_facts("Valve-X3", n) for n in range(4)])
+    filters = SearchFilters()
+    old_hash = _query_hash("Valve-X3", filters)
+    old = c.search._cursors.encode(Cursor(old_hash, 0.009, ids[0]))
+    with pytest.raises(InvalidCursorError):
+        await c.search.search("Valve-X3", cursor=old, purpose="maintenance")
+    # Rolled back, the previous code computes the old hash and refuses a new cursor.
+    page = await c.search.search("Valve-X3", limit=2, purpose="maintenance")
+    assert page.next_cursor
+    assert c.search._cursors.decode(page.next_cursor).query_hash != old_hash
+    assert all(0 < hit.score < 1 for hit in page.results)
+    # Queries without identifiers keep their cursors.
+    plain = c.search._cursors.encode(Cursor(_query_hash("threshold", filters), 0.009, ids[0]))
+    await c.search.search("threshold", cursor=plain, purpose="maintenance")
