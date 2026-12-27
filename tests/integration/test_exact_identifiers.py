@@ -7,6 +7,7 @@ rank 1 here is never a lucky semantic ordering.
 from uuid import UUID
 
 import pytest
+from sqlalchemy import func
 from structlog.testing import capture_logs
 
 from knowledge_vault.domain.models import SearchFilters, SearchPage
@@ -444,3 +445,28 @@ async def test_a_mixed_record_replaces_only_records_without_the_spelling(integra
     )
     page = await _text_only(c).search("valve-x3 threshold", limit=10, purpose="maintenance")
     assert _ids(page)[0] == ids[-1]
+
+
+async def test_recovery_order_puts_records_with_only_the_asked_spelling_first(
+    integration_container,
+):
+    c = integration_container
+    contents = [
+        "valve-x3 valve-x3 valve-x3 Valve-X3",
+        "valve-x3 and, separately, VALVE-X3",
+        # Other casings only inside longer tokens: still only the asked spelling.
+        "valve-x3 sits next to Valve-X30 and MyValve-x3.",
+        "valve-x3",
+    ]
+    ids = await _seed(c, "order", [{"content": text} for text in contents])
+    async with c.database.sessions() as session:
+        statement = c.search._exact_identifiers(
+            c.search.filtered(SearchFilters()),
+            ["valve-x3"],
+            func.websearch_to_tsquery("simple", "valve-x3"),
+            None,
+            c.settings.embedding_identity,
+        )
+        ordered = [row.id for row in await session.scalars(statement)]
+    assert set(ordered[:2]) == set(ids[2:])
+    assert set(ordered[2:]) == set(ids[:2])

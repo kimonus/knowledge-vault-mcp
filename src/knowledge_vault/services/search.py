@@ -15,6 +15,7 @@ from sqlalchemy import (
     case,
     cast,
     exists,
+    false,
     func,
     or_,
     select,
@@ -428,14 +429,19 @@ class SearchService:
             order.insert(0, distance.asc().nulls_last())
         mixed = []
         for folded in dict.fromkeys(identifier.lower() for identifier in identifiers):
-            pattern = whole_token_pattern(folded)
+            spelled = [identifier for identifier in identifiers if identifier.lower() == folded]
+            # Plain string functions first: the patterns run only on a record that still has
+            # these characters after the asked spellings are taken out of it.
+            rest: Any = AssertionRow.content
+            for identifier in spelled:
+                rest = func.replace(rest, identifier, " ")
             asked = [
                 func.regexp_count(AssertionRow.content, whole_token_pattern(identifier))
-                for identifier in identifiers
-                if identifier.lower() == folded
+                for identifier in spelled
             ]
-            any_case = func.regexp_count(AssertionRow.content, pattern, 1, "i")
-            mixed.append(any_case > sum(asked[1:], asked[0]))
+            any_case = func.regexp_count(AssertionRow.content, whole_token_pattern(folded), 1, "i")
+            remains = func.strpos(func.lower(rest), folded) > 0
+            mixed.append(case((remains, any_case > sum(asked[1:], asked[0])), else_=false()))
         return base.where(or_(*matches)).order_by(or_(*mixed), *order, AssertionRow.id)
 
     async def search(
