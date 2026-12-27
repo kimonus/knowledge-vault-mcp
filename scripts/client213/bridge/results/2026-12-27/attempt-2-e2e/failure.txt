@@ -1,0 +1,3 @@
+Harness setup error before any database, MCP server or model turn:
+RuntimeError: output directory must be outside the repository (scripts/quality_client_lab.py prepare_output).
+Counted as diagnostic attempt 2 of 3. Fix: lab recovery directory moved outside the checkout.

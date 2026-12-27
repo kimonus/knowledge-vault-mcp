@@ -1,0 +1,17 @@
+{
+  "total": 1,
+  "jobs_unfinished": 0,
+  "matching": [
+    {
+      "id": "839de6f7-d538-48d3-a5ee-566a497b4fb7",
+      "content": "Rehearsal value NV-b829399491697df0.",
+      "kind": "user_fact",
+      "origin": "user",
+      "embedding_state": "ready",
+      "has_embedding": true,
+      "dimensions": 384,
+      "norm": 1.0,
+      "row_md5": "a7451c0059a428be2f743ce30cf2f7d3"
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+2026-12-27T06:24:11.705621Z ERROR codex_app_server: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+2026-12-27T06:24:11.822571Z ERROR codex_core::tools::router: error=No execution environment is selected for this turn.
+2026-12-27T06:24:11.824215Z ERROR codex_core::tools::router: error=No execution environment is selected for this turn.

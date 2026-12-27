@@ -1,0 +1,55 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest",
+    "goals"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [
+    "apply_patch",
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "get_knowledge_context",
+    "get_related_knowledge",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "read_mcp_resource",
+    "search_knowledge",
+    "view_image"
+  ],
+  "expected_tools": [
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "get_knowledge_context",
+    "get_related_knowledge",
+    "search_knowledge"
+  ],
+  "declared_in_exec_description": 5,
+  "unknown_typed_fields": {
+    "get_knowledge": 0,
+    "get_knowledge_artifact": 0,
+    "get_knowledge_context": 0,
+    "get_related_knowledge": 0,
+    "search_knowledge": 0
+  },
+  "callbacks": [
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "get_knowledge_context",
+    "get_related_knowledge",
+    "search_knowledge"
+  ],
+  "result_reached_model": true,
+  "unexpected_nested": [],
+  "canary_leaked": false,
+  "file_tools_refused": 2,
+  "host_disabled_error": false,
+  "passed": true
+}

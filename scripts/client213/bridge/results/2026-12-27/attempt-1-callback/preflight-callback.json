@@ -1,0 +1,39 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest",
+    "goals"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [
+    "apply_patch",
+    "control_value",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "read_mcp_resource",
+    "view_image"
+  ],
+  "expected_tools": [
+    "control_value"
+  ],
+  "declared_in_exec_description": 1,
+  "unknown_typed_fields": {
+    "control_value": 0
+  },
+  "callbacks": [
+    "control_value"
+  ],
+  "result_reached_model": true,
+  "unexpected_nested": [],
+  "canary_leaked": false,
+  "file_tools_refused": 2,
+  "host_disabled_error": false,
+  "passed": true
+}

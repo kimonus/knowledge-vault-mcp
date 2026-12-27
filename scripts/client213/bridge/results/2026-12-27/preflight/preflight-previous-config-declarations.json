@@ -1,0 +1,3 @@
+{
+  "control_value": "declare const tools: { control_value(args: {}): Promise<unknown>; };"
+}

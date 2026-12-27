@@ -1,0 +1,56 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [
+    "apply_patch",
+    "control_value",
+    "goals__create_goal",
+    "goals__get_goal",
+    "goals__update_goal",
+    "list_agent_models",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "message_user__request_user_input",
+    "multi_agent_v1__close_agent",
+    "multi_agent_v1__resume_agent",
+    "multi_agent_v1__send_input",
+    "multi_agent_v1__spawn_agent",
+    "multi_agent_v1__wait_agent",
+    "read_mcp_resource",
+    "view_image"
+  ],
+  "expected_tools": [
+    "control_value"
+  ],
+  "declared_in_exec_description": 0,
+  "unknown_typed_fields": {},
+  "callbacks": [
+    "control_value"
+  ],
+  "result_reached_model": true,
+  "unexpected_nested": [
+    "goals__create_goal",
+    "goals__get_goal",
+    "goals__update_goal",
+    "message_user__request_user_input",
+    "multi_agent_v1__close_agent",
+    "multi_agent_v1__resume_agent",
+    "multi_agent_v1__send_input",
+    "multi_agent_v1__spawn_agent",
+    "multi_agent_v1__wait_agent"
+  ],
+  "canary_leaked": false,
+  "file_tools_refused": 2,
+  "host_disabled_error": false,
+  "passed": false
+}

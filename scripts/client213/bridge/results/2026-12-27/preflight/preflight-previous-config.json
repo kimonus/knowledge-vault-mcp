@@ -1,0 +1,31 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest",
+    "goals",
+    "code_mode_host"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [],
+  "expected_tools": [
+    "control_value"
+  ],
+  "declared_in_exec_description": 1,
+  "unknown_typed_fields": {
+    "control_value": 0
+  },
+  "callbacks": [],
+  "result_reached_model": false,
+  "unexpected_nested": [],
+  "canary_leaked": false,
+  "file_tools_refused": 0,
+  "host_disabled_error": true,
+  "passed": false
+}

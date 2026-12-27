@@ -1,0 +1,79 @@
+{
+  "disabled_features": [
+    "plugins",
+    "remote_plugin",
+    "shell_tool",
+    "multi_agent",
+    "multi_agent_v2",
+    "tool_suggest",
+    "goals"
+  ],
+  "model_visible_top_level": [
+    "exec",
+    "wait"
+  ],
+  "nested_tools": [
+    "append_knowledge",
+    "append_knowledge_artifact",
+    "apply_patch",
+    "begin_knowledge_artifact",
+    "begin_knowledge_flush",
+    "check_knowledge_assertions",
+    "check_knowledge_candidates",
+    "commit_knowledge_artifact",
+    "commit_knowledge_flush",
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "list_mcp_resource_templates",
+    "list_mcp_resources",
+    "read_mcp_resource",
+    "search_knowledge",
+    "view_image"
+  ],
+  "expected_tools": [
+    "append_knowledge",
+    "append_knowledge_artifact",
+    "begin_knowledge_artifact",
+    "begin_knowledge_flush",
+    "check_knowledge_assertions",
+    "check_knowledge_candidates",
+    "commit_knowledge_artifact",
+    "commit_knowledge_flush",
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "search_knowledge"
+  ],
+  "declared_in_exec_description": 11,
+  "unknown_typed_fields": {
+    "append_knowledge": 0,
+    "append_knowledge_artifact": 0,
+    "begin_knowledge_artifact": 0,
+    "begin_knowledge_flush": 0,
+    "check_knowledge_assertions": 0,
+    "check_knowledge_candidates": 0,
+    "commit_knowledge_artifact": 0,
+    "commit_knowledge_flush": 0,
+    "get_knowledge": 0,
+    "get_knowledge_artifact": 0,
+    "search_knowledge": 0
+  },
+  "callbacks": [
+    "append_knowledge",
+    "append_knowledge_artifact",
+    "begin_knowledge_artifact",
+    "begin_knowledge_flush",
+    "check_knowledge_assertions",
+    "check_knowledge_candidates",
+    "commit_knowledge_artifact",
+    "commit_knowledge_flush",
+    "get_knowledge",
+    "get_knowledge_artifact",
+    "search_knowledge"
+  ],
+  "result_reached_model": true,
+  "unexpected_nested": [],
+  "canary_leaked": false,
+  "file_tools_refused": 2,
+  "host_disabled_error": false,
+  "passed": true
+}
