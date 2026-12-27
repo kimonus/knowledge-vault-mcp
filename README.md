@@ -189,6 +189,8 @@ sha256sum -c SHA256SUMS
 helm upgrade --install knowledge-vault ./knowledge-vault-*.tgz -n knowledge-vault --create-namespace -f /path/to/operator-values.yaml -f images.yaml --wait
 ```
 
+For an existing installation, first [check that only the images would change](docs/runbooks/minikube.md#upgrade-inputs).
+
 Existing operator Secrets, configuration and migration/backup prerequisites remain required; see the [Minikube runbook](docs/runbooks/minikube.md). Use the same release name and namespace as the existing deployment. Main delivery currently targets linux/amd64; formal multi-platform tagged distribution remains separate. No manual version bump, tag or GitHub Release is required. Roll back to a previous verified bundle or Helm revision only after checking database compatibility. Do not deploy from an incomplete or failed delivery run.
 
 ## Community and releases

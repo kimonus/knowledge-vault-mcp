@@ -693,6 +693,7 @@
     },
     "secretRef": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "existingSecret"
       ],
@@ -710,6 +711,7 @@
     },
     "databaseRef": {
       "type": "object",
+      "additionalProperties": false,
       "required": [
         "existingSecret",
         "urlKey"

@@ -208,9 +208,9 @@ cannot remove the fixed explicit-trigger, secret/transcript exclusion, idempoten
 readback rules. These are client instructions; server authorization and validation remain enforced
 independently. Restrict edits to trusted operators; no MCP tool can update this policy.
 
-Use the release's existing complete operator values file so unrelated deployment settings are
-preserved. Build/load the new application image and pin it in that file before the first upgrade
-that introduces these settings. In production, first take a
+Use the release's private operator values file so unrelated deployment settings are preserved, and
+check it as described under [upgrade inputs](#upgrade-inputs). For a locally built image, pin it
+before the first upgrade that introduces these settings. In production, first take a
 [pre-upgrade recovery point](backup-restore.md#pre-upgrade-recovery-point). Render and validate before upgrading:
 
 ```bash
@@ -236,6 +236,46 @@ history or guarantee that an LLM extracted every detail; the commit result confi
 and tells the client which records to read back.
 
 ## Upgrade and removal
+
+### Upgrade inputs
+
+Keep your settings in one private values file that holds only what you override, and never image
+references. Keep a copy outside the machine and the cluster. Take images and the chart from one
+[delivery bundle](../../README.md#development-and-delivery) after verifying its signature and
+checksums; a chart version alone does not say which commit a chart came from.
+
+Before upgrading, require that nothing but the images changes (needs Python 3.12+ and PyYAML):
+
+```bash
+python3 scripts/helm_upgrade_check.py --release RELEASE --namespace NAMESPACE \
+  --chart BUNDLE/knowledge-vault-VERSION.tgz \
+  -f /OPERATOR/values.yaml --images BUNDLE/images.yaml
+```
+
+Exit status `0` allows the upgrade, `1` lists differing objects and fields (never their values),
+`2` means nothing was compared. After reviewing intended differences, rerun with
+`--accept FINGERPRINT`. Then take the
+[pre-upgrade recovery point](backup-restore.md#pre-upgrade-recovery-point) and upgrade with the
+same files:
+
+```bash
+helm upgrade RELEASE BUNDLE/knowledge-vault-VERSION.tgz -n NAMESPACE --reset-values \
+  -f /OPERATOR/values.yaml -f BUNDLE/images.yaml
+```
+
+The check compares with what Helm last applied. It does not see `kubectl` edits of live objects,
+resources you apply outside the release, or Secret contents; see
+[ADR 0015](../decisions/0015-operator-configuration.md).
+
+**Lost values file.** Start from `helm get values RELEASE -n NAMESPACE` (user-supplied values, not
+`--all`), delete `image`, `backupImage` and `dashboard.image`, and run the check until it reports no
+other differences. The output can name private hosts and principals: write it with `umask 077`.
+
+**Lost cluster.** Use the private file and the bundle. There is no release to compare with, so
+compare with a manifest and hooks saved after the last upgrade by passing `--baseline` for each:
+`helm get manifest` and `helm get hooks`.
+
+### Migrations and removal
 
 Run the migration checks before upgrading. Never delete the PostgreSQL PVC, PV, namespace, or
 underlying storage until an encrypted off-host backup has been restored successfully into a
