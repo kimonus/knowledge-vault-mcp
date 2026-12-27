@@ -63,6 +63,7 @@ from knowledge_vault.services.identifiers import (
     Spelling,
     exact_before_conflicting,
     protected_identifiers,
+    replace_with_exact,
     spelling,
     whole_token_pattern,
 )
@@ -400,7 +401,11 @@ class SearchService:
         query_vector: list[float] | None,
         embedding_identity: str,
     ) -> Select[tuple[AssertionRow]]:
-        """Records in scope that contain a requested spelling exactly, as a whole token."""
+        """Records in scope that contain a requested spelling exactly, as a whole token.
+
+        Those with no other casing of a requested identifier come first, so a limit cannot spend
+        itself on mixed records while one with only the asked spelling is left out.
+        """
         # The full-text index narrows to the case-folded matches; the pattern keeps exact ones.
         matches = [
             and_(
@@ -421,7 +426,17 @@ class SearchService:
                 )
             )
             order.insert(0, distance.asc().nulls_last())
-        return base.where(or_(*matches)).order_by(*order, AssertionRow.id)
+        mixed = []
+        for folded in dict.fromkeys(identifier.lower() for identifier in identifiers):
+            pattern = whole_token_pattern(folded)
+            asked = [
+                func.regexp_count(AssertionRow.content, whole_token_pattern(identifier))
+                for identifier in identifiers
+                if identifier.lower() == folded
+            ]
+            any_case = func.regexp_count(AssertionRow.content, pattern, 1, "i")
+            mixed.append(any_case > sum(asked[1:], asked[0]))
+        return base.where(or_(*matches)).order_by(or_(*mixed), *order, AssertionRow.id)
 
     async def search(
         self,
@@ -621,18 +636,16 @@ class SearchService:
         added: set[UUID] = set()
         displaced = 0
         if identifiers:
-            # The exact records take the places of the lowest-ranked others, so the number of
-            # candidates is what the text and vector channels produced, never more.
-            droppable = [item.item for item in fused if not spellings[item.item].exact]
-            exact_rows = exact_rows[: len(droppable)]
-            displaced = len(exact_rows)
-            dropped = set(droppable[len(droppable) - displaced :])
+            # Recovered records take the places of weaker ones, so the number of candidates is
+            # what the text and vector channels produced, never more.
             for row in exact_rows:
                 rows_by_id[row.id] = row
                 spellings[row.id] = spelling(row.content, identifiers)
-                added.add(row.id)
-            candidates = [item.item for item in fused if item.item not in dropped]
-            candidates += [row.id for row in exact_rows]
+            candidates, entered = replace_with_exact(
+                [item.item for item in fused], [row.id for row in exact_rows], spellings
+            )
+            added.update(entered)
+            displaced = len(entered)
             ordered = exact_before_conflicting(candidates, spellings)
             if ordered != [item.item for item in fused]:
                 # The score is a rank position only, and has to fall with position for cursors.

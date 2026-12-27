@@ -91,6 +91,40 @@ def spelling(content: str, identifiers: Sequence[str]) -> Spelling:
     return Spelling(exact, other_case, wrong_only, mentioned)
 
 
+def replace_with_exact[T: Hashable](
+    ranked: Sequence[T], incoming: Sequence[T], spellings: Mapping[T, Spelling]
+) -> tuple[list[T], list[T]]:
+    """Give recovered exact records the places of the lowest-ranked weaker ones.
+
+    `incoming` comes strongest precedence first. Each one takes the place of a retained record
+    of strictly lower precedence, so a record with only the asked spelling can replace a mixed
+    one, and a mixed one can never replace it. The number of records does not change.
+    Returns the new ranking and the records that entered it.
+    """
+
+    def strength(item: T) -> int:
+        level = spellings[item].level
+        return -1 if level is None else level
+
+    kept = list(ranked)
+    added: list[T] = []
+    for item in incoming:
+        victim = next(
+            (
+                i
+                for i in range(len(kept) - 1, -1, -1)
+                if kept[i] not in added and strength(kept[i]) < strength(item)
+            ),
+            None,
+        )
+        if victim is None:
+            continue
+        del kept[victim]
+        kept.append(item)
+        added.append(item)
+    return kept, added
+
+
 def exact_before_conflicting[T: Hashable](
     ranked: Sequence[T], spellings: Mapping[T, Spelling]
 ) -> list[T]:

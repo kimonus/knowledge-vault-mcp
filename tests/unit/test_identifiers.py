@@ -8,6 +8,7 @@ from knowledge_vault.services.identifiers import (
     MAX_IDENTIFIERS,
     exact_before_conflicting,
     protected_identifiers,
+    replace_with_exact,
     spelling,
     whole_token_pattern,
 )
@@ -101,6 +102,41 @@ def test_exact_records_rise_only_past_conflicting_ones():
         "exact": "valve-x3 limit",
     }
     assert _order(records, ["valve-x3"]) == ["answer", "exact", "mixed", "wrong", "note"]
+
+
+def _replace(ranked: list[str], incoming: list[str], records: dict[str, str]):
+    spellings = {name: spelling(text, ["valve-x3"]) for name, text in records.items()}
+    return replace_with_exact(ranked, incoming, spellings)
+
+
+RECOVERY = {
+    "note": "unrelated",
+    "wrong": "Valve-X3",
+    "mixed": "valve-x3 Valve-X3",
+    "mixed2": "valve-x3, not VALVE-X3",
+    "pure": "valve-x3",
+    "pure2": "valve-x3 again",
+}
+
+
+@pytest.mark.parametrize(
+    ("ranked", "incoming", "result"),
+    [
+        # A pure record replaces the lowest mixed one when nothing weaker is retained.
+        (["mixed", "mixed2"], ["pure"], ["mixed", "pure"]),
+        # A mixed record never replaces a pure or an equally mixed one.
+        (["pure", "mixed"], ["mixed2"], ["pure", "mixed"]),
+        (["pure", "wrong"], ["mixed"], ["pure", "mixed"]),
+        (["mixed", "note"], ["mixed2"], ["mixed", "mixed2"]),
+        # Lowest-ranked weaker record first; a recovered record is not replaced again.
+        (["note", "pure2", "mixed"], ["pure", "mixed2"], ["pure2", "pure", "mixed2"]),
+    ],
+)
+def test_recovery_replaces_only_weaker_records(ranked, incoming, result):
+    candidates, added = _replace(ranked, incoming, RECOVERY)
+    assert candidates == result
+    assert len(candidates) == len(ranked)
+    assert added == [item for item in result if item not in ranked]
 
 
 def test_the_number_of_identifiers_alone_moves_nothing():

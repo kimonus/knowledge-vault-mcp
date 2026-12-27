@@ -23,9 +23,9 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
-- Search no longer ranks a differently-cased technical identifier above the exact one: an exact
-  record never ranks below a conflicting one, and a record with only another casing is labelled
-  `partial`. No migration or reindex. Cursors of queries that name such an identifier are refused
+- Search no longer ranks a differently-cased technical identifier above the exact one: among
+  ranked candidates an exact record never ranks below a conflicting one, and a record with only
+  another casing is labelled `partial`. This does not guarantee that every exact record is found. No migration or reindex. Cursors of queries that name such an identifier are refused
   across this change; restart from the first page.
 
 ### Added

@@ -83,9 +83,10 @@ async def test_exact_case_is_first_in_both_directions(integration_container, fir
                 page = await search.search(query, purpose="maintenance")
                 assert _ids(page)[0] == expected, query
                 assert page.results[0].match != "semantic", query
-        # Naming both asks about the relationship.
+        # Naming both is no casing conflict, so no order among the three is promised.
         page = await search.search(f"{first} {second}", purpose="maintenance")
-        assert _ids(page)[0] == both
+        assert set(_ids(page)) == {upper, lower, both}
+        assert "partial" not in [hit.match for hit in page.results]
 
 
 async def test_eligibility_does_not_depend_on_the_candidate_pool(integration_container):
@@ -398,3 +399,48 @@ async def test_cursors_do_not_cross_ranking_versions(integration_container):
     # Queries without identifiers keep their cursors.
     plain = c.search._cursors.encode(Cursor(_query_hash("threshold", filters), 0.009, ids[0]))
     await c.search.search("threshold", cursor=plain, purpose="maintenance")
+
+
+# More than the 50 candidates each channel returns at limit 10, and more than the 25 recovered.
+def _crowd(n: int = 120) -> list[dict[str, object]]:
+    return [
+        {"content": f"valve-x3 Valve-X3 valve-x3 threshold differ, relationship {i}."}
+        for i in range(n)
+    ]
+
+
+@pytest.mark.parametrize("hybrid", [False, True])
+async def test_mixed_records_cannot_crowd_out_the_pure_one(integration_container, hybrid):
+    c = integration_container
+    ids = await _seed(c, "mixed-crowd", [*_crowd(), _facts("valve-x3", 36)])
+    # Exact and pure, but outside the mandatory filter.
+    foreign = await _seed(c, "foreign", [{**_facts("valve-x3", 99), "kind": "decision"}])
+    if hybrid:
+        await _embed(c)
+    settings = c.settings.model_copy(
+        update={"search_diagnostics": True, "embeddings_enabled": hybrid}
+    )
+    search = SearchService(c.database.sessions, settings, c.search._embedder if hybrid else None)
+    filters = SearchFilters(kinds=["configuration"])
+    with capture_logs() as logs:
+        page = await search.search("valve-x3 threshold", filters, limit=10, purpose="maintenance")
+    assert _ids(page)[0] == ids[-1]
+    assert foreign[0] not in _ids(page)
+    assert set(_ids(page)[1:]) <= set(ids[:-1])
+    (event,) = [entry for entry in logs if entry["event"] == "search_diagnostics"]
+    assert event["page_spelling"][:2] == [2, 1]
+    assert event["exact_added"] == event["displaced"]
+    if not hybrid:
+        assert (event["candidates"], event["exact_added"]) == (50, 1)
+    else:
+        assert event["candidates"] <= 100
+
+
+async def test_a_mixed_record_replaces_only_records_without_the_spelling(integration_container):
+    c = integration_container
+    noise = [{"content": f"Valve-X3 Valve-X3 threshold reading {n}."} for n in range(60)]
+    ids = await _seed(
+        c, "mixed-recovery", [*noise, {"content": "valve-x3 and Valve-X3 differ in threshold."}]
+    )
+    page = await _text_only(c).search("valve-x3 threshold", limit=10, purpose="maintenance")
+    assert _ids(page)[0] == ids[-1]
