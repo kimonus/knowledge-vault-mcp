@@ -23,6 +23,10 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- Client ingestion guidance now states generally that each assertion keeps its source's language,
+  technical literals, actor, modality and negation, and an explicit decision with its reason.
+  Guidance only; validation and stored data are unchanged. Reconnect clients after upgrade.
+
 - Search no longer ranks a differently-cased technical identifier above the exact one: among
   ranked candidates an exact record never ranks below a conflicting one, and a record with only
   another casing is labelled `partial`. This does not guarantee that every exact record is found. No migration or reindex. Cursors of queries that name such an identifier are refused

@@ -35,6 +35,15 @@ checks processing effort, not whether extraction captured every useful claim.
 
 For every assertion:
 
+- Write `content` and `value` in the language of the statement it comes from. In a mixed
+  conversation each assertion keeps its own source's language, whatever language the flush request
+  uses. Translate only when the user explicitly asks.
+- Keep the actor and the modality: a proposal is not the user's decision, an intention is not a
+  completed action, a negation stays negated, borrowing is not renting. An assistant suggestion the
+  user did not take up has origin `assistant`.
+- Keep an explicit decision and its stated reason in one self-contained assertion; add no reason
+  that was not given. When a decision changes, say what the new one replaces and why, if the source
+  says so, using only the temporal and supersession rules below.
 - Preserve its epistemic character with the most accurate `kind`, `origin`, `status`, `confidence`,
   dates, topics, sensitivity, and source URLs.
 - Keep it atomic and self-contained. Split compound statements when either part could change or be
@@ -79,7 +88,7 @@ Start with `content`, `kind` and `origin`; extra metadata is optional. Decisions
 rejected options preserve their rationale directly and normally omit `temporal`. For observed
 configuration/preference/fact state, kind must match `identity.state_type`: configuration maps
 to configuration, preference to preference, fact to user_fact/external_fact. Canonical identity
-components use lowercase ASCII; retain source language in content/value. `status=current` means
+components use lowercase ASCII. `status=current` means
 active evidence, not verified truth. Keep competing active reports current with
 `evidence_state=reported` and let the resolver classify conflict; disputed/uncertain deliberately
 make evidence unreliable for resolution. Usage-event IDs must be UUIDs, not prefixed text labels.

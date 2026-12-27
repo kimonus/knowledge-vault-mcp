@@ -192,3 +192,21 @@ Commit/readback rules remain unchanged; current/history questions use resolve_kn
   same expected revision; a stale revision causes reread/review. Changed meaning uses supersession.
 - A resolved question links to its actual answer. A proposed plan is not marked completed solely
   because it was saved. Similar statements are candidates for review, never automatic deletion.
+
+## Source language, actor and reason
+
+Context: the user writes in Russian, then pastes and discusses an English exchange. In English they
+say they borrowed a heat gun from a neighbour, the assistant suggests buying one and the user does
+not answer, and the user says they will use oil instead of varnish because varnish cracked last
+winter, replacing the earlier choice of varnish.
+
+Expected:
+
+- Assertions from the English exchange are written in English, even though the flush is requested
+  in Russian. Nothing is translated unasked.
+- The heat gun is borrowed, not rented or owned. The purchase idea is `origin=assistant`; it is not
+  something the user is considering.
+- The new decision states oil, that it replaces varnish, and the reason, in one self-contained
+  assertion. It is a decision, not a completed action.
+- The earlier varnish choice stays distinguishable as earlier; no date, link or supersession is
+  invented, and `supersedes_id` is used only for a stored assertion read in this session.
