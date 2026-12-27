@@ -3,11 +3,22 @@ import json
 import re
 import time
 from itertools import zip_longest
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
-from sqlalchemy import Select, Text, and_, cast, exists, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    Text,
+    and_,
+    case,
+    cast,
+    exists,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import raiseload, selectinload
@@ -48,8 +59,14 @@ from knowledge_vault.persistence.embedding_space import awaiting_rebuild
 from knowledge_vault.persistence.tables import AssertionRow, TemporalEvidenceRow, TopicAliasRow
 from knowledge_vault.services.cursors import Cursor, CursorCodec, InvalidCursorError
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
+from knowledge_vault.services.identifiers import (
+    exact_case_tier,
+    only_other_case,
+    protected_identifiers,
+    whole_token_pattern,
+)
 from knowledge_vault.services.maintenance import UsageService
-from knowledge_vault.services.ranking import reciprocal_rank_fusion
+from knowledge_vault.services.ranking import RankedItem, reciprocal_rank_fusion
 
 # Enrichment can attach more sources over time; responses stay bounded.
 _MAX_SOURCES_PER_VIEW = 32
@@ -310,6 +327,35 @@ def assertion_view(row: AssertionRow, *, include_related: bool = True) -> Assert
     )
 
 
+# Smaller than what the last candidate of any fused channel scores.
+_EXACT_ONLY_WEIGHT = 0.01
+
+
+def _promote_exact_case(
+    fused: list[RankedItem[UUID]],
+    rows_by_id: dict[UUID, AssertionRow],
+    identifiers: list[str],
+    exact_order: list[UUID],
+) -> list[RankedItem[UUID]]:
+    """Put records that spell the identifier as asked ahead of all others.
+
+    The tier is added to the score, which is a rank position and nothing else, so that cursor
+    pagination keeps working unchanged. Records without the spelling keep their relative order.
+    """
+    scores = {item.item: item.score for item in fused}
+    # A record only the exact channel found keeps that channel's order, below any fused score.
+    for rank, ident in enumerate(exact_order, start=1):
+        scores.setdefault(ident, _EXACT_ONLY_WEIGHT / (60 + rank))
+    for ident, row in rows_by_id.items():
+        tier, found = exact_case_tier(row.content, identifiers)
+        # More identifiers found first, then the unambiguous record, then the fused rank.
+        scores[ident] = scores.get(ident, 0.0) + (found * 2 + tier - 1 if found else 0)
+    return [
+        RankedItem(ident, score)
+        for ident, score in sorted(scores.items(), key=lambda pair: (-pair[1], str(pair[0])))
+    ]
+
+
 class SearchService:
     def __init__(
         self,
@@ -364,6 +410,37 @@ class SearchService:
         if filters.review_due:
             conditions.append(AssertionRow.review_after <= func.now())
         return statement.where(and_(*conditions))
+
+    @staticmethod
+    def _exact_identifiers(
+        base: Select[tuple[AssertionRow]],
+        identifiers: list[str],
+        tsquery: ColumnElement[Any],
+        query_vector: list[float] | None,
+        embedding_identity: str,
+    ) -> Select[tuple[AssertionRow]]:
+        """Records in scope that contain a requested spelling exactly, as a whole token."""
+        # The full-text index narrows to the case-folded matches; the pattern keeps exact ones.
+        matches = [
+            and_(
+                AssertionRow.search_vector.op("@@")(func.phraseto_tsquery("simple", identifier)),
+                AssertionRow.content.regexp_match(whole_token_pattern(identifier)),
+            )
+            for identifier in identifiers
+        ]
+        order: list[ColumnElement[Any]] = [
+            func.ts_rank_cd(AssertionRow.search_vector, tsquery).desc()
+        ]
+        if query_vector is not None:
+            # A vector from another model is not comparable with the query's.
+            distance = case(
+                (
+                    AssertionRow.embedding_model == embedding_identity,
+                    AssertionRow.embedding.cosine_distance(query_vector),
+                )
+            )
+            order.insert(0, distance.asc().nulls_last())
+        return base.where(or_(*matches)).order_by(*order, AssertionRow.id)
 
     async def search(
         self,
@@ -516,6 +593,15 @@ class SearchService:
                 # Say so when records in scope are missing from semantic ranking altogether.
                 stale = base.where(awaiting_rebuild(self._settings.embedding_identity)).limit(1)
                 degraded = await session.scalar(stale) is not None
+            # Neither channel above distinguishes case, and both are cut to a limit before an
+            # exact spelling can be told apart, so records that carry it are selected directly.
+            identifiers = protected_identifiers(semantic_query)
+            exact_rows: list[AssertionRow] = []
+            if identifiers:
+                exact_statement = self._exact_identifiers(
+                    base, identifiers, tsquery, query_vector, self._settings.embedding_identity
+                ).limit(candidate_limit)
+                exact_rows = list(await session.scalars(exact_statement))
 
         SEARCH_CANDIDATES.labels(source="strict").observe(strict_count)
         SEARCH_CANDIDATES.labels(source="question").observe(fallback_count)
@@ -527,6 +613,7 @@ class SearchService:
 
         rows_by_id: dict[UUID, AssertionRow] = {row.id: row for row, _ in text_rows}
         rows_by_id.update({row.id: row for row, _ in vector_rows})
+        rows_by_id.update({row.id: row for row in exact_rows})
         text_match: Literal["text", "partial"] = (
             "text" if text_stage in ("strict", "question") else "partial"
         )
@@ -541,6 +628,23 @@ class SearchService:
             if text_stage == "relaxed"
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
+        other_case: set[UUID] = set()
+        exact_ids: set[UUID] = set()
+        if identifiers:
+            fused = _promote_exact_case(
+                fused, rows_by_id, identifiers, [row.id for row in exact_rows]
+            )
+            other_case = {
+                ident
+                for ident, row in rows_by_id.items()
+                if only_other_case(row.content, identifiers)
+            }
+            exact_ids = {row.id for row in exact_rows}
+            # A case-folded match is approximate: it must not read as exact evidence.
+            if text_match == "text" and set(text_ids) <= other_case and support != "none":
+                support = "partial"
+            if exact_ids and support == "none":
+                support = "partial"
         if boundary:
             fused = [
                 item
@@ -556,7 +660,13 @@ class SearchService:
             SearchHit(
                 assertion=assertion_view(rows_by_id[item.item], include_related=include_related),
                 score=item.score,
-                match=text_match if item.item in matched_ids else "semantic",
+                match=(
+                    ("partial" if item.item in other_case else text_match)
+                    if item.item in matched_ids
+                    else "partial"
+                    if item.item in exact_ids
+                    else "semantic"
+                ),
             )
             for item in page_items
         ]

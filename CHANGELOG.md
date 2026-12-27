@@ -21,6 +21,12 @@ Until then semantic search returns nothing for existing assertions and reports
 - Raise default per-principal read and write rate limits to 300 and 120 calls per minute;
   explicit environment overrides and the admin limit remain unchanged.
 
+### Fixed
+
+- Search no longer ranks a differently-cased technical identifier above the exact one: records
+  with the requested spelling rank first, and another casing alone is labelled `partial`. No
+  migration or reindex is needed. `score` of such hits can exceed 1; it remains a rank position.
+
 ### Added
 
 - Add optional MCP assertion preflight, safe rejection reasons and per-stage ingestion metrics.

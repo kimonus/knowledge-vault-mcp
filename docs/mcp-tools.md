@@ -403,9 +403,18 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   subject-term text query. A keyword query of one to three terms that still matches nothing may
   match word beginnings; questions, identifiers with digits, quoted, Boolean and exclusion
   queries never do. `-word` and `-"a phrase"` exclude records from text and semantic ranking.
+  Technical identifiers are matched by case. A token in backticks, or one that starts with a
+  letter or `_` and contains a digit or `_` (`Valve-X3`, `MAX_RETRIES`, `A5`), is protected:
+  records in scope that contain that exact spelling as a whole token rank first, ahead of those
+  that also carry another casing of it. Nothing is filtered out. A record that has only another
+  casing is labelled `partial`, not `text`. Ordinary words stay case-insensitive. At most five
+  identifiers per query are considered, and only assertion content is checked, not topics.
+  Among several records with the same spelling, ordering is the usual hybrid ranking; the exact
+  spelling says nothing about which property a record answers.
   Use `resolve_knowledge_state` for classified current or historical state.
 - Lexical support. The page's `support` describes the selected text candidate channel for the
-  query before pagination: `matched` (strict or question fallback), `partial` (prefix or relaxed),
+  query before pagination: `matched` (strict or question fallback), `partial` (prefix, relaxed, or
+  an identifier matched outside those or only in another casing),
   `none` (no lexical support). Each result's `match` is `text` or `partial` if selected by
   that channel, otherwise `semantic`. A semantic result may share query words: the selected text
   candidate list is bounded and does not include every lexical match. Neither label verifies factual
