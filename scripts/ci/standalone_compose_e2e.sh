@@ -119,6 +119,41 @@ if [ "${KV_TEST_FULL_PROFILE:-}" = 1 ]; then
     export KV_MODEL_MANIFEST="$tmp/synthetic-model/model.json"
     KV_MODEL_ID=$(sha256sum "$KV_MODEL_MANIFEST" | cut -d ' ' -f 1)
     export KV_MODEL_ID
+    # Exercise the actual lazy provider in a fresh CPU-limited container, with
+    # no external model or database. Compare with an explicit one-thread override.
+    thread_probe() {
+        docker run --rm --cpus=2 --network none --read-only --tmpfs /tmp:mode=1777 \
+          --cap-drop ALL --security-opt no-new-privileges \
+          --mount "type=bind,src=$KV_MODEL_DIR,dst=/model,readonly" \
+          --env HF_HUB_OFFLINE=1 --env TRANSFORMERS_OFFLINE=1 --env HF_HOME=/tmp/huggingface \
+          "$@" --entrypoint python "$KV_APP_IMAGE" -c '
+import asyncio, json, os
+from knowledge_vault.embeddings.providers import SentenceTransformerProvider
+
+vectors = asyncio.run(SentenceTransformerProvider("/model", 384).embed(["fixture router"]))
+import torch
+expected = min(2, len(os.sched_getaffinity(0)))
+if os.environ["KV_TEST_OVERRIDE"] == "1":
+    expected = 1
+assert int(os.environ["OMP_NUM_THREADS"]) == expected
+assert torch.get_num_threads() == expected
+assert len(vectors) == 1 and len(vectors[0]) == 384
+print(json.dumps(vectors[0]))
+'
+    }
+    thread_probe --env KV_TEST_OVERRIDE=0 > "$tmp/threads-default.json"
+    thread_probe --env KV_TEST_OVERRIDE=1 --env OMP_NUM_THREADS=1 > "$tmp/threads-one.json"
+    uv run python - "$tmp/threads-default.json" "$tmp/threads-one.json" <<'PY'
+import json
+import math
+import sys
+
+with open(sys.argv[1]) as first, open(sys.argv[2]) as second:
+    a, b = json.load(first), json.load(second)
+cosine = sum(x*y for x, y in zip(a, b, strict=True)) / (math.hypot(*a) * math.hypot(*b))
+assert cosine >= 0.99999, cosine
+print("CPU quota and explicit override: synthetic embedding cosine parity passed")
+PY
 fi
 sh "$root/deploy/standalone/check-config.sh"
 compose up -d db

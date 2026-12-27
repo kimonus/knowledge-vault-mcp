@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 
 from knowledge_vault.domain.enums import AssertionStatus, EmbeddingState
 from knowledge_vault.domain.models import AssertionInput, SearchFilters
+from knowledge_vault.embeddings.identity import embedding_identity
 from knowledge_vault.embeddings.providers import DeterministicFakeProvider
 from knowledge_vault.persistence.tables import (
     AssertionRow,
@@ -351,7 +352,8 @@ async def test_rebuild_is_repeatable_and_models_do_not_mix(integration_container
     )
     current = worker_for(container)
     assert await current.process_once() == 2
-    model = container.settings.embedding_model
+    model = container.settings.embedding_identity
+    model_b_id = embedding_identity("model-b")
 
     # Rerunning for the current model requeues instead of violating the unique constraint.
     assert await current.enqueue_rebuild(model) == 2
@@ -360,7 +362,7 @@ async def test_rebuild_is_repeatable_and_models_do_not_mix(integration_container
     assert await count(container, AssertionRow, AssertionRow.embedding_state == "ready") == 2
 
     # Jobs for another model are left for a worker configured with that model.
-    assert await current.enqueue_rebuild("model-b") == 2
+    assert await current.enqueue_rebuild(model_b_id) == 2
     assert await current.process_once() == 0
     model_b = worker_for(
         container,
@@ -368,7 +370,7 @@ async def test_rebuild_is_repeatable_and_models_do_not_mix(integration_container
         embedding_model="model-b",
     )
     assert await model_b.process_once() == 2
-    assert await count(container, AssertionRow, AssertionRow.embedding_model == "model-b") == 2
+    assert await count(container, AssertionRow, AssertionRow.embedding_model == model_b_id) == 2
 
     # The API still configured for the original model must not compare against model-b vectors.
     async with container.database.sessions() as session:
@@ -391,7 +393,7 @@ async def test_rebuild_is_repeatable_and_models_do_not_mix(integration_container
         async def embed(self, texts: list[str]) -> list[list[float]]:
             raise RuntimeError("down")
 
-    await model_b.enqueue_rebuild("model-b")
+    await model_b.enqueue_rebuild(model_b_id)
     failing = worker_for(
         container, provider=Failing(), embedding_model="model-b", embedding_max_attempts=1
     )

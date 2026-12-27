@@ -8,6 +8,11 @@ stable release.
 
 ## [Unreleased]
 
+**Action required on upgrade when embeddings are enabled: rebuild all embeddings.** See
+[the embedding runbook](docs/runbooks/embeddings.md#upgrade-to-the-tokenizer-jsonv1-identity).
+Until then semantic search returns nothing for existing assertions and reports
+`embedding_degraded`.
+
 ### Changed
 
 - Route CI checks by candidate changes, parallelize image/backup validation, and require
@@ -16,13 +21,37 @@ stable release.
 - Raise default per-principal read and write rate limits to 300 and 120 calls per minute;
   explicit environment overrides and the admin limit remain unchanged.
 
+### Fixed
+
+- Search no longer ranks a differently-cased technical identifier above the exact one: among
+  ranked candidates an exact record never ranks below a conflicting one, and a record with only
+  another casing is labelled `partial`. This does not guarantee that every exact record is found. No migration or reindex. Cursors of queries that name such an identifier are refused
+  across this change; restart from the first page.
+
 ### Added
 
 - Add optional MCP assertion preflight, safe rejection reasons and per-stage ingestion metrics.
 - Explain provenance and verification prerequisites in client-visible instructions and schemas.
+- Search results say what stored words support: page `support` and per-result `match`; the
+  compatibility `search` tool marks unverified candidates in the title.
+- Opt-in content-free `search_diagnostics` logging (`config.searchDiagnostics`).
 
 ### Fixed
 
+- Clarify that lexical search support describes candidate selection, not factual verification
+  or absence of knowledge (#211).
+- Bound embedding inference OpenMP defaults to readable container CPU quotas,
+  preserving explicit operator overrides (#206).
+
+- Tokenize with the model's `tokenizer.json`. For snapshots of the default multilingual model
+  whose `tokenizer_config.json` names no tokenizer class (upstream revisions before `e8f8c211`),
+  the library loader replaced the Unigram tokenizer with a WordPiece one that mapped much
+  non-English text to the unknown token. A model whose loaded tokenizer algorithm differs from its `tokenizer.json` and is
+  not a validated snapshot, or that has neither `tokenizer.json` nor `vocab.txt`, is now refused.
+- Store vectors and jobs under `<model>#tokenizer-json-v1` instead of the model name, so vectors
+  of the previous inference path are never compared with corrected ones. During a rebuild search
+  reports `embedding_degraded`, candidate checking also matches unrebuilt records by words, and
+  statistics (`embeddings_awaiting_rebuild`) and the watchdog report the remaining records.
 - Separate ingestion identity from the historical normalized content fingerprint; preserve
   original technical wording, scopes, omission semantics and safer repeat metadata handling.
   Migration 0008 requires stopped writers and drained/aborted staging; previous writer versions
@@ -30,6 +59,8 @@ stable release.
 - Invalidate stale maintenance revisions when ingestion enriches sources or links evidence;
   preserve ignored-field diagnostics and require readback on temporal evidence replay.
 
+- Short keyword queries that matched nothing may match word beginnings (#183), and `-word`
+  exclusions now apply to semantic ranking too, not only to text ranking.
 - Accept GHCR's singular blob upload route while retaining repository and host checks.
 - Report backup execution stages and failure exit codes; retain failure diagnostics in Kubernetes.
 

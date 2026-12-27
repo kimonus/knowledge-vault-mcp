@@ -67,6 +67,13 @@ async def test_tool_discovery_contract(settings) -> None:
         "url",
         "metadata",
     }
+    compatibility_description = tools["search"].description or ""
+    detailed_description = tools["search_knowledge"].description or ""
+    assert "may still share words" in compatibility_description
+    assert "including unmarked titles" in compatibility_description
+    assert "before pagination" in detailed_description
+    assert "Lexical support is not factual verification" in detailed_description
+    assert "do not infer absence from the labels" in detailed_description
     assert tools["search"].annotations.read_only_hint is True
     assert tools["begin_knowledge_flush"].annotations.destructive_hint is False
     assert tools["forget_knowledge"].annotations.destructive_hint is True

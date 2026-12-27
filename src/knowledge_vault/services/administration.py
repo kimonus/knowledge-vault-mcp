@@ -11,6 +11,7 @@ from sqlalchemy.orm import aliased
 
 from knowledge_vault.domain.enums import ArtifactState, AssertionStatus
 from knowledge_vault.domain.models import AssertionInput, CommitResult
+from knowledge_vault.persistence.embedding_space import awaiting_rebuild
 from knowledge_vault.persistence.tables import (
     ArtifactRow,
     AssertionArtifactRow,
@@ -76,10 +77,12 @@ class AdministrationService:
         sessions: async_sessionmaker[AsyncSession],
         ingestion: IngestionService,
         *,
+        embedding_identity: str,
         usage_tracking_enabled: bool = True,
     ) -> None:
         self._sessions = sessions
         self._ingestion = ingestion
+        self._embedding_identity = embedding_identity
         self._usage_tracking_enabled = usage_tracking_enabled
 
     async def correct(
@@ -374,6 +377,11 @@ class AdministrationService:
                     select(EmbeddingJobRow.state, func.count()).group_by(EmbeddingJobRow.state)
                 )
             ).all()
+            awaiting = await session.scalar(
+                select(func.count())
+                .select_from(AssertionRow)
+                .where(awaiting_rebuild(self._embedding_identity))
+            )
             conflicts = await session.scalar(
                 select(func.count())
                 .select_from(ConflictRow)
@@ -394,8 +402,19 @@ class AdministrationService:
                     func.extract(
                         "epoch", func.clock_timestamp() - func.min(EmbeddingJobRow.created_at)
                     )
-                ).where(EmbeddingJobRow.state == "pending")
+                ).where(
+                    EmbeddingJobRow.state == "pending",
+                    # Jobs of an earlier identity are never claimed and would age forever.
+                    EmbeddingJobRow.model == self._embedding_identity,
+                )
             )
+            current_job_rows = (
+                await session.execute(
+                    select(EmbeddingJobRow.state, func.count())
+                    .where(EmbeddingJobRow.model == self._embedding_identity)
+                    .group_by(EmbeddingJobRow.state)
+                )
+            ).all()
             usage_totals = {}
             for label, column in (
                 ("retrievals", AssertionUsageRow.retrieval_count),
@@ -492,6 +511,8 @@ class AdministrationService:
             "by_evidence_state": {str(key): count for key, count in evidence_rows},
             "by_embedding_state": {str(key): count for key, count in embedding_rows},
             "embedding_jobs": {str(key): count for key, count in job_rows},
+            "current_embedding_jobs": {str(key): count for key, count in current_job_rows},
+            "embeddings_awaiting_rebuild": awaiting or 0,
             "unresolved_conflicts": conflicts or 0,
             "artifacts_total": artifacts or 0,
             "artifact_bytes": int(artifact_bytes or 0),

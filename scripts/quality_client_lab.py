@@ -1151,7 +1151,7 @@ async def run_database(
                         worker_id=f"m1-{owner}",
                     )
                     result = await semantic_smoke(
-                        base, token, worker, url, settings.embedding_model
+                        base, token, worker, url, settings.embedding_identity
                     )
                 else:
                     result = await smoke(base, token)
@@ -1190,7 +1190,7 @@ async def run_database(
                                 )
                         finally:
                             engine.dispose()
-                        require_complete_index(url, expected, settings.embedding_model)
+                        require_complete_index(url, expected, settings.embedding_identity)
                     else:
                         await stop.wait()
                 finally:

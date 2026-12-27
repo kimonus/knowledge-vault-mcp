@@ -20,6 +20,14 @@ from knowledge_vault.embeddings.providers import (
 )
 
 
+@pytest.fixture(autouse=True)
+def _stand_in_models_have_no_tokenizer(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The tokenizer contract has its own tests with real snapshots.
+    monkeypatch.setattr(
+        "knowledge_vault.embeddings.providers.apply_tokenizer_contract", lambda *_: None
+    )
+
+
 async def test_fake_provider_is_normalized_and_deterministic() -> None:
     provider = DeterministicFakeProvider(dimensions=8, model_id="fake-test")
     assert provider.model_id == "fake-test"

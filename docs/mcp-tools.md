@@ -286,6 +286,10 @@ similarity that is reported.
 - When embeddings are unavailable, `embedding_degraded` is true, matches are found by shared
   words (a stored assertion must contain at least two fifths of the candidate's distinct words)
   and `similarity` is null.
+- `embedding_degraded` is also true while records await an embedding rebuild (see
+  [embeddings](runbooks/embeddings.md)). Those records are matched by shared words and the rest by
+  similarity, so one response can hold both. `search_knowledge` sets the flag whenever a record
+  within its filters awaits a rebuild.
 - A record whose embedding is still pending is found only by an exact match, so a fact stored
   seconds earlier can be missed by a reworded candidate.
 
@@ -395,10 +399,47 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
 - `search_knowledge(query, filters?, limit?, cursor?)`: hybrid search with lifecycle, kind, topic,
   origin, sensitivity, confidence, and validity filters. The cursor is signed and bound to the
   query and filters; it is stable while the corpus is unchanged, and concurrent writes can shift
-  ranks between pages. Plain questions with no strict text match get a second, conjunctive
-  subject-term text query. Explicit quoted, Boolean, exclusion and keyword queries retain strict
-  behavior. This improves candidate discovery but does not establish current truth or relevance;
-  use `resolve_knowledge_state` for classified current or historical state.
+  ranks between pages. A cursor for a query that names a protected identifier is bound to the
+  ranking rules: after an upgrade or rollback that changes them it fails with `invalid_cursor`, and
+  the client restarts from the first page. Plain questions with no strict text match get a second, conjunctive
+  subject-term text query. A keyword query of one to three terms that still matches nothing may
+  match word beginnings; questions, identifiers with digits, quoted, Boolean and exclusion
+  queries never do. `-word` and `-"a phrase"` exclude records from text and semantic ranking.
+  Case of technical identifiers. Among the records ranked for a query, one that spells a protected
+  identifier exactly, as a whole token, never ranks below one that only conflicts with that
+  spelling (another casing, a mix of casings, or a longer token containing it). The other retained
+  records keep their order relative to one another, and a ranking without such a conflict is
+  unchanged. Protected are: any text in backticks without white space, taken literally; and,
+  without backticks, a compound identifier starting with a letter or `_` that contains `_`, or has
+  a `-`, `.`, `/` or `:` joiner and a digit (`Valve-X3`, `MAX_RETRIES`, `node.v2`). This also
+  covers ordinary words of that shape, such as `UTF-8` or `COVID-19`: a record with the asked
+  casing then ranks above a more relevant one that writes `utf-8`. Single words such as `A5`, `x86`
+  or `sha256` need backticks. At most five identifiers per query; only assertion content is checked.
+
+  Recovery of records outside the candidates runs only when the text or vector candidates already
+  contain a conflict. It reads at most half a channel's limit of exact records under the same
+  filters, those with no other casing first, and each replaces the lowest-ranked retained record
+  of weaker precedence, so the candidate count does not grow. It is not a guarantee of recall: if
+  no candidate mentions the identifier, no recovery is made, and among many records with the same
+  spelling the answer may still be left out or ranked low. A record with a requested identifier
+  only in another casing is labelled `partial`.
+  Use `resolve_knowledge_state` for classified current or historical state.
+- Lexical support. The page's `support` describes the selected text candidate channel for the
+  query before pagination: `matched` (strict or question fallback), `partial` (prefix, relaxed, or
+  an identifier matched outside those or only in another casing),
+  `none` (no lexical support). Each result's `match` is `text` or `partial` if selected by
+  that channel, otherwise `semantic`. A semantic result may share query words: the selected text
+  candidate list is bounded and does not include every lexical match. Neither label verifies factual
+  relevance, and `none` does not establish absence; a full page can contain unrelated results or
+  correct answers phrased differently or in another language. Read and verify the evidence, and
+  search again in the records' language when needed. `score` is a rank position, not confidence;
+  no similarity threshold is applied.
+- The compatibility `search` tool keeps its result shape and marks a title
+  `(unverified candidate)` when `match=semantic`. Unmarked titles are not verified answers either.
+- `config.searchDiagnostics` (`KNOWLEDGE_VAULT_SEARCH_DIAGNOSTICS`, off by default) logs a
+  `search_diagnostics` event: text stage, candidate counts, per-position text and vector ranks,
+  cosine distance, embedding identity and whether the model truncated the query. No text,
+  vectors or ids.
 - `check_knowledge_candidates(candidates, limit?, min_similarity?)`: the closest stored assertions
   for each planned assertion text; see [Candidate check](#candidate-check).
 - `get_knowledge(assertion_id)`: retrieve one assertion with its provenance `sources` and the
@@ -412,7 +453,9 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   reverting to an earlier statement), that existing assertion becomes current again and the named
   one is superseded.
 - `get_knowledge_statistics()`: content-free counts (including `artifacts_total`) and embedding
-  queue state, plus
+  queue state, `embeddings_awaiting_rebuild` (assertions semantic search cannot see until a
+  rebuild), `current_embedding_jobs` (queue counts for the current identity; `embedding_jobs`
+  counts every row), plus
   `operations`: seconds since the worker and the backup last succeeded (`null` if never).
 - `forget_knowledge(dry_run, assertion_ids?, confirmation_token?)`: admin-only two-step deletion.
 

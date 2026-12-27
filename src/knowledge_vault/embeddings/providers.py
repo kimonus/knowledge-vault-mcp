@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import Any
 
 from knowledge_vault.embeddings.base import EmbeddingsUnavailableError
+from knowledge_vault.embeddings.cpu_threads import configure_cpu_threads
 from knowledge_vault.embeddings.manifest import ModelManifestError, verify_model_manifest
+from knowledge_vault.embeddings.tokenizer import apply_tokenizer_contract
 
 
 class SentenceTransformerProvider:
@@ -76,6 +78,7 @@ class SentenceTransformerProvider:
 
     def _load(self) -> Any:
         self._verify_integrity()
+        configure_cpu_threads()
         try:
             from sentence_transformers import SentenceTransformer
         except ImportError as exc:
@@ -88,6 +91,7 @@ class SentenceTransformerProvider:
                 self._model_id,
                 local_files_only=local_only,
             )
+            apply_tokenizer_contract(instance, self._model_id)
             self._verify_integrity()
         except Exception as exc:
             raise EmbeddingsUnavailableError("local embedding model could not be loaded") from exc
@@ -110,6 +114,14 @@ class SentenceTransformerProvider:
             except EmbeddingsUnavailableError:
                 self._unavailable_until = time.monotonic() + self._retry_after_seconds
                 raise
+
+    def truncates(self, text: str) -> bool | None:
+        """Whether the loaded model cuts this text off; None before a model is loaded."""
+        model = self._instance
+        if model is None:
+            return None
+        ids = model.tokenizer(text, truncation=False, verbose=False)["input_ids"]
+        return len(ids) > model.max_seq_length
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
         model = await self._model()
