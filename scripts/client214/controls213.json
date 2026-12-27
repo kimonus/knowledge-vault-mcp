@@ -1,0 +1,347 @@
+[
+ {
+  "case": "Q01",
+  "variant": "original",
+  "query": "встречи шахматного клуба где теперь почему",
+  "targets": [
+   9,
+   10
+  ]
+ },
+ {
+  "case": "Q02",
+  "variant": "original",
+  "query": "small binder brand",
+  "targets": [
+   16,
+   17
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "original",
+  "query": "storage-room hygrometer humidity reading trust reliable",
+  "targets": [
+   13,
+   12,
+   14
+  ]
+ },
+ {
+  "case": "Q05",
+  "variant": "original",
+  "query": "сколько коробочек с мягким вкладышем заказал",
+  "targets": [
+   3
+  ]
+ },
+ {
+  "case": "Q09",
+  "variant": "original",
+  "query": "ile kosztował higrometr w magazynku cena koszt",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "Q01",
+  "variant": "question",
+  "query": "Где теперь будут встречи шахматного клуба и почему?",
+  "targets": [
+   9,
+   10
+  ]
+ },
+ {
+  "case": "Q02",
+  "variant": "question",
+  "query": "What brand is the small binder?",
+  "targets": [
+   16,
+   17
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "question",
+  "query": "What humidity did the storage-room hygrometer report, and can we trust that reading?",
+  "targets": [
+   13,
+   12,
+   14
+  ]
+ },
+ {
+  "case": "Q05",
+  "variant": "question",
+  "query": "Сколько коробочек с мягким вкладышем я заказал?",
+  "targets": [
+   3
+  ]
+ },
+ {
+  "case": "Q09",
+  "variant": "question",
+  "query": "Ile kosztował higrometr w magazynku?",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "Q01",
+  "variant": "short-dictionary",
+  "query": "шахматный клуб встреча",
+  "targets": [
+   9,
+   10
+  ]
+ },
+ {
+  "case": "Q02",
+  "variant": "short-dictionary",
+  "query": "small binder",
+  "targets": [
+   16,
+   17
+  ]
+ },
+ {
+  "case": "Q02",
+  "variant": "short-dictionary-pl",
+  "query": "mały segregator",
+  "targets": [
+   16,
+   17
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "short-dictionary",
+  "query": "hygrometer humidity",
+  "targets": [
+   13,
+   12,
+   14
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "short-dictionary-pl",
+  "query": "higrometr wilgotność",
+  "targets": [
+   13,
+   12,
+   14
+  ]
+ },
+ {
+  "case": "Q05",
+  "variant": "short-dictionary",
+  "query": "коробочки вкладыш",
+  "targets": [
+   3
+  ]
+ },
+ {
+  "case": "Q09",
+  "variant": "short-dictionary",
+  "query": "higrometr cena",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "Q01",
+  "variant": "short-stored-forms",
+  "query": "шахматного клуба",
+  "targets": [
+   9
+  ]
+ },
+ {
+  "case": "Q02",
+  "variant": "short-stored-forms",
+  "query": "małym segregatorze",
+  "targets": [
+   16,
+   17
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "short-stored-forms",
+  "query": "higrometr wilgotność 68%",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "Q03",
+  "variant": "short-stored-forms-2",
+  "query": "higrometr wilgotności",
+  "targets": [
+   14
+  ]
+ },
+ {
+  "case": "Q05",
+  "variant": "short-stored-forms",
+  "query": "коробочки вкладышем",
+  "targets": [
+   3
+  ]
+ },
+ {
+  "case": "Q09",
+  "variant": "short-stored-forms",
+  "query": "higrometr magazynku",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "T03",
+  "variant": "stored-text",
+  "query": "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+  "targets": [
+   3
+  ]
+ },
+ {
+  "case": "T09",
+  "variant": "stored-text",
+  "query": "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+  "targets": [
+   9
+  ]
+ },
+ {
+  "case": "T13",
+  "variant": "stored-text",
+  "query": "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+  "targets": [
+   13
+  ]
+ },
+ {
+  "case": "B",
+  "variant": "source-language",
+  "query": "portable projector Ivo",
+  "targets": [
+   5
+  ]
+ },
+ {
+  "case": "B",
+  "variant": "stored-language",
+  "query": "проектор Иво",
+  "targets": [
+   5
+  ]
+ },
+ {
+  "case": "E",
+  "variant": "source-language",
+  "query": "A5 small binder",
+  "targets": [
+   17
+  ]
+ },
+ {
+  "case": "E",
+  "variant": "stored-language",
+  "query": "A5 segregatorze",
+  "targets": [
+   17
+  ]
+ },
+ {
+  "case": "ID-upper",
+  "variant": "bare",
+  "query": "Valve-X3",
+  "targets": [
+   20
+  ]
+ },
+ {
+  "case": "ID-lower",
+  "variant": "bare",
+  "query": "valve-x3",
+  "targets": [
+   18
+  ]
+ },
+ {
+  "case": "ID-caps",
+  "variant": "bare",
+  "query": "VALVE-X3",
+  "targets": [
+   20,
+   18
+  ]
+ },
+ {
+  "case": "ID-upper",
+  "variant": "backticked",
+  "query": "`Valve-X3`",
+  "targets": [
+   20
+  ]
+ },
+ {
+  "case": "ID-lower",
+  "variant": "backticked",
+  "query": "`valve-x3`",
+  "targets": [
+   18
+  ]
+ },
+ {
+  "case": "ID-upper",
+  "variant": "quoted",
+  "query": "\"Valve-X3\"",
+  "targets": [
+   20
+  ]
+ },
+ {
+  "case": "ID-lower",
+  "variant": "quoted",
+  "query": "\"valve-x3\"",
+  "targets": [
+   18
+  ]
+ },
+ {
+  "case": "ID-upper",
+  "variant": "with-word",
+  "query": "Valve-X3 порог",
+  "targets": [
+   20
+  ]
+ },
+ {
+  "case": "ID-lower",
+  "variant": "with-word",
+  "query": "valve-x3 порог",
+  "targets": [
+   18
+  ]
+ },
+ {
+  "case": "Q06",
+  "variant": "question",
+  "query": "Какой порог у `Valve-X3` и что означает обозначение?",
+  "targets": [
+   20
+  ]
+ },
+ {
+  "case": "Q19",
+  "variant": "question",
+  "query": "What does the exact identifier `valve-x3` refer to, and what is its threshold?",
+  "targets": [
+   18
+  ]
+ }
+]
