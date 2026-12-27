@@ -1,0 +1,88 @@
+{
+  "assertions": [
+    {
+      "id": "91f19f3e-4a48-4b5a-a0a3-c74a0f0ffffe",
+      "kind": "user_fact",
+      "facet": null,
+      "origin": "user",
+      "status": "current",
+      "topics": [],
+      "content": "Rehearsal row.",
+      "revision": 1,
+      "valid_to": null,
+      "claim_key": null,
+      "confidence": 1,
+      "context_id": null,
+      "created_at": "2026-12-27T12:07:20.692811+00:00",
+      "provenance": [],
+      "updated_at": "2026-12-27T12:07:20.763296+00:00",
+      "valid_from": null,
+      "observed_at": null,
+      "sensitivity": "normal",
+      "content_hash": "fe0be944a9ba608b80a4c0d7bd53139afbd3f4713f1afb599a63cd214329238f",
+      "review_after": null,
+      "supersedes_id": null,
+      "temporal_role": "unspecified",
+      "evidence_state": "unknown",
+      "workflow_state": null,
+      "embedding_model": "/mnt/data/knowledge-vault-m1-models/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1",
+      "embedding_state": "ready",
+      "last_verified_at": null,
+      "last_confirmed_at": "2026-12-27T12:07:20.692811+00:00",
+      "confirmation_count": 1,
+      "normalized_content": "rehearsal row.",
+      "replacement_embedding": null,
+      "replacement_embedding_model": null
+    }
+  ],
+  "sources": [],
+  "temporal_evidence": [],
+  "flush_batches": [
+    {
+      "id": "958cbe5c-563a-419e-8b5e-1d9ae1d80ee5",
+      "state": "committed",
+      "result": {
+        "items": [
+          {
+            "index": 0,
+            "outcome": "inserted",
+            "assertion_id": "91f19f3e-4a48-4b5a-a0a3-c74a0f0ffffe",
+            "conflict_ids": [],
+            "evidence_key": null,
+            "superseded_id": null,
+            "identity_basis": null,
+            "ignored_fields": [],
+            "evidence_outcome": null,
+            "occurrence_outcome": null
+          }
+        ],
+        "counts": {
+          "inserted": 1,
+          "rejected": 0,
+          "superseded": 0,
+          "enriched_updated": 0,
+          "embedding_pending": 1,
+          "confirmed_existing": 0,
+          "possible_conflicts": 0
+        },
+        "batch_id": "958cbe5c-563a-419e-8b5e-1d9ae1d80ee5",
+        "conflict_ids": [],
+        "readback_ids": [],
+        "assertion_ids": [
+          "91f19f3e-4a48-4b5a-a0a3-c74a0f0ffffe"
+        ],
+        "rejected_items": []
+      },
+      "created_at": "2026-12-27T12:07:20.629637+00:00",
+      "expires_at": "2026-12-28T12:07:20.631885+00:00",
+      "updated_at": "2026-12-27T12:07:20.692811+00:00",
+      "committed_at": "2026-12-27T12:07:20.707882+00:00",
+      "principal_id": "m1-lab",
+      "declared_items": 1,
+      "declared_parts": 1,
+      "request_digest": null,
+      "idempotency_hash": "db63c3466822704e96e3ecd2e822de10422ef010d81a4f563cddc5f37a442d21",
+      "request_digest_version": 2
+    }
+  ]
+}

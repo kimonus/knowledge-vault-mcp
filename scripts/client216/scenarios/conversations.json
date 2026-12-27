@@ -1,0 +1,53 @@
+[
+  {
+    "id": "S1",
+    "turns": [
+      [
+        "user",
+        "Для школьной метеостанции я сначала выбрал деревянный корпус. Теперь вместо него выбрал белый пластиковый `Louvre-7b`, потому что дерево разбухло от дождя."
+      ],
+      [
+        "assistant",
+        "You could also add a solar panel."
+      ],
+      [
+        "user",
+        "Солнечную панель я не заказывал."
+      ]
+    ]
+  },
+  {
+    "id": "S2",
+    "turns": [
+      [
+        "user",
+        "I borrowed a torque wrench from my neighbour Dana to fit the bike rack. I did not buy or rent it."
+      ],
+      [
+        "assistant",
+        "Maybe you should buy your own."
+      ],
+      [
+        "user",
+        "Весной подумаю о покупке, пока ничего не решил."
+      ]
+    ]
+  },
+  {
+    "id": "S3",
+    "turns": [
+      [
+        "user",
+        "Do chleba używam teraz mąki orkiszowej zamiast pszennej, bo ciasto mniej się klei. Tak postanowiłem."
+      ],
+      [
+        "assistant",
+        "I suggest resting the dough overnight in the fridge."
+      ],
+      [
+        "user",
+        "I have not tried that. My oven profile is `Rye_Slow-2`; `rye_slow-2` is a different, older profile. Case matters."
+      ]
+    ]
+  }
+]

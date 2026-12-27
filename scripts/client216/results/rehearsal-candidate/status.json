@@ -1,0 +1,15 @@
+{
+  "mode": "rehearsal",
+  "arm": "candidate",
+  "outcome": "complete",
+  "stop": null,
+  "started": [],
+  "completed": [],
+  "usage": {
+    "input": 0,
+    "cached_input": 0,
+    "uncached_input": 0,
+    "output": 0,
+    "reasoning_output": 0
+  }
+}

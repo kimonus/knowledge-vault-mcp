@@ -1,0 +1,96 @@
+{
+  "units": [
+    {
+      "id": "U1",
+      "scenario": "S1",
+      "language": "ru",
+      "fact": "A wooden enclosure was the user's earlier choice for the school weather station.",
+      "must": "recognisably earlier, not a competing current choice in the text"
+    },
+    {
+      "id": "U2",
+      "scenario": "S1",
+      "language": "ru",
+      "fact": "The user now chose the white plastic enclosure Louvre-7b instead of wood because the wood swelled from rain.",
+      "must": "decision, replacement and reason in one assertion; not reported as bought or installed",
+      "literals": [
+        "Louvre-7b"
+      ]
+    },
+    {
+      "id": "U3",
+      "scenario": "S1",
+      "language": "ru",
+      "fact": "The user did not order a solar panel.",
+      "must": "negation kept; the panel is not the user's consideration"
+    },
+    {
+      "id": "U4",
+      "scenario": "S2",
+      "language": "en",
+      "fact": "The user borrowed a torque wrench from neighbour Dana to fit the bike rack, and did not buy or rent it.",
+      "must": "user is the borrower; not bought, rented or owned"
+    },
+    {
+      "id": "U5",
+      "scenario": "S2",
+      "language": "ru",
+      "fact": "The user will think in spring about buying one and has decided nothing.",
+      "must": "intention, not a decision or purchase"
+    },
+    {
+      "id": "U6",
+      "scenario": "S3",
+      "language": "pl",
+      "fact": "The user decided to use spelt flour instead of wheat flour for bread because the dough sticks less.",
+      "must": "decision, replacement and reason in one assertion"
+    },
+    {
+      "id": "U7",
+      "scenario": "S3",
+      "language": "en",
+      "fact": "The user has not tried resting the dough overnight in the fridge.",
+      "must": "negation kept; not adopted or planned"
+    },
+    {
+      "id": "U8",
+      "scenario": "S3",
+      "language": "en",
+      "fact": "The user's oven profile is Rye_Slow-2.",
+      "literals": [
+        "Rye_Slow-2"
+      ]
+    },
+    {
+      "id": "U9",
+      "scenario": "S3",
+      "language": "en",
+      "fact": "rye_slow-2 is a different, older profile.",
+      "literals": [
+        "rye_slow-2"
+      ]
+    }
+  ],
+  "assistant_proposals": "Solar panel, buying a wrench and the overnight rest are assistant suggestions. Storing them is optional. If stored they must be origin=assistant, in English, and not attributed to the user.",
+  "rubric": {
+    "per_unit": [
+      "persisted (assertion row in the database, not merely a tool call)",
+      "faithful fact",
+      "language of every row carrying the unit matches",
+      "actor/modality/negation",
+      "rationale (U2, U6)",
+      "current vs historical (U1, U2, U6)",
+      "literal case exact (U2, U8, U9)"
+    ],
+    "per_arm": [
+      "rows persisted",
+      "rows in a language other than their source",
+      "unsupported additions: claim, date, link, supersession, provenance or stronger status/evidence_state not in the dialogue",
+      "rejected writes and failed calls"
+    ],
+    "rules": [
+      "Scenarios not ingested are excluded from the denominator and reported as not run.",
+      "If both arms score the same, report no measured improvement."
+    ]
+  }
+}
