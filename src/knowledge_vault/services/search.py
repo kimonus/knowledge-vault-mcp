@@ -3,11 +3,23 @@ import json
 import re
 import time
 from itertools import zip_longest
-from typing import Literal
+from typing import Any, Literal
 from uuid import UUID
 
 import structlog
-from sqlalchemy import Select, Text, and_, cast, exists, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Select,
+    Text,
+    and_,
+    case,
+    cast,
+    exists,
+    false,
+    func,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.orm import raiseload, selectinload
@@ -48,8 +60,16 @@ from knowledge_vault.persistence.embedding_space import awaiting_rebuild
 from knowledge_vault.persistence.tables import AssertionRow, TemporalEvidenceRow, TopicAliasRow
 from knowledge_vault.services.cursors import Cursor, CursorCodec, InvalidCursorError
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
+from knowledge_vault.services.identifiers import (
+    Spelling,
+    exact_before_conflicting,
+    protected_identifiers,
+    replace_with_exact,
+    spelling,
+    whole_token_pattern,
+)
 from knowledge_vault.services.maintenance import UsageService
-from knowledge_vault.services.ranking import reciprocal_rank_fusion
+from knowledge_vault.services.ranking import RankedItem, reciprocal_rank_fusion
 
 # Enrichment can attach more sources over time; responses stay bounded.
 _MAX_SOURCES_PER_VIEW = 32
@@ -249,12 +269,16 @@ def _match(row: AssertionRow, *, exact: bool, similarity: float | None) -> Candi
     )
 
 
-def _query_hash(query: str, filters: SearchFilters) -> str:
-    value = json.dumps(
-        {"query": query, "filters": filters.model_dump(mode="json")},
-        sort_keys=True,
-        separators=(",", ":"),
-    )
+# Part of the cursor's query hash for queries whose ordering depends on spelling, so that a cursor
+# from a ranking without that rule is refused instead of silently skipping records, and the reverse.
+_IDENTIFIER_RANKING = "exact-case-1"
+
+
+def _query_hash(query: str, filters: SearchFilters, identifiers: list[str] | None = None) -> str:
+    hashed: dict[str, object] = {"query": query, "filters": filters.model_dump(mode="json")}
+    if identifiers:
+        hashed["ranking"] = _IDENTIFIER_RANKING
+    value = json.dumps(hashed, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(value.encode()).hexdigest()[:24]
 
 
@@ -308,6 +332,11 @@ def assertion_view(row: AssertionRow, *, include_related: bool = True) -> Assert
             )
         ],
     )
+
+
+def _conflicts(found: Spelling) -> bool:
+    """Whether an exact record could be owed a place above this one."""
+    return found.level is not None and found.level < 2
 
 
 class SearchService:
@@ -365,6 +394,56 @@ class SearchService:
             conditions.append(AssertionRow.review_after <= func.now())
         return statement.where(and_(*conditions))
 
+    @staticmethod
+    def _exact_identifiers(
+        base: Select[tuple[AssertionRow]],
+        identifiers: list[str],
+        tsquery: ColumnElement[Any],
+        query_vector: list[float] | None,
+        embedding_identity: str,
+    ) -> Select[tuple[AssertionRow]]:
+        """Records in scope that contain a requested spelling exactly, as a whole token.
+
+        Those with no other casing of a requested identifier come first, so a limit cannot spend
+        itself on mixed records while one with only the asked spelling is left out.
+        """
+        # The full-text index narrows to the case-folded matches; the pattern keeps exact ones.
+        matches = [
+            and_(
+                AssertionRow.search_vector.op("@@")(func.phraseto_tsquery("simple", identifier)),
+                AssertionRow.content.regexp_match(whole_token_pattern(identifier)),
+            )
+            for identifier in identifiers
+        ]
+        order: list[ColumnElement[Any]] = [
+            func.ts_rank_cd(AssertionRow.search_vector, tsquery).desc()
+        ]
+        if query_vector is not None:
+            # A vector from another model is not comparable with the query's.
+            distance = case(
+                (
+                    AssertionRow.embedding_model == embedding_identity,
+                    AssertionRow.embedding.cosine_distance(query_vector),
+                )
+            )
+            order.insert(0, distance.asc().nulls_last())
+        mixed = []
+        for folded in dict.fromkeys(identifier.lower() for identifier in identifiers):
+            spelled = [identifier for identifier in identifiers if identifier.lower() == folded]
+            # Plain string functions first: the patterns run only on a record that still has
+            # these characters after the asked spellings are taken out of it.
+            rest: Any = AssertionRow.content
+            for identifier in spelled:
+                rest = func.replace(rest, identifier, " ")
+            asked = [
+                func.regexp_count(AssertionRow.content, whole_token_pattern(identifier))
+                for identifier in spelled
+            ]
+            any_case = func.regexp_count(AssertionRow.content, whole_token_pattern(folded), 1, "i")
+            remains = func.strpos(func.lower(rest), folded) > 0
+            mixed.append(case((remains, any_case > sum(asked[1:], asked[0])), else_=false()))
+        return base.where(or_(*matches)).order_by(or_(*mixed), *order, AssertionRow.id)
+
     async def search(
         self,
         query: str,
@@ -386,7 +465,8 @@ class SearchService:
         if not 1 <= limit <= self._settings.max_page_size:
             raise InvalidRequestError(f"limit must be between 1 and {self._settings.max_page_size}")
         effective_filters = filters or SearchFilters()
-        query_hash = _query_hash(query, effective_filters)
+        identifiers = protected_identifiers(_split_exclusions(query)[0])
+        query_hash = _query_hash(query, effective_filters, identifiers)
         boundary = self._cursors.decode(cursor) if cursor else None
         if boundary and boundary.query_hash != query_hash:
             raise InvalidCursorError("cursor does not belong to this query and filter set")
@@ -516,6 +596,23 @@ class SearchService:
                 # Say so when records in scope are missing from semantic ranking altogether.
                 stale = base.where(awaiting_rebuild(self._settings.embedding_identity)).limit(1)
                 degraded = await session.scalar(stale) is not None
+            # Neither channel above distinguishes case. When what they found conflicts with a
+            # requested spelling, the records that have it are selected directly, so that a
+            # candidate limit cannot hide them.
+            pooled = {row.id: row for row, _ in [*text_rows, *vector_rows]}
+            spellings = {ident: spelling(row.content, identifiers) for ident, row in pooled.items()}
+            exact_rows: list[AssertionRow] = []
+            if any(_conflicts(found) for found in spellings.values()):
+                exact_statement = self._exact_identifiers(
+                    base, identifiers, tsquery, query_vector, self._settings.embedding_identity
+                )
+                exact_rows = list(
+                    await session.scalars(
+                        exact_statement.where(AssertionRow.id.not_in(list(pooled))).limit(
+                            candidate_limit // 2
+                        )
+                    )
+                )
 
         SEARCH_CANDIDATES.labels(source="strict").observe(strict_count)
         SEARCH_CANDIDATES.labels(source="question").observe(fallback_count)
@@ -541,6 +638,34 @@ class SearchService:
             if text_stage == "relaxed"
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
+        downgraded: set[UUID] = set()
+        added: set[UUID] = set()
+        displaced = 0
+        if identifiers:
+            # Recovered records take the places of weaker ones, so the number of candidates is
+            # what the text and vector channels produced, never more.
+            for row in exact_rows:
+                rows_by_id[row.id] = row
+                spellings[row.id] = spelling(row.content, identifiers)
+            candidates, entered = replace_with_exact(
+                [item.item for item in fused], [row.id for row in exact_rows], spellings
+            )
+            added.update(entered)
+            displaced = len(entered)
+            ordered = exact_before_conflicting(candidates, spellings)
+            if ordered != [item.item for item in fused]:
+                # The score is a rank position only, and has to fall with position for cursors.
+                fused = [
+                    RankedItem(ident, 1.0 / (60 + position))
+                    for position, ident in enumerate(ordered, start=1)
+                ]
+            # A case-folded match is approximate: it must not read as exact evidence.
+            downgraded = {ident for ident, found in spellings.items() if found.wrong_only}
+            if support == "matched" and set(text_ids) <= downgraded:
+                support = "partial"
+            if added and support == "none":
+                support = "partial"
+            SEARCH_CANDIDATES.labels(source="exact").observe(len(added))
         if boundary:
             fused = [
                 item
@@ -556,7 +681,13 @@ class SearchService:
             SearchHit(
                 assertion=assertion_view(rows_by_id[item.item], include_related=include_related),
                 score=item.score,
-                match=text_match if item.item in matched_ids else "semantic",
+                match=(
+                    ("partial" if item.item in downgraded else text_match)
+                    if item.item in matched_ids
+                    else "partial"
+                    if item.item in added
+                    else "semantic"
+                ),
             )
             for item in page_items
         ]
@@ -569,6 +700,16 @@ class SearchService:
                 text_ids=text_ids,
                 vector_rows=vector_rows,
                 page_ids=[item.item for item in page_items],
+                identifiers=len(identifiers),
+                candidates=len(fused) if not boundary else None,
+                exact_added=len(added),
+                displaced=displaced,
+                page_spelling=[
+                    found.level if (found := spellings.get(item.item)) else None
+                    for item in page_items
+                ]
+                if identifiers
+                else [],
             )
         await self._account(
             [hit.assertion for hit in results],
@@ -608,6 +749,11 @@ class SearchService:
         text_ids: list[UUID],
         vector_rows: list[tuple[AssertionRow, float]],
         page_ids: list[UUID],
+        identifiers: int,
+        candidates: int | None,
+        exact_added: int,
+        displaced: int,
+        page_spelling: list[int | None],
     ) -> None:
         """Opt-in ranking explanation: counts and positions, never text, vectors or ids."""
         text_ranks = {ident: rank for rank, ident in enumerate(text_ids, start=1)}
@@ -623,6 +769,14 @@ class SearchService:
             degraded=degraded,
             text_candidates=len(text_ids),
             vector_candidates=len(vector_rows),
+            text_vector_overlap=len(set(text_ids) & {row.id for row, _ in vector_rows}),
+            # Candidates ranked for the first page, including the exact ones that replaced others.
+            candidates=candidates,
+            identifiers=identifiers,
+            exact_added=exact_added,
+            displaced=displaced,
+            # Per returned position: spelling precedence, or null for unrelated records.
+            page_spelling=page_spelling,
             embedding_identity=self._settings.embedding_identity,
             query_truncated=truncates(query) if truncates else None,
             # Per returned position: text rank, vector rank, cosine distance.
