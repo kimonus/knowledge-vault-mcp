@@ -1,0 +1,4625 @@
+[
+  {
+    "case": "Q01",
+    "variant": "original",
+    "query": "встречи шахматного клуба где теперь почему",
+    "targets": [
+      9,
+      10
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "9": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "10": {
+        "text": null,
+        "vector": 5,
+        "returned": 5
+      }
+    },
+    "returned": [
+      11,
+      9,
+      8,
+      17,
+      10,
+      3,
+      26,
+      22,
+      4,
+      21
+    ],
+    "lexical": {
+      "words": [
+        "встречи",
+        "где",
+        "клуба",
+        "почему",
+        "теперь",
+        "шахматного"
+      ],
+      "word_coverage": {
+        "встречи": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "где": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "клуба": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "почему": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "теперь": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "шахматного": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 6,
+      "stages": {
+        "strict": {
+          "query": "'встречи' & 'шахматного' & 'клуба' & 'где' & 'теперь' & 'почему'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q02",
+    "variant": "original",
+    "query": "small binder brand",
+    "targets": [
+      16,
+      17
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "16": {
+        "text": null,
+        "vector": 11,
+        "returned": null
+      },
+      "17": {
+        "text": null,
+        "vector": 12,
+        "returned": null
+      }
+    },
+    "returned": [
+      21,
+      22,
+      4,
+      23,
+      5,
+      15,
+      3,
+      19,
+      20,
+      6
+    ],
+    "lexical": {
+      "words": [
+        "binder",
+        "brand",
+        "small"
+      ],
+      "word_coverage": {
+        "binder": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "brand": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "small": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'small' & 'binder' & 'brand'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "small:* | binde:* | brand:*",
+          "hits": []
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "original",
+    "query": "storage-room hygrometer humidity reading trust reliable",
+    "targets": [
+      13,
+      12,
+      14
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      },
+      "12": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "14": {
+        "text": null,
+        "vector": 3,
+        "returned": 3
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      1,
+      6,
+      10,
+      3,
+      27,
+      24,
+      18
+    ],
+    "lexical": {
+      "words": [
+        "humidity",
+        "hygrometer",
+        "reading",
+        "reliable",
+        "room",
+        "storage",
+        "storage-room",
+        "trust"
+      ],
+      "word_coverage": {
+        "humidity": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "hygrometer": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "reading": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "reliable": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "room": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "storage": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "storage-room": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "trust": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 7,
+      "stages": {
+        "strict": {
+          "query": "'storage-room' <-> 'storage' <-> 'room' & 'hygrometer' & 'humidity' & 'reading' & 'trust' & 'reliable'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q05",
+    "variant": "original",
+    "query": "сколько коробочек с мягким вкладышем заказал",
+    "targets": [
+      3
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "3": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      3,
+      22,
+      1,
+      4,
+      21,
+      8,
+      2,
+      23,
+      11,
+      10
+    ],
+    "lexical": {
+      "words": [
+        "вкладышем",
+        "заказал",
+        "коробочек",
+        "мягким",
+        "с",
+        "сколько"
+      ],
+      "word_coverage": {
+        "вкладышем": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "заказал": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            10
+          ]
+        },
+        "коробочек": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        },
+        "мягким": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "с": {
+          "exact_rows": [
+            3,
+            4,
+            24
+          ],
+          "prefix5_rows": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            11,
+            18,
+            20,
+            24,
+            26
+          ]
+        },
+        "сколько": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": true,
+      "has_digit": false,
+      "relaxed_terms": 5,
+      "stages": {
+        "strict": {
+          "query": "'сколько' & 'коробочек' & 'с' & 'мягким' & 'вкладышем' & 'заказал'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q09",
+    "variant": "original",
+    "query": "ile kosztował higrometr w magazynku cena koszt",
+    "targets": [
+      13
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      }
+    },
+    "returned": [
+      12,
+      13,
+      14,
+      18,
+      21,
+      20,
+      4,
+      22,
+      8,
+      3
+    ],
+    "lexical": {
+      "words": [
+        "cena",
+        "higrometr",
+        "ile",
+        "koszt",
+        "kosztował",
+        "magazynku",
+        "w"
+      ],
+      "word_coverage": {
+        "cena": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "ile": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "koszt": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "kosztował": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "magazynku": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        },
+        "w": {
+          "exact_rows": [
+            13,
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            13,
+            14,
+            15,
+            16,
+            17,
+            21,
+            22
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 6,
+      "stages": {
+        "strict": {
+          "query": "'ile' & 'kosztował' & 'higrometr' & 'w' & 'magazynku' & 'cena' & 'koszt'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q01",
+    "variant": "question",
+    "query": "Где теперь будут встречи шахматного клуба и почему?",
+    "targets": [
+      9,
+      10
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "9": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "10": {
+        "text": null,
+        "vector": 6,
+        "returned": 6
+      }
+    },
+    "returned": [
+      11,
+      9,
+      8,
+      17,
+      26,
+      10,
+      3,
+      24,
+      4,
+      22
+    ],
+    "lexical": {
+      "words": [
+        "будут",
+        "встречи",
+        "где",
+        "и",
+        "клуба",
+        "почему",
+        "теперь",
+        "шахматного"
+      ],
+      "word_coverage": {
+        "будут": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "встречи": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "где": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "и": {
+          "exact_rows": [
+            4,
+            9,
+            10,
+            19
+          ],
+          "prefix5_rows": [
+            1,
+            4,
+            5,
+            8,
+            9,
+            10,
+            19,
+            24,
+            25,
+            26,
+            27
+          ]
+        },
+        "клуба": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "почему": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "теперь": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "шахматного": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": false,
+      "relaxed_terms": 7,
+      "stages": {
+        "strict": {
+          "query": "'где' & 'теперь' & 'будут' & 'встречи' & 'шахматного' & 'клуба' & 'и' & 'почему'",
+          "hits": []
+        },
+        "question": {
+          "query": "где теперь будут встречи шахматного клуба почему",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q02",
+    "variant": "question",
+    "query": "What brand is the small binder?",
+    "targets": [
+      16,
+      17
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "16": {
+        "text": null,
+        "vector": 10,
+        "returned": 10
+      },
+      "17": {
+        "text": null,
+        "vector": 11,
+        "returned": null
+      }
+    },
+    "returned": [
+      21,
+      22,
+      23,
+      4,
+      20,
+      5,
+      19,
+      15,
+      3,
+      16
+    ],
+    "lexical": {
+      "words": [
+        "binder",
+        "brand",
+        "is",
+        "small",
+        "the",
+        "what"
+      ],
+      "word_coverage": {
+        "binder": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "brand": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "is": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "small": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "the": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "what": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": false,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'what' & 'brand' & 'is' & 'the' & 'small' & 'binder'",
+          "hits": []
+        },
+        "question": {
+          "query": "brand small binder",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "question",
+    "query": "What humidity did the storage-room hygrometer report, and can we trust that reading?",
+    "targets": [
+      13,
+      12,
+      14
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      },
+      "12": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "14": {
+        "text": null,
+        "vector": 3,
+        "returned": 3
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      10,
+      27,
+      8,
+      1,
+      3,
+      6,
+      18
+    ],
+    "lexical": {
+      "words": [
+        "and",
+        "can",
+        "did",
+        "humidity",
+        "hygrometer",
+        "reading",
+        "report",
+        "room",
+        "storage",
+        "storage-room",
+        "that",
+        "the",
+        "trust",
+        "we",
+        "what"
+      ],
+      "word_coverage": {
+        "and": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "can": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "did": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "humidity": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "hygrometer": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "reading": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "report": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "room": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "storage": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "storage-room": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "that": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "the": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "trust": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "we": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "what": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": false,
+      "relaxed_terms": 10,
+      "stages": {
+        "strict": {
+          "query": "'what' & 'humidity' & 'did' & 'the' & 'storage-room' <-> 'storage' <-> 'room' & 'hygrometer' & 'report' & 'and' & 'can' & 'we' & 'trust' & 'that' & 'reading'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q05",
+    "variant": "question",
+    "query": "Сколько коробочек с мягким вкладышем я заказал?",
+    "targets": [
+      3
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "3": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      3,
+      4,
+      22,
+      21,
+      1,
+      23,
+      8,
+      11,
+      2,
+      13
+    ],
+    "lexical": {
+      "words": [
+        "вкладышем",
+        "заказал",
+        "коробочек",
+        "мягким",
+        "с",
+        "сколько",
+        "я"
+      ],
+      "word_coverage": {
+        "вкладышем": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "заказал": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            10
+          ]
+        },
+        "коробочек": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        },
+        "мягким": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "с": {
+          "exact_rows": [
+            3,
+            4,
+            24
+          ],
+          "prefix5_rows": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            11,
+            18,
+            20,
+            24,
+            26
+          ]
+        },
+        "сколько": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "я": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            4,
+            6
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": false,
+      "relaxed_terms": 5,
+      "stages": {
+        "strict": {
+          "query": "'сколько' & 'коробочек' & 'с' & 'мягким' & 'вкладышем' & 'я' & 'заказал'",
+          "hits": []
+        },
+        "question": {
+          "query": "сколько коробочек мягким вкладышем заказал",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q09",
+    "variant": "question",
+    "query": "Ile kosztował higrometr w magazynku?",
+    "targets": [
+      13
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      21,
+      18,
+      22,
+      4,
+      20,
+      23,
+      3
+    ],
+    "lexical": {
+      "words": [
+        "higrometr",
+        "ile",
+        "kosztował",
+        "magazynku",
+        "w"
+      ],
+      "word_coverage": {
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "ile": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "kosztował": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "magazynku": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        },
+        "w": {
+          "exact_rows": [
+            13,
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            13,
+            14,
+            15,
+            16,
+            17,
+            21,
+            22
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": true,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 4,
+      "stages": {
+        "strict": {
+          "query": "'ile' & 'kosztował' & 'higrometr' & 'w' & 'magazynku'",
+          "hits": []
+        },
+        "question": {
+          "query": "ile kosztował higrometr magazynku",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q01",
+    "variant": "short-dictionary",
+    "query": "шахматный клуб встреча",
+    "targets": [
+      9,
+      10
+    ],
+    "support": "partial",
+    "text_stage": "relaxed",
+    "text_candidates": [
+      9,
+      11
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "9": {
+        "text": 1,
+        "vector": 2,
+        "returned": 2
+      },
+      "10": {
+        "text": null,
+        "vector": 10,
+        "returned": 10
+      }
+    },
+    "returned": [
+      11,
+      9,
+      8,
+      17,
+      3,
+      26,
+      21,
+      22,
+      24,
+      10
+    ],
+    "lexical": {
+      "words": [
+        "встреча",
+        "клуб",
+        "шахматный"
+      ],
+      "word_coverage": {
+        "встреча": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "клуб": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "шахматный": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'шахматный' & 'клуб' & 'встреча'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "шахма:* | встре:*",
+          "hits": [
+            9,
+            11
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q02",
+    "variant": "short-dictionary",
+    "query": "small binder",
+    "targets": [
+      16,
+      17
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "16": {
+        "text": null,
+        "vector": 7,
+        "returned": 7
+      },
+      "17": {
+        "text": null,
+        "vector": 14,
+        "returned": null
+      }
+    },
+    "returned": [
+      22,
+      21,
+      19,
+      3,
+      20,
+      23,
+      16,
+      15,
+      4,
+      2
+    ],
+    "lexical": {
+      "words": [
+        "binder",
+        "small"
+      ],
+      "word_coverage": {
+        "binder": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "small": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'small' & 'binder'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "small:* | binde:*",
+          "hits": []
+        }
+      }
+    }
+  },
+  {
+    "case": "Q02",
+    "variant": "short-dictionary-pl",
+    "query": "mały segregator",
+    "targets": [
+      16,
+      17
+    ],
+    "support": "partial",
+    "text_stage": "relaxed",
+    "text_candidates": [
+      16,
+      17
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "16": {
+        "text": 1,
+        "vector": 3,
+        "returned": 1
+      },
+      "17": {
+        "text": 2,
+        "vector": 9,
+        "returned": 2
+      }
+    },
+    "returned": [
+      16,
+      17,
+      22,
+      21,
+      3,
+      18,
+      20,
+      23,
+      12,
+      19
+    ],
+    "lexical": {
+      "words": [
+        "mały",
+        "segregator"
+      ],
+      "word_coverage": {
+        "mały": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            16,
+            17,
+            22
+          ]
+        },
+        "segregator": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            16,
+            17
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'mały' & 'segregator'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "segre:*",
+          "hits": [
+            16,
+            17
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "short-dictionary",
+    "query": "hygrometer humidity",
+    "targets": [
+      13,
+      12,
+      14
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      },
+      "12": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "14": {
+        "text": null,
+        "vector": 3,
+        "returned": 3
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      20,
+      18,
+      5,
+      22,
+      6,
+      3,
+      27
+    ],
+    "lexical": {
+      "words": [
+        "humidity",
+        "hygrometer"
+      ],
+      "word_coverage": {
+        "humidity": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "hygrometer": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'hygrometer' & 'humidity'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "hygro:* | humid:*",
+          "hits": []
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "short-dictionary-pl",
+    "query": "higrometr wilgotność",
+    "targets": [
+      13,
+      12,
+      14
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      13
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      },
+      "12": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      },
+      "14": {
+        "text": null,
+        "vector": 3,
+        "returned": 3
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      20,
+      18,
+      3,
+      6,
+      22,
+      26,
+      1
+    ],
+    "lexical": {
+      "words": [
+        "higrometr",
+        "wilgotność"
+      ],
+      "word_coverage": {
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "wilgotność": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13,
+            14
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'higrometr' & 'wilgotność'",
+          "hits": [
+            13
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "higro:* | wilgo:*",
+          "hits": [
+            12,
+            13,
+            14
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q05",
+    "variant": "short-dictionary",
+    "query": "коробочки вкладыш",
+    "targets": [
+      3
+    ],
+    "support": "partial",
+    "text_stage": "relaxed",
+    "text_candidates": [
+      3,
+      1
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "3": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      3,
+      1,
+      4,
+      21,
+      22,
+      2,
+      19,
+      8,
+      23,
+      26
+    ],
+    "lexical": {
+      "words": [
+        "вкладыш",
+        "коробочки"
+      ],
+      "word_coverage": {
+        "вкладыш": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "коробочки": {
+          "exact_rows": [
+            1,
+            3
+          ],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 1,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'коробочки' & 'вкладыш'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "короб:* | вклад:*",
+          "hits": [
+            1,
+            3
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q09",
+    "variant": "short-dictionary",
+    "query": "higrometr cena",
+    "targets": [
+      13
+    ],
+    "support": "partial",
+    "text_stage": "relaxed",
+    "text_candidates": [
+      12,
+      13,
+      14
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": 2,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      8,
+      18,
+      20,
+      21,
+      22,
+      26,
+      9
+    ],
+    "lexical": {
+      "words": [
+        "cena",
+        "higrometr"
+      ],
+      "word_coverage": {
+        "cena": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 1,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'higrometr' & 'cena'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "higro:*",
+          "hits": [
+            12,
+            13,
+            14
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q01",
+    "variant": "short-stored-forms",
+    "query": "шахматного клуба",
+    "targets": [
+      9
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      9,
+      11
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "9": {
+        "text": 1,
+        "vector": 2,
+        "returned": 1
+      }
+    },
+    "returned": [
+      9,
+      11,
+      8,
+      17,
+      3,
+      26,
+      21,
+      22,
+      19,
+      4
+    ],
+    "lexical": {
+      "words": [
+        "клуба",
+        "шахматного"
+      ],
+      "word_coverage": {
+        "клуба": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "шахматного": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'шахматного' & 'клуба'",
+          "hits": [
+            9,
+            11
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "шахма:* | клуба:*",
+          "hits": [
+            9,
+            11
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q02",
+    "variant": "short-stored-forms",
+    "query": "małym segregatorze",
+    "targets": [
+      16,
+      17
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      16,
+      17
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "16": {
+        "text": 1,
+        "vector": 2,
+        "returned": 1
+      },
+      "17": {
+        "text": 2,
+        "vector": 5,
+        "returned": 2
+      }
+    },
+    "returned": [
+      16,
+      17,
+      22,
+      3,
+      21,
+      23,
+      18,
+      19,
+      12,
+      20
+    ],
+    "lexical": {
+      "words": [
+        "małym",
+        "segregatorze"
+      ],
+      "word_coverage": {
+        "małym": {
+          "exact_rows": [
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            16,
+            17
+          ]
+        },
+        "segregatorze": {
+          "exact_rows": [
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            16,
+            17
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'małym' & 'segregatorze'",
+          "hits": [
+            16,
+            17
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "małym:* | segre:*",
+          "hits": [
+            16,
+            17
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "short-stored-forms",
+    "query": "higrometr wilgotność 68%",
+    "targets": [
+      13
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      13
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      20,
+      18,
+      22,
+      6,
+      10,
+      16,
+      3
+    ],
+    "lexical": {
+      "words": [
+        "68",
+        "higrometr",
+        "wilgotność"
+      ],
+      "word_coverage": {
+        "68": {
+          "exact_rows": [
+            12,
+            13
+          ],
+          "prefix5_rows": [
+            12,
+            13
+          ]
+        },
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "wilgotność": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13,
+            14
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'higrometr' & 'wilgotność' & '68'",
+          "hits": [
+            13
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q03",
+    "variant": "short-stored-forms-2",
+    "query": "higrometr wilgotności",
+    "targets": [
+      14
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      14
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "14": {
+        "text": 1,
+        "vector": 3,
+        "returned": 1
+      }
+    },
+    "returned": [
+      14,
+      13,
+      12,
+      20,
+      18,
+      6,
+      3,
+      22,
+      1,
+      10
+    ],
+    "lexical": {
+      "words": [
+        "higrometr",
+        "wilgotności"
+      ],
+      "word_coverage": {
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "wilgotności": {
+          "exact_rows": [
+            14
+          ],
+          "prefix5_rows": [
+            13,
+            14
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'higrometr' & 'wilgotności'",
+          "hits": [
+            14
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "higro:* | wilgo:*",
+          "hits": [
+            12,
+            13,
+            14
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q05",
+    "variant": "short-stored-forms",
+    "query": "коробочки вкладышем",
+    "targets": [
+      3
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      3
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "3": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      3,
+      1,
+      4,
+      21,
+      22,
+      2,
+      8,
+      19,
+      26,
+      27
+    ],
+    "lexical": {
+      "words": [
+        "вкладышем",
+        "коробочки"
+      ],
+      "word_coverage": {
+        "вкладышем": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "коробочки": {
+          "exact_rows": [
+            1,
+            3
+          ],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'коробочки' & 'вкладышем'",
+          "hits": [
+            3
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "короб:* | вклад:*",
+          "hits": [
+            1,
+            3
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "Q09",
+    "variant": "short-stored-forms",
+    "query": "higrometr magazynku",
+    "targets": [
+      13
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      13
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": 1,
+        "vector": 2,
+        "returned": 1
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      20,
+      18,
+      22,
+      21,
+      3,
+      1,
+      8
+    ],
+    "lexical": {
+      "words": [
+        "higrometr",
+        "magazynku"
+      ],
+      "word_coverage": {
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "magazynku": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'higrometr' & 'magazynku'",
+          "hits": [
+            13
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "higro:* | magaz:*",
+          "hits": [
+            12,
+            13,
+            14
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "T03",
+    "variant": "stored-text",
+    "query": "Для упаковки учебной коллекции минералов выбраны прозрачные коробочки с мягким вкладышем толщиной 6 мм.",
+    "targets": [
+      3
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      3
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "3": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      3,
+      1,
+      22,
+      4,
+      21,
+      2,
+      23,
+      20,
+      18,
+      26
+    ],
+    "lexical": {
+      "words": [
+        "6",
+        "вкладышем",
+        "выбраны",
+        "для",
+        "коллекции",
+        "коробочки",
+        "минералов",
+        "мм",
+        "мягким",
+        "прозрачные",
+        "с",
+        "толщиной",
+        "упаковки",
+        "учебной"
+      ],
+      "word_coverage": {
+        "6": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3,
+            12,
+            13,
+            23
+          ]
+        },
+        "вкладышем": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "выбраны": {
+          "exact_rows": [
+            1,
+            3
+          ],
+          "prefix5_rows": [
+            1,
+            3,
+            9,
+            11,
+            25
+          ]
+        },
+        "для": {
+          "exact_rows": [
+            2,
+            3,
+            5,
+            7,
+            9,
+            10,
+            11,
+            18,
+            20,
+            24,
+            25,
+            26,
+            27
+          ],
+          "prefix5_rows": [
+            2,
+            3,
+            5,
+            7,
+            9,
+            10,
+            11,
+            18,
+            20,
+            24,
+            25,
+            26,
+            27
+          ]
+        },
+        "коллекции": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3,
+            5
+          ]
+        },
+        "коробочки": {
+          "exact_rows": [
+            1,
+            3
+          ],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        },
+        "минералов": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "мм": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "мягким": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "прозрачные": {
+          "exact_rows": [
+            1,
+            3
+          ],
+          "prefix5_rows": [
+            1,
+            3
+          ]
+        },
+        "с": {
+          "exact_rows": [
+            3,
+            4,
+            24
+          ],
+          "prefix5_rows": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            11,
+            18,
+            20,
+            24,
+            26
+          ]
+        },
+        "толщиной": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3
+          ]
+        },
+        "упаковки": {
+          "exact_rows": [
+            2,
+            3,
+            4
+          ],
+          "prefix5_rows": [
+            2,
+            3,
+            4
+          ]
+        },
+        "учебной": {
+          "exact_rows": [
+            3
+          ],
+          "prefix5_rows": [
+            3,
+            18,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 14,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 11,
+      "stages": {
+        "strict": {
+          "query": "'для' & 'упаковки' & 'учебной' & 'коллекции' & 'минералов' & 'выбраны' & 'прозрачные' & 'коробочки' & 'с' & 'мягким' & 'вкладышем' & 'толщиной' & '6' & 'мм'",
+          "hits": [
+            3
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "T09",
+    "variant": "stored-text",
+    "query": "14 мая пользователь изменил решение и выбрал читальный зал «Ирис» для ежемесячных встреч шахматного клуба.",
+    "targets": [
+      9
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      9
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "9": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      9,
+      11,
+      8,
+      6,
+      17,
+      26,
+      16,
+      10,
+      5,
+      7
+    ],
+    "lexical": {
+      "words": [
+        "14",
+        "встреч",
+        "выбрал",
+        "для",
+        "ежемесячных",
+        "зал",
+        "и",
+        "изменил",
+        "ирис",
+        "клуба",
+        "мая",
+        "пользователь",
+        "решение",
+        "читальный",
+        "шахматного"
+      ],
+      "word_coverage": {
+        "14": {
+          "exact_rows": [
+            9
+          ],
+          "prefix5_rows": [
+            9
+          ]
+        },
+        "встреч": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "выбрал": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            1,
+            3,
+            9,
+            11,
+            25
+          ]
+        },
+        "для": {
+          "exact_rows": [
+            2,
+            3,
+            5,
+            7,
+            9,
+            10,
+            11,
+            18,
+            20,
+            24,
+            25,
+            26,
+            27
+          ],
+          "prefix5_rows": [
+            2,
+            3,
+            5,
+            7,
+            9,
+            10,
+            11,
+            18,
+            20,
+            24,
+            25,
+            26,
+            27
+          ]
+        },
+        "ежемесячных": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "зал": {
+          "exact_rows": [
+            9
+          ],
+          "prefix5_rows": [
+            8,
+            9,
+            10
+          ]
+        },
+        "и": {
+          "exact_rows": [
+            4,
+            9,
+            10,
+            19
+          ],
+          "prefix5_rows": [
+            1,
+            4,
+            5,
+            8,
+            9,
+            10,
+            19,
+            24,
+            25,
+            26,
+            27
+          ]
+        },
+        "изменил": {
+          "exact_rows": [
+            9
+          ],
+          "prefix5_rows": [
+            9
+          ]
+        },
+        "ирис": {
+          "exact_rows": [
+            8,
+            9,
+            10
+          ],
+          "prefix5_rows": [
+            8,
+            9,
+            10
+          ]
+        },
+        "клуба": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "мая": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        },
+        "пользователь": {
+          "exact_rows": [
+            5,
+            6,
+            7,
+            9,
+            11,
+            25
+          ],
+          "prefix5_rows": [
+            5,
+            6,
+            7,
+            9,
+            11,
+            25
+          ]
+        },
+        "решение": {
+          "exact_rows": [
+            9
+          ],
+          "prefix5_rows": [
+            9
+          ]
+        },
+        "читальный": {
+          "exact_rows": [
+            9
+          ],
+          "prefix5_rows": [
+            8,
+            9,
+            10
+          ]
+        },
+        "шахматного": {
+          "exact_rows": [
+            9,
+            11
+          ],
+          "prefix5_rows": [
+            9,
+            11
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 15,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 13,
+      "stages": {
+        "strict": {
+          "query": "'14' & 'мая' & 'пользователь' & 'изменил' & 'решение' & 'и' & 'выбрал' & 'читальный' & 'зал' & 'ирис' & 'для' & 'ежемесячных' & 'встреч' & 'шахматного' & 'клуба'",
+          "hits": [
+            9
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "T13",
+    "variant": "stored-text",
+    "query": "Wieczorem higrometr w magazynku pokazał wilgotność 68%.",
+    "targets": [
+      13
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      13
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "13": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      13,
+      12,
+      14,
+      18,
+      20,
+      6,
+      22,
+      10,
+      27,
+      21
+    ],
+    "lexical": {
+      "words": [
+        "68",
+        "higrometr",
+        "magazynku",
+        "pokazał",
+        "w",
+        "wieczorem",
+        "wilgotność"
+      ],
+      "word_coverage": {
+        "68": {
+          "exact_rows": [
+            12,
+            13
+          ],
+          "prefix5_rows": [
+            12,
+            13
+          ]
+        },
+        "higrometr": {
+          "exact_rows": [
+            12,
+            13,
+            14
+          ],
+          "prefix5_rows": [
+            12,
+            13,
+            14
+          ]
+        },
+        "magazynku": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        },
+        "pokazał": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        },
+        "w": {
+          "exact_rows": [
+            13,
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            13,
+            14,
+            15,
+            16,
+            17,
+            21,
+            22
+          ]
+        },
+        "wieczorem": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13
+          ]
+        },
+        "wilgotność": {
+          "exact_rows": [
+            13
+          ],
+          "prefix5_rows": [
+            13,
+            14
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 7,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 6,
+      "stages": {
+        "strict": {
+          "query": "'wieczorem' & 'higrometr' & 'w' & 'magazynku' & 'pokazał' & 'wilgotność' & '68'",
+          "hits": [
+            13
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "B",
+    "variant": "source-language",
+    "query": "portable projector Ivo",
+    "targets": [
+      5
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "5": {
+        "text": null,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      5,
+      21,
+      6,
+      3,
+      22,
+      18,
+      24,
+      26,
+      17,
+      20
+    ],
+    "lexical": {
+      "words": [
+        "ivo",
+        "portable",
+        "projector"
+      ],
+      "word_coverage": {
+        "ivo": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "portable": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "projector": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 0,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'portable' & 'projector' & 'ivo'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "porta:* | proje:*",
+          "hits": []
+        }
+      }
+    }
+  },
+  {
+    "case": "B",
+    "variant": "stored-language",
+    "query": "проектор Иво",
+    "targets": [
+      5
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      5
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "5": {
+        "text": 1,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      5,
+      21,
+      6,
+      18,
+      26,
+      22,
+      20,
+      3,
+      17,
+      24
+    ],
+    "lexical": {
+      "words": [
+        "иво",
+        "проектор"
+      ],
+      "word_coverage": {
+        "иво": {
+          "exact_rows": [
+            5
+          ],
+          "prefix5_rows": [
+            5
+          ]
+        },
+        "проектор": {
+          "exact_rows": [
+            5,
+            6
+          ],
+          "prefix5_rows": [
+            5,
+            6
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": false,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'проектор' & 'иво'",
+          "hits": [
+            5
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": "проек:*",
+          "hits": [
+            5,
+            6
+          ]
+        }
+      }
+    }
+  },
+  {
+    "case": "E",
+    "variant": "source-language",
+    "query": "A5 small binder",
+    "targets": [
+      17
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "17": {
+        "text": null,
+        "vector": 5,
+        "returned": 5
+      }
+    },
+    "returned": [
+      16,
+      22,
+      3,
+      21,
+      17,
+      23,
+      20,
+      19,
+      4,
+      18
+    ],
+    "lexical": {
+      "words": [
+        "a5",
+        "binder",
+        "small"
+      ],
+      "word_coverage": {
+        "a5": {
+          "exact_rows": [
+            17
+          ],
+          "prefix5_rows": [
+            17
+          ]
+        },
+        "binder": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "small": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        }
+      },
+      "most_query_words_in_one_row": 1,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'a5' & 'small' & 'binder'",
+          "hits": []
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "E",
+    "variant": "stored-language",
+    "query": "A5 segregatorze",
+    "targets": [
+      17
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      17
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "17": {
+        "text": 1,
+        "vector": 2,
+        "returned": 1
+      }
+    },
+    "returned": [
+      17,
+      16,
+      18,
+      3,
+      22,
+      23,
+      19,
+      20,
+      12,
+      21
+    ],
+    "lexical": {
+      "words": [
+        "a5",
+        "segregatorze"
+      ],
+      "word_coverage": {
+        "a5": {
+          "exact_rows": [
+            17
+          ],
+          "prefix5_rows": [
+            17
+          ]
+        },
+        "segregatorze": {
+          "exact_rows": [
+            16,
+            17
+          ],
+          "prefix5_rows": [
+            16,
+            17
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 2,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'a5' & 'segregatorze'",
+          "hits": [
+            17
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-upper",
+    "variant": "bare",
+    "query": "Valve-X3",
+    "targets": [
+      20
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": 3,
+        "vector": 1,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      20,
+      18,
+      22,
+      23,
+      12,
+      16,
+      3,
+      21,
+      15
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-lower",
+    "variant": "bare",
+    "query": "valve-x3",
+    "targets": [
+      18
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "18": {
+        "text": 2,
+        "vector": 3,
+        "returned": 3
+      }
+    },
+    "returned": [
+      19,
+      20,
+      18,
+      22,
+      23,
+      12,
+      16,
+      21,
+      3,
+      13
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-caps",
+    "variant": "bare",
+    "query": "VALVE-X3",
+    "targets": [
+      20,
+      18
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": 3,
+        "vector": 2,
+        "returned": 3
+      },
+      "18": {
+        "text": 2,
+        "vector": 3,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      22,
+      16,
+      12,
+      3,
+      14,
+      15,
+      23
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-upper",
+    "variant": "backticked",
+    "query": "`Valve-X3`",
+    "targets": [
+      20
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": 3,
+        "vector": 2,
+        "returned": 3
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      22,
+      16,
+      12,
+      3,
+      14,
+      15,
+      23
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-lower",
+    "variant": "backticked",
+    "query": "`valve-x3`",
+    "targets": [
+      18
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "18": {
+        "text": 2,
+        "vector": 2,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      16,
+      26,
+      22,
+      15,
+      21,
+      23,
+      12
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-upper",
+    "variant": "quoted",
+    "query": "\"Valve-X3\"",
+    "targets": [
+      20
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": 3,
+        "vector": 2,
+        "returned": 3
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      22,
+      16,
+      12,
+      23,
+      3,
+      15,
+      14
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-lower",
+    "variant": "quoted",
+    "query": "\"valve-x3\"",
+    "targets": [
+      18
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      19,
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "18": {
+        "text": 2,
+        "vector": 2,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      16,
+      22,
+      26,
+      15,
+      23,
+      12,
+      21
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 2,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3'",
+          "hits": [
+            18,
+            19,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-upper",
+    "variant": "with-word",
+    "query": "Valve-X3 порог",
+    "targets": [
+      20
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": 2,
+        "vector": 1,
+        "returned": 1
+      }
+    },
+    "returned": [
+      20,
+      18,
+      19,
+      22,
+      23,
+      12,
+      16,
+      21,
+      3,
+      14
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3",
+        "порог"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "порог": {
+          "exact_rows": [
+            18,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 4,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3' & 'порог'",
+          "hits": [
+            18,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "ID-lower",
+    "variant": "with-word",
+    "query": "valve-x3 порог",
+    "targets": [
+      18
+    ],
+    "support": "matched",
+    "text_stage": "strict",
+    "text_candidates": [
+      18,
+      20
+    ],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "18": {
+        "text": 1,
+        "vector": 3,
+        "returned": 2
+      }
+    },
+    "returned": [
+      20,
+      18,
+      19,
+      22,
+      23,
+      12,
+      16,
+      21,
+      3,
+      13
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3",
+        "порог"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "порог": {
+          "exact_rows": [
+            18,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 4,
+      "has_question_mark": false,
+      "starts_as_question": false,
+      "has_digit": true,
+      "relaxed_terms": 3,
+      "stages": {
+        "strict": {
+          "query": "'valve-x3' <-> 'valve' <-> 'x3' & 'порог'",
+          "hits": [
+            18,
+            20
+          ]
+        },
+        "question": {
+          "query": null,
+          "hits": null
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q06",
+    "variant": "question",
+    "query": "Какой порог у `Valve-X3` и что означает обозначение?",
+    "targets": [
+      20
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "20": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      20,
+      18,
+      22,
+      12,
+      16,
+      23,
+      3,
+      21,
+      13
+    ],
+    "lexical": {
+      "words": [
+        "valve",
+        "valve-x3",
+        "x3",
+        "и",
+        "какой",
+        "обозначение",
+        "означает",
+        "порог",
+        "у",
+        "что"
+      ],
+      "word_coverage": {
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "и": {
+          "exact_rows": [
+            4,
+            9,
+            10,
+            19
+          ],
+          "prefix5_rows": [
+            1,
+            4,
+            5,
+            8,
+            9,
+            10,
+            19,
+            24,
+            25,
+            26,
+            27
+          ]
+        },
+        "какой": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "обозначение": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "означает": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "порог": {
+          "exact_rows": [
+            18,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            20
+          ]
+        },
+        "у": {
+          "exact_rows": [],
+          "prefix5_rows": [
+            2,
+            3,
+            4,
+            18,
+            20
+          ]
+        },
+        "что": {
+          "exact_rows": [
+            1,
+            10,
+            11
+          ],
+          "prefix5_rows": [
+            1,
+            10,
+            11,
+            24
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 4,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": true,
+      "relaxed_terms": 5,
+      "stages": {
+        "strict": {
+          "query": "'какой' & 'порог' & 'у' & 'valve-x3' <-> 'valve' <-> 'x3' & 'и' & 'что' & 'означает' & 'обозначение'",
+          "hits": []
+        },
+        "question": {
+          "query": "порог valve-x3 означает обозначение",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  },
+  {
+    "case": "Q19",
+    "variant": "question",
+    "query": "What does the exact identifier `valve-x3` refer to, and what is its threshold?",
+    "targets": [
+      18
+    ],
+    "support": "none",
+    "text_stage": "none",
+    "text_candidates": [],
+    "vector_candidates": 27,
+    "target_ranks": {
+      "18": {
+        "text": null,
+        "vector": 2,
+        "returned": 2
+      }
+    },
+    "returned": [
+      19,
+      18,
+      20,
+      12,
+      16,
+      22,
+      13,
+      23,
+      14,
+      21
+    ],
+    "lexical": {
+      "words": [
+        "and",
+        "does",
+        "exact",
+        "identifier",
+        "is",
+        "its",
+        "refer",
+        "the",
+        "threshold",
+        "to",
+        "valve",
+        "valve-x3",
+        "what",
+        "x3"
+      ],
+      "word_coverage": {
+        "and": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "does": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "exact": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "identifier": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "is": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "its": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "refer": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "the": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "threshold": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "to": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "valve": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "valve-x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        },
+        "what": {
+          "exact_rows": [],
+          "prefix5_rows": []
+        },
+        "x3": {
+          "exact_rows": [
+            18,
+            19,
+            20
+          ],
+          "prefix5_rows": [
+            18,
+            19,
+            20
+          ]
+        }
+      },
+      "most_query_words_in_one_row": 3,
+      "has_question_mark": true,
+      "starts_as_question": true,
+      "has_digit": true,
+      "relaxed_terms": 6,
+      "stages": {
+        "strict": {
+          "query": "'what' & 'does' & 'the' & 'exact' & 'identifier' & 'valve-x3' <-> 'valve' <-> 'x3' & 'refer' & 'to' & 'and' & 'what' & 'is' & 'its' & 'threshold'",
+          "hits": []
+        },
+        "question": {
+          "query": "identifier valve-x3 refer its threshold",
+          "hits": []
+        },
+        "prefix": {
+          "query": null,
+          "hits": null
+        },
+        "relaxed": {
+          "query": null,
+          "hits": null
+        }
+      }
+    }
+  }
+]

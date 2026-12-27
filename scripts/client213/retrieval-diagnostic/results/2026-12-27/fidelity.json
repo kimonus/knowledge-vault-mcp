@@ -1,0 +1,27 @@
+{
+  "Q01": {
+    "max_abs_distance_difference": 5.960464477539063e-08,
+    "same_order": true,
+    "text_empty_both": true
+  },
+  "Q02": {
+    "max_abs_distance_difference": 5.066134656228627e-08,
+    "same_order": true,
+    "text_empty_both": true
+  },
+  "Q03": {
+    "max_abs_distance_difference": 5.96046483281043e-08,
+    "same_order": true,
+    "text_empty_both": true
+  },
+  "Q05": {
+    "max_abs_distance_difference": 5.96046483281043e-08,
+    "same_order": true,
+    "text_empty_both": true
+  },
+  "Q09": {
+    "max_abs_distance_difference": 5.3724619086814585e-08,
+    "same_order": true,
+    "text_empty_both": true
+  }
+}
