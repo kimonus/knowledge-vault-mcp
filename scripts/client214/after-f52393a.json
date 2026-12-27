@@ -2177,62 +2177,62 @@
  "latency_small": {
   "identifier": {
    "n": 45,
-   "median_ms": 36.0,
-   "p95_ms": 45.7
+   "median_ms": 36.9,
+   "p95_ms": 47.4
   },
   "ordinary": {
    "n": 45,
-   "median_ms": 27.8,
-   "p95_ms": 35.8
+   "median_ms": 29.4,
+   "p95_ms": 46.0
   }
  },
  "latency_20k": {
   "rare identifier": {
    "n": 15,
-   "median_ms": 94.4,
-   "p95_ms": 115.8
+   "median_ms": 89.8,
+   "p95_ms": 95.5
   },
   "identifier in 2,000 rows": {
    "n": 15,
-   "median_ms": 113.2,
-   "p95_ms": 129.7
+   "median_ms": 108.3,
+   "p95_ms": 113.2
   },
   "ordinary": {
    "n": 45,
-   "median_ms": 89.0,
-   "p95_ms": 98.9
+   "median_ms": 86.3,
+   "p95_ms": 92.2
   }
  },
  "plans": {
   "Valve-X3": [
-   "Limit (actual time=0.086..0.087 rows=2 loops=1)",
-   "  ->  Sort (actual time=0.085..0.085 rows=2 loops=1)",
-   "        Sort Key: ((embedding <=> '[-0.047204107,-0.019949842,0.0019360869,-0.108906284,-0.053670757,-0.0284456,-0.030331222,-0.059843063,-0.020877874,0.0064633",
+   "Limit (actual time=0.169..0.170 rows=2 loops=1)",
+   "  ->  Sort (actual time=0.167..0.168 rows=2 loops=1)",
+   "        Sort Key: (CASE WHEN ((embedding_model)::text = '/mnt/data/knowledge-vault-m1-models/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1'::text) ",
    "        Sort Method: quicksort  Memory: 27kB",
-   "        ->  Bitmap Heap Scan on assertions (actual time=0.050..0.076 rows=2 loops=1)",
+   "        ->  Bitmap Heap Scan on assertions (actual time=0.114..0.157 rows=2 loops=1)",
    "              Recheck Cond: (search_vector @@ '''valve-x3'' <-> ''valve'' <-> ''x3'''::tsquery)",
    "              Filter: ((confidence >= '0'::double precision) AND (content ~ '(?<!\\w)(?<!\\w[-./:])Valve\\-X3(?!\\w)(?![-./:]\\w)'::text) AND ((status)::text = 'curr",
    "              Rows Removed by Filter: 1",
    "              Heap Blocks: exact=5",
-   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.010..0.011 rows=6 loops=1)",
+   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.024..0.024 rows=6 loops=1)",
    "                    Index Cond: (search_vector @@ '''valve-x3'' <-> ''valve'' <-> ''x3'''::tsquery)",
-   "Planning Time: 0.338 ms",
-   "Execution Time: 0.110 ms"
+   "Planning Time: 0.554 ms",
+   "Execution Time: 0.205 ms"
   ],
   "relay_07": [
-   "Limit (actual time=15.923..15.928 rows=50 loops=1)",
-   "  ->  Sort (actual time=15.922..15.924 rows=50 loops=1)",
-   "        Sort Key: ((embedding <=> '[-0.035625312,-0.03242976,-0.024939032,-0.033603515,-0.013728991,-0.06884767,-0.00936604,0.001726007,-0.015162981,-0.00571691",
+   "Limit (actual time=31.069..31.081 rows=50 loops=1)",
+   "  ->  Sort (actual time=31.068..31.076 rows=50 loops=1)",
+   "        Sort Key: (CASE WHEN ((embedding_model)::text = '/mnt/data/knowledge-vault-m1-models/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1'::text) ",
    "        Sort Method: top-N heapsort  Memory: 94kB",
-   "        ->  Bitmap Heap Scan on assertions (actual time=0.435..14.027 rows=2071 loops=1)",
+   "        ->  Bitmap Heap Scan on assertions (actual time=0.505..28.320 rows=2071 loops=1)",
    "              Recheck Cond: (search_vector @@ '''relay'' <-> ''07'''::tsquery)",
    "              Filter: ((confidence >= '0'::double precision) AND (content ~ '(?<!\\w)(?<!\\w[-./:])relay_07(?!\\w)(?![-./:]\\w)'::text) AND ((status)::text = 'curre",
    "              Rows Removed by Filter: 1",
    "              Heap Blocks: exact=511",
-   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.328..0.329 rows=2144 loops=1)",
+   "              ->  Bitmap Index Scan on ix_assertions_search_vector (actual time=0.391..0.391 rows=2144 loops=1)",
    "                    Index Cond: (search_vector @@ '''relay'' <-> ''07'''::tsquery)",
-   "Planning Time: 0.512 ms",
-   "Execution Time: 15.966 ms"
+   "Planning Time: 0.612 ms",
+   "Execution Time: 31.135 ms"
   ]
  }
 }

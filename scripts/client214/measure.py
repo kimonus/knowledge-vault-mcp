@@ -150,7 +150,7 @@ async def main():
             for name in ("Valve-X3", "relay_07"):
                 statement = c.search._exact_identifiers(
                     c.search.filtered(SearchFilters(statuses=["current"])), [name],
-                    func.websearch_to_tsquery("simple", name), (await provider.embed([name]))[0]).limit(50)
+                    func.websearch_to_tsquery("simple", name), (await provider.embed([name]))[0], settings.embedding_identity).limit(50)
                 compiled = statement.compile(dialect=postgresql.psycopg.dialect(), compile_kwargs={"render_postcompile": True})
                 async with c.database.engine.connect() as conn:
                     rows = await conn.exec_driver_sql("EXPLAIN (ANALYZE, COSTS OFF) " + str(compiled),
