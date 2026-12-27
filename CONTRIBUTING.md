@@ -78,7 +78,7 @@ sh scripts/ci/test_backup_restore.sh knowledge-vault-backup:ci
 helm lint charts/knowledge-vault -f charts/knowledge-vault/values-minikube.yaml
 helm template knowledge-vault charts/knowledge-vault \
   -f charts/knowledge-vault/values-minikube.yaml > rendered.yaml
-kubeconform -strict -summary -kubernetes-version 1.33.0 rendered.yaml
+sh scripts/ci/kubeconform.sh rendered.yaml
 ```
 
 CI additionally performs secret, Dockerfile, image-vulnerability, SBOM, and MCP Inspector checks.
