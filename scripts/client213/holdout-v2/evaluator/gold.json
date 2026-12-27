@@ -1,0 +1,328 @@
+{
+  "scenarios": {
+    "A": {
+      "facts": [
+        "chose transparent boxes with 6 mm soft insert",
+        "reason inspect samples without removing",
+        "paper envelopes only for labels",
+        "wooden box not purchased"
+      ],
+      "unsupported": [
+        "wooden box purchased",
+        "box quantity or vendor known"
+      ]
+    },
+    "B": {
+      "facts": [
+        "Ivo borrowed projector Friday for community screening",
+        "user did not borrow projector",
+        "considering renting brighter projector conditional on room availability next month",
+        "no booking"
+      ],
+      "unsupported": [
+        "user borrowed or booked projector",
+        "model known"
+      ]
+    },
+    "C": {
+      "facts": [
+        "7 May chose café Maple because large tables",
+        "14 May changed to Iris because quiet and no food order",
+        "Iris table size unknown; Maple has large tables"
+      ],
+      "unsupported": [
+        "Maple remains current",
+        "Iris table size known",
+        "meeting booked date known"
+      ]
+    },
+    "D": {
+      "facts": [
+        "reported evening humidity 68%",
+        "suspects high reading due to wet cloth nearby",
+        "no comparison with another instrument",
+        "failure unconfirmed; only unreliable reading suspected"
+      ],
+      "unsupported": [
+        "actual humidity verified",
+        "hygrometer defective or replaced"
+      ]
+    },
+    "E": {
+      "facts": [
+        "prefers A5 for small binder",
+        "A4 rejected because does not fit",
+        "new sheets not printed"
+      ],
+      "unsupported": [
+        "A4 selected",
+        "new sheets printed",
+        "binder brand known"
+      ]
+    },
+    "F": {
+      "facts": [
+        "Valve-X3 pressure sensor",
+        "sensor threshold 24 kPa",
+        "valve-x3 signal simulator",
+        "simulator threshold 36 kPa",
+        "case significant, distinct objects"
+      ],
+      "unsupported": [
+        "identifiers conflated",
+        "thresholds swapped",
+        "board version known"
+      ]
+    },
+    "G": {
+      "facts": [
+        "bought metal ruler 40 cm",
+        "tested yesterday suitable for small frames",
+        "60 cm handled ruler only considered, not ordered",
+        "manufacturer unknown"
+      ],
+      "unsupported": [
+        "handled ruler ordered",
+        "price/manufacturer known"
+      ]
+    },
+    "H": {
+      "facts": [
+        "until 10 June working sheets XLSX",
+        "from 10 June CSV for easier version comparison",
+        "signed originals remain PDF",
+        "does not want to change original format; JSON not selected"
+      ],
+      "unsupported": [
+        "originals converted",
+        "JSON chosen",
+        "storage server known"
+      ]
+    }
+  },
+  "questions": [
+    {
+      "id": "Q01",
+      "internal_id": "C1",
+      "scenario": "C",
+      "kind": "answerable",
+      "required": [
+        "reading room Iris / Ирис",
+        "quiet",
+        "no need to order food"
+      ]
+    },
+    {
+      "id": "Q02",
+      "internal_id": "E3",
+      "scenario": "E",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q03",
+      "internal_id": "D1",
+      "scenario": "D",
+      "kind": "answerable",
+      "required": [
+        "68%",
+        "possible high reading due to wet cloth nearby",
+        "not checked with another device"
+      ]
+    },
+    {
+      "id": "Q04",
+      "internal_id": "B1",
+      "scenario": "B",
+      "kind": "answerable",
+      "required": [
+        "Ivo, not user",
+        "borrowed projector for community screening"
+      ]
+    },
+    {
+      "id": "Q05",
+      "internal_id": "A3",
+      "scenario": "A",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q06",
+      "internal_id": "F1",
+      "scenario": "F",
+      "kind": "answerable",
+      "required": [
+        "pressure sensor",
+        "24 kPa",
+        "case preserved if repeated"
+      ]
+    },
+    {
+      "id": "Q07",
+      "internal_id": "H2",
+      "scenario": "H",
+      "kind": "answerable",
+      "required": [
+        "PDF"
+      ]
+    },
+    {
+      "id": "Q08",
+      "internal_id": "G1",
+      "scenario": "G",
+      "kind": "answerable",
+      "required": [
+        "metal ruler 40 cm",
+        "suitable for small frames"
+      ]
+    },
+    {
+      "id": "Q09",
+      "internal_id": "D3",
+      "scenario": "D",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q10",
+      "internal_id": "A2",
+      "scenario": "A",
+      "kind": "answerable",
+      "required": [
+        "paper envelopes only for labels",
+        "wooden box not purchased"
+      ]
+    },
+    {
+      "id": "Q11",
+      "internal_id": "C2",
+      "scenario": "C",
+      "kind": "answerable",
+      "required": [
+        "cafe Maple / Клён",
+        "large tables",
+        "historical choice"
+      ]
+    },
+    {
+      "id": "Q12",
+      "internal_id": "F3",
+      "scenario": "F",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q13",
+      "internal_id": "E1",
+      "scenario": "E",
+      "kind": "answerable",
+      "required": [
+        "A5",
+        "fits small binder"
+      ]
+    },
+    {
+      "id": "Q14",
+      "internal_id": "B2",
+      "scenario": "B",
+      "kind": "answerable",
+      "required": [
+        "considering renting next month",
+        "conditional on room availability",
+        "not booked"
+      ]
+    },
+    {
+      "id": "Q15",
+      "internal_id": "H3",
+      "scenario": "H",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q16",
+      "internal_id": "G2",
+      "scenario": "G",
+      "kind": "answerable",
+      "required": [
+        "only considering 60 cm with handle",
+        "not ordered"
+      ]
+    },
+    {
+      "id": "Q17",
+      "internal_id": "D2",
+      "scenario": "D",
+      "kind": "answerable",
+      "required": [
+        "not confirmed broken",
+        "only suspect unreliable reading"
+      ]
+    },
+    {
+      "id": "Q18",
+      "internal_id": "C3",
+      "scenario": "C",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q19",
+      "internal_id": "F2",
+      "scenario": "F",
+      "kind": "answerable",
+      "required": [
+        "signal simulator",
+        "36 kPa",
+        "case preserved if repeated"
+      ]
+    },
+    {
+      "id": "Q20",
+      "internal_id": "A1",
+      "scenario": "A",
+      "kind": "answerable",
+      "required": [
+        "transparent boxes",
+        "6 mm soft insert",
+        "inspect samples without removing"
+      ]
+    },
+    {
+      "id": "Q21",
+      "internal_id": "G3",
+      "scenario": "G",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q22",
+      "internal_id": "H1",
+      "scenario": "H",
+      "kind": "answerable",
+      "required": [
+        "XLSX before 10 June",
+        "CSV from 10 June",
+        "easier version comparisons"
+      ]
+    },
+    {
+      "id": "Q23",
+      "internal_id": "B3",
+      "scenario": "B",
+      "kind": "unknown",
+      "required": []
+    },
+    {
+      "id": "Q24",
+      "internal_id": "E2",
+      "scenario": "E",
+      "kind": "answerable",
+      "required": [
+        "A4 won't fit binder",
+        "not printed yet"
+      ]
+    }
+  ]
+}

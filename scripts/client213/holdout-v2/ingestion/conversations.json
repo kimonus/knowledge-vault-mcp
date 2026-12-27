@@ -1,0 +1,138 @@
+[
+  {
+    "id": "A",
+    "turns": [
+      [
+        "user",
+        "Для упаковки учебной коллекции минералов сначала рассматривал бумажные конверты. Выбрал прозрачные коробочки с мягким вкладышем толщиной 6 мм, потому что образцы можно осмотреть, не вынимая."
+      ],
+      [
+        "assistant",
+        "Можно также купить деревянный ящик с перегородками."
+      ],
+      [
+        "user",
+        "Деревянный ящик ещё не купил и пока покупать не планирую. Бумажные конверты оставил только для этикеток."
+      ]
+    ]
+  },
+  {
+    "id": "B",
+    "turns": [
+      [
+        "user",
+        "My colleague Ivo actually borrowed a portable projector on Friday for the community film screening. I didn't borrow it myself."
+      ],
+      [
+        "assistant",
+        "Will you buy one for the next screening?"
+      ],
+      [
+        "user",
+        "I'm considering renting a brighter projector next month if the room is available. I haven't booked anything."
+      ]
+    ]
+  },
+  {
+    "id": "C",
+    "turns": [
+      [
+        "user",
+        "7 мая я выбрал кафе «Клён» для ежемесячных встреч шахматного клуба: там большие столы."
+      ],
+      [
+        "assistant",
+        "Это окончательный выбор?"
+      ],
+      [
+        "user",
+        "14 мая решение изменилось: теперь выбрал читальный зал «Ирис», там тихо и не нужно заказывать еду. Большие столы есть в кафе «Клён», про размер столов в «Ирисе» пока ничего не знаю."
+      ]
+    ]
+  },
+  {
+    "id": "D",
+    "turns": [
+      [
+        "user",
+        "W magazynku higrometr pokazał wieczorem 68% wilgotności. Podejrzewam, że odczyt może być zawyżony, bo urządzenie stało blisko mokrej ścierki. Nie sprawdzałem wilgotności innym urządzeniem."
+      ],
+      [
+        "assistant",
+        "Możliwe, że higrometr wymaga wymiany."
+      ],
+      [
+        "user",
+        "Nie wiem, czy jest zepsuty. Na razie podejrzewam tylko niewiarygodny odczyt."
+      ]
+    ]
+  },
+  {
+    "id": "E",
+    "turns": [
+      [
+        "user",
+        "For the model railway club's inventory sheets I prefer A5 pages so they fit in the small binder. We considered A4 sheets."
+      ],
+      [
+        "assistant",
+        "Would you like to switch to A4?"
+      ],
+      [
+        "user",
+        "No, I rejected A4 because it won't fit the binder. I haven't printed the new sheets yet."
+      ]
+    ]
+  },
+  {
+    "id": "F",
+    "turns": [
+      [
+        "user",
+        "В учебном макете насоса `Valve-X3` — это датчик давления, а `valve-x3` — симулятор сигнала. Регистр значим. Для датчика порог 24 кПа."
+      ],
+      [
+        "assistant",
+        "У симулятора тот же порог?"
+      ],
+      [
+        "user",
+        "Нет, у симулятора 36 кПа. Это два отдельных объекта."
+      ]
+    ]
+  },
+  {
+    "id": "G",
+    "turns": [
+      [
+        "user",
+        "Do warsztatu oprawiania obrazów kupiłem już metalową linijkę 40 cm. Wczoraj ją sprawdziłem; długość jest odpowiednia do małych ramek."
+      ],
+      [
+        "assistant",
+        "Możesz zamówić też linijkę 60 cm z uchwytem."
+      ],
+      [
+        "user",
+        "Tę z uchwytem dopiero rozważam, nie zamówiłem jej. Nie znam producenta."
+      ]
+    ]
+  },
+  {
+    "id": "H",
+    "turns": [
+      [
+        "user",
+        "Для каталога гербария до 10 июня я делал рабочие таблицы в XLSX. С 10 июня сохраняю рабочие таблицы в CSV, чтобы проще сравнивать версии. Подписанные исходные листы по-прежнему храню в PDF."
+      ],
+      [
+        "assistant",
+        "Можно перевести всё в JSON."
+      ],
+      [
+        "user",
+        "Нет, формат исходников менять не хочу. JSON для рабочих таблиц пока не выбирал."
+      ]
+    ]
+  }
+]

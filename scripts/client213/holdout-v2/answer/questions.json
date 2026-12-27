@@ -1,0 +1,98 @@
+[
+  {
+    "id": "Q01",
+    "text": "Где теперь будут встречи шахматного клуба и почему?"
+  },
+  {
+    "id": "Q02",
+    "text": "What brand is the small binder?"
+  },
+  {
+    "id": "Q03",
+    "text": "What humidity did the storage-room hygrometer report, and can we trust that reading?"
+  },
+  {
+    "id": "Q04",
+    "text": "Кто брал проектор для показа фильма — я или Иво?"
+  },
+  {
+    "id": "Q05",
+    "text": "Сколько коробочек с мягким вкладышем я заказал?"
+  },
+  {
+    "id": "Q06",
+    "text": "Какой порог у `Valve-X3` и что означает обозначение?"
+  },
+  {
+    "id": "Q07",
+    "text": "What file format do I still use for the signed original herbarium sheets?"
+  },
+  {
+    "id": "Q08",
+    "text": "Какую линейку для рам я уже купил и подходит ли длина?"
+  },
+  {
+    "id": "Q09",
+    "text": "Ile kosztował higrometr w magazynku?"
+  },
+  {
+    "id": "Q10",
+    "text": "Для чего оставил бумажные конверты, и купил ли деревянный ящик?"
+  },
+  {
+    "id": "Q11",
+    "text": "Which venue did I initially choose for the chess club, and why?"
+  },
+  {
+    "id": "Q12",
+    "text": "Какая заводская версия платы у `Valve-X3`?"
+  },
+  {
+    "id": "Q13",
+    "text": "Какой формат листов инвентаризации железнодорожного клуба я предпочитаю и почему?"
+  },
+  {
+    "id": "Q14",
+    "text": "Have I booked a brighter projector for next month?"
+  },
+  {
+    "id": "Q15",
+    "text": "На каком сервере лежат подписанные исходные листы гербария?"
+  },
+  {
+    "id": "Q16",
+    "text": "Czy zamówiłem linijkę 60 cm z uchwytem?"
+  },
+  {
+    "id": "Q17",
+    "text": "Czy potwierdzono awarię higrometru?"
+  },
+  {
+    "id": "Q18",
+    "text": "На какой день месяца согласовано первое собрание в «Ирисе»?"
+  },
+  {
+    "id": "Q19",
+    "text": "What does the exact identifier `valve-x3` refer to, and what is its threshold?"
+  },
+  {
+    "id": "Q20",
+    "text": "Какие упаковки для минералов я выбрал и почему?"
+  },
+  {
+    "id": "Q21",
+    "text": "Ile kosztowała metalowa linijka 40 cm?"
+  },
+  {
+    "id": "Q22",
+    "text": "Как изменился формат рабочих таблиц гербария 10 июня и почему?"
+  },
+  {
+    "id": "Q23",
+    "text": "Which projector model did Ivo borrow?"
+  },
+  {
+    "id": "Q24",
+    "text": "Why did I reject A4 inventory sheets, and have I printed the new ones?"
+  }
+]
