@@ -1,0 +1,94 @@
+{
+  "assertions": [
+    {
+      "id": "0b717d87-dab4-4513-9d04-ce72a0330cac",
+      "kind": "user_fact",
+      "facet": null,
+      "origin": "user",
+      "status": "current",
+      "topics": [],
+      "content": "The seed drawer of Juniper-Compass is labelled slate-osprey-8844.",
+      "revision": 1,
+      "valid_to": null,
+      "claim_key": null,
+      "confidence": 1,
+      "context_id": null,
+      "created_at": "2026-12-27T06:44:58.431455+00:00",
+      "provenance": [],
+      "updated_at": "2026-12-27T06:44:58.509163+00:00",
+      "valid_from": null,
+      "observed_at": null,
+      "sensitivity": "normal",
+      "content_hash": "b1ad94f9b54135b76e4e3670abb2bd2916f55af557a208b90a6ac4f0eb0501c5",
+      "review_after": null,
+      "supersedes_id": null,
+      "temporal_role": "unspecified",
+      "evidence_state": "unknown",
+      "workflow_state": null,
+      "embedding_model": "/mnt/data/knowledge-vault-m1-models/e8f8c211226b894fcb81acc59f3b34ba3efd5f42#tokenizer-json-v1",
+      "embedding_state": "ready",
+      "last_verified_at": null,
+      "last_confirmed_at": "2026-12-27T06:44:58.431455+00:00",
+      "confirmation_count": 1,
+      "normalized_content": "the seed drawer of juniper-compass is labelled slate-osprey-8844.",
+      "replacement_embedding": null,
+      "replacement_embedding_model": null
+    }
+  ],
+  "sources": [],
+  "temporal_evidence": [],
+  "flush_batches": [
+    {
+      "id": "9cb57879-6e09-4110-803a-14fd663bb042",
+      "state": "committed",
+      "result": {
+        "items": [
+          {
+            "index": 0,
+            "outcome": "inserted",
+            "assertion_id": "0b717d87-dab4-4513-9d04-ce72a0330cac",
+            "conflict_ids": [],
+            "evidence_key": null,
+            "superseded_id": null,
+            "identity_basis": null,
+            "ignored_fields": [],
+            "evidence_outcome": null,
+            "occurrence_outcome": null
+          }
+        ],
+        "counts": {
+          "inserted": 1,
+          "rejected": 0,
+          "superseded": 0,
+          "enriched_updated": 0,
+          "embedding_pending": 1,
+          "confirmed_existing": 0,
+          "possible_conflicts": 0
+        },
+        "batch_id": "9cb57879-6e09-4110-803a-14fd663bb042",
+        "conflict_ids": [],
+        "readback_ids": [],
+        "assertion_ids": [
+          "0b717d87-dab4-4513-9d04-ce72a0330cac"
+        ],
+        "rejected_items": []
+      },
+      "created_at": "2026-12-27T06:44:58.344926+00:00",
+      "expires_at": "2026-12-28T06:44:58.346833+00:00",
+      "updated_at": "2026-12-27T06:44:58.431455+00:00",
+      "committed_at": "2026-12-27T06:44:58.445926+00:00",
+      "principal_id": "m1-lab",
+      "declared_items": 1,
+      "declared_parts": 1,
+      "request_digest": null,
+      "idempotency_hash": "e901c94c5428333bfc1cfbb9544dbdb4dec1260d161f08873b3851502f2a134a",
+      "request_digest_version": 2
+    }
+  ],
+  "embedding_jobs": [
+    {
+      "state": "completed",
+      "count": 1
+    }
+  ]
+}
