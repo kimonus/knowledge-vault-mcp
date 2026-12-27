@@ -360,13 +360,21 @@ class SearchFilters(BaseModel):
 
 class SearchHit(BaseModel):
     assertion: AssertionView
+    # Rank position only. It is not a similarity or a confidence.
     score: float = Field(ge=0.0)
+    # Membership in the selected text candidate channel: strict/question ("text"),
+    # prefix/relaxed ("partial"), or no channel support ("semantic").
+    # Not evidence of factual relevance or of zero shared words.
+    match: Literal["text", "partial", "semantic"] = "semantic"
 
 
 class SearchPage(BaseModel):
     results: list[SearchHit]
     next_cursor: str | None = None
     embedding_degraded: bool = False
+    # The selected lexical stage across the query before pagination, not answer confidence.
+    # "none" indicates no lexical support, not absence of relevant stored knowledge.
+    support: Literal["matched", "partial", "none"] = "none"
 
 
 class CandidateMatch(BaseModel):

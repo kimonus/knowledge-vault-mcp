@@ -84,7 +84,7 @@ async def _reembed() -> None:
                 structlog.get_logger().error("reembed_schema_unavailable", operation="reembed")
                 raise SystemExit(1)
         worker = EmbeddingWorker(container.database.sessions, settings, provider)
-        count = await worker.enqueue_rebuild(settings.embedding_model)
+        count = await worker.enqueue_rebuild(settings.embedding_identity)
         structlog.get_logger().info("reembed_enqueued", operation="reembed", count=count)
     finally:
         await container.database.close()

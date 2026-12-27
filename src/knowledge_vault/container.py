@@ -71,7 +71,10 @@ def build_container(
     ingestion = IngestionService(database.sessions, settings, analytics)
     search = SearchService(database.sessions, settings, effective_embedder)
     administration = AdministrationService(
-        database.sessions, ingestion, usage_tracking_enabled=settings.usage_tracking_enabled
+        database.sessions,
+        ingestion,
+        embedding_identity=settings.embedding_identity,
+        usage_tracking_enabled=settings.usage_tracking_enabled,
     )
     operations = OperationsService(database.sessions)
     return Container(
