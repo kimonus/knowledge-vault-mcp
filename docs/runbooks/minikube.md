@@ -208,9 +208,9 @@ cannot remove the fixed explicit-trigger, secret/transcript exclusion, idempoten
 readback rules. These are client instructions; server authorization and validation remain enforced
 independently. Restrict edits to trusted operators; no MCP tool can update this policy.
 
-Use the release's existing complete operator values file so unrelated deployment settings are
-preserved. Build/load the new application image and pin it in that file before the first upgrade
-that introduces these settings. In production, first take a
+Use the release's private operator values file so unrelated deployment settings are preserved, and
+check it as described under [upgrade inputs](#upgrade-inputs). For a locally built image, pin it
+before the first upgrade that introduces these settings. In production, first take a
 [pre-upgrade recovery point](backup-restore.md#pre-upgrade-recovery-point). Render and validate before upgrading:
 
 ```bash
@@ -236,6 +236,74 @@ history or guarantee that an LLM extracted every detail; the commit result confi
 and tells the client which records to read back.
 
 ## Upgrade and removal
+
+### Upgrade inputs
+
+Keep your settings in one private values file that holds only what you override, and never image
+references. Keep a copy outside the machine and the cluster. Take images and the chart from one
+[delivery bundle](../../README.md#development-and-delivery) after verifying its signature and
+checksums; a chart version alone does not say which commit a chart came from.
+
+Before upgrading, require that nothing but the images changes (needs Python 3.12+ and PyYAML):
+
+```bash
+python3 scripts/helm_upgrade_check.py --release RELEASE --namespace NAMESPACE \
+  --chart BUNDLE/knowledge-vault-VERSION.tgz \
+  -f /OPERATOR/values.yaml --images BUNDLE/images.yaml
+```
+
+Exit status `0` allows the upgrade, `1` lists differing objects and fields, `2` means nothing was
+compared. The list shows no values and hides names the operator chose. To see what actually
+differs before accepting it, add `--details /PRIVATE/NEW-FILE`: it writes the values to a new
+owner-only file; read it, then delete it. `--show-names` and `--show-helm-errors` print private
+information to the terminal. After reviewing intended differences, rerun with
+`--accept FINGERPRINT`. It covers exactly the listed changes with their old and new values; it does
+not depend on unchanged fields or on the revision number, so it still applies if only those move.
+
+The check reads one deployed revision and refuses if the release changes while it reads. It cannot
+hold the release afterwards: let only one person or process upgrade it, and run the check
+immediately before upgrading. Then take the
+[pre-upgrade recovery point](backup-restore.md#pre-upgrade-recovery-point) and upgrade with the
+same files:
+
+```bash
+helm upgrade RELEASE BUNDLE/knowledge-vault-VERSION.tgz -n NAMESPACE --reset-values \
+  -f /OPERATOR/values.yaml -f BUNDLE/images.yaml
+```
+
+The check compares with what Helm last applied. It does not see `kubectl` edits of live objects,
+resources you apply outside the release, or Secret contents; see
+[ADR 0015](../decisions/0015-operator-configuration.md).
+
+**First use of a new chart.** Run the check with your real values file before anything else. The
+chart schema rejects unknown keys, including under `auth` and `database`. If it refuses the file,
+rerun with `--show-helm-errors`, compare the named key with the chart's `values.yaml`, and either
+correct a misspelling or remove a setting the chart never read; then run the check again.
+
+**Lost workstation, cluster still running.** Recover the user-supplied values (not `--all`) into a
+protected file:
+
+```bash
+(umask 077; helm get values RELEASE -n NAMESPACE -o yaml > /PRIVATE/values.yaml)
+```
+
+From `image`, `backupImage` and `dashboard.image` remove only `repository`, `digest` and `tag`,
+which the bundle provides; keep other settings there, such as `pullPolicy`. Run the check until it
+reports no other differences, and copy the file off the machine again.
+
+**Copy to keep off the machine.** After every successful upgrade store together, encrypted, from
+that one revision: the values file, `helm get manifest RELEASE -n NAMESPACE --revision N`,
+`helm get hooks RELEASE -n NAMESPACE --revision N`, the revision number, the bundle's commit, and
+the verified bundle itself (CI artifacts expire). Check that the copy can be read and that the
+check passes against it with `--baseline`.
+
+**Lost cluster.** Restore the external Secrets and the prerequisites (namespace, volumes, claims,
+certificates), then the database following [backup and restore](backup-restore.md). Render with the
+saved values file and bundle and compare with the saved state by passing `--baseline` for the
+manifest and for the hooks. A pass shows only that the rendered objects match; it does not show
+that Secrets, data or the service work.
+
+### Migrations and removal
 
 Run the migration checks before upgrading. Never delete the PostgreSQL PVC, PV, namespace, or
 underlying storage until an encrypted off-host backup has been restored successfully into a
