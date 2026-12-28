@@ -11,6 +11,7 @@ from typing import Any
 
 import pytest
 import yaml
+from scripts import helm_upgrade_check as check
 
 ROOT = Path(__file__).parents[2]
 CHART = ROOT / "charts" / "knowledge-vault"
@@ -256,17 +257,24 @@ def test_backup_image_comes_from_the_bundle(upgrade: Upgrade) -> None:
     assert upgrade.check(pinned=stale).returncode == 1
 
 
-def fake_helm(tmp_path: Path, status: str) -> str:
+def fake_helm(tmp_path: Path, status: str, revisions: tuple[int, int] = (7, 7)) -> str:
     """Stand in for the release commands; rendering goes to the real Helm."""
     script = tmp_path / "helm"
     script.write_text(
         f"#!{sys.executable}\n"
-        "import os, pathlib, sys\n"
+        "import json, os, pathlib, sys\n"
         f"here = pathlib.Path({str(tmp_path)!r})\n"
         "if sys.argv[1] == 'template':\n"
         f"    os.execv({HELM!r}, [{HELM!r}, *sys.argv[1:]])\n"
         "if sys.argv[1] == 'status':\n"
-        f'    print(\'{{"info": {{"status": "{status}"}}}}\')\n'
+        "    seen = here / 'status-calls'\n"
+        "    calls = int(seen.read_text()) if seen.exists() else 0\n"
+        "    seen.write_text(str(calls + 1))\n"
+        f"    revision = {revisions!r}[min(calls, 1)]\n"
+        f'    info = {{"status": "{status}"}}\n'
+        "    print(json.dumps({'info': info, 'version': revision}))\n"
+        "elif sys.argv[-2:] != ['--revision', '7']:\n"
+        "    sys.exit(1)\n"
         "else:\n"
         "    print((here / f'{sys.argv[2]}.yaml').read_text())\n"
     )
@@ -283,6 +291,8 @@ def fake_helm(tmp_path: Path, status: str) -> str:
 def test_live_release_must_be_deployed(upgrade: Upgrade, status: str, expected: int) -> None:
     result = upgrade.check(None, "--helm", fake_helm(upgrade.tmp_path, status), baseline=False)
     assert result.returncode == expected, result.stderr
+    if not expected:
+        assert "compared with revision 7" in result.stdout
 
 
 def test_image_outside_the_bundle_is_refused(upgrade: Upgrade) -> None:
@@ -308,3 +318,215 @@ def test_helm_errors_are_quoted_only_on_request(upgrade: Upgrade) -> None:
     command += ["--baseline", str(upgrade.baseline), "--show-helm-errors"]
     shown = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
     assert SENTINEL in shown.stderr
+
+
+def test_revision_changing_underneath_is_refused(upgrade: Upgrade) -> None:
+    stub = fake_helm(upgrade.tmp_path, "deployed", (7, 8))
+    result = upgrade.check(None, "--helm", stub, baseline=False)
+    assert result.returncode == 2
+    assert "changed during the comparison" in result.stderr
+
+
+def config_map(data: str) -> str:
+    return f"apiVersion: v1\nkind: ConfigMap\nmetadata: {{name: x}}\ndata: {data}\n"
+
+
+def compared(old: str, new: str) -> Any:
+    return check.compare(check.objects(old, "n"), check.objects(new, "n"), {}, "knowledge-vault")
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("2026-12-28T10:00:00+01:00", "2026-12-28T09:00:00Z"),
+        ("1:20", "80"),
+        ("0x10", "16"),
+        ("1", "1.0"),
+        ("1", "'1'"),
+        ("yes", "true"),
+        ("y", "'y'"),
+        ("!!timestamp 2026-12-28T10:00:00+01:00", "!!timestamp 2026-12-28T09:00:00Z"),
+        ("~", "'~'"),
+    ],
+)
+def test_different_spellings_are_never_equal(old: str, new: str) -> None:
+    assert compared(config_map(f"{{a: {old}}}"), config_map(f"{{a: {new}}}")).lines
+
+
+def test_quoting_of_unambiguous_text_is_not_a_difference() -> None:
+    assert not compared(config_map("{a: text}"), config_map('{a: "text"}')).lines
+
+
+def test_date_difference_in_a_saved_baseline_is_refused(upgrade: Upgrade) -> None:
+    def extra(value: str) -> str:
+        return (
+            f"---\napiVersion: v1\nkind: ConfigMap\nmetadata: {{name: t}}\ndata: {{t: {value}}}\n"
+        )
+
+    chart = shutil.copytree(CHART, upgrade.tmp_path / "chart")
+    write(chart / "templates" / "zz.yaml", extra("2026-12-28T09:00:00Z"))
+    write(upgrade.baseline, upgrade.baseline.read_text() + extra("2026-12-28T10:00:00+01:00"))
+    assert upgrade.check(chart=chart).returncode == 1
+
+
+def test_add_remove_and_null_have_their_own_fingerprints() -> None:
+    absent, null, one = (config_map(d) for d in ("{a: x}", "{a: x, b: null}", "{a: x, b: '1'}"))
+    pairs = [(absent, null), (null, absent), (absent, one), (null, one)]
+    assert len({compared(*pair).fingerprint for pair in pairs}) == len(pairs)
+
+
+def test_old_acceptance_does_not_cover_a_new_baseline(upgrade: Upgrade) -> None:
+    reviewed = changed(upgrade.values, "resources.api.limits.memory", "3Gi")
+    fingerprint = upgrade.check(reviewed).stderr.split("fingerprint ")[1].strip()
+    write(upgrade.baseline, upgrade.baseline.read_text().replace("memory: 2Gi", "memory: 5Gi"))
+    assert upgrade.check(reviewed, "--accept", fingerprint).returncode == 1
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\nbinaryData: {MARK: VALUE}\n",
+        "apiVersion: apps/v1\nkind: Deployment\nmetadata: {name: x}\nspec: {template: {spec: "
+        "{containers: [{resources: {limits: {MARK/gpu: VALUE}}}]}}}\n",
+        "apiVersion: example.invalid/v1\nkind: MARKKind\nmetadata: {name: x}\n"
+        "spec: {MARK: VALUE, env: {name: VALUE}}\n",
+        "apiVersion: v1\nkind: Service\nmetadata: {name: x}\nspec: {selector: {MARK: VALUE}}\n",
+    ],
+)
+def test_operator_chosen_keys_are_never_listed(document: str) -> None:
+    old = document.replace("MARK", SENTINEL).replace("VALUE", "one")
+    new = document.replace("MARK", SENTINEL).replace("VALUE", "two")
+    lines = compared(old, new).lines
+    assert lines
+    assert SENTINEL not in "".join(lines)
+
+
+def test_details_are_written_privately_and_never_over_a_file(upgrade: Upgrade) -> None:
+    values = changed(upgrade.values, "config.ingestionPolicy", f"{SENTINEL} other")
+    details = upgrade.tmp_path / "details.json"
+    assert upgrade.check(values, "--details", str(details)).returncode == 1
+    assert f"{SENTINEL} other" in details.read_text()
+    assert stat.S_IMODE(details.stat().st_mode) == 0o600
+    assert upgrade.check(values, "--details", str(details)).returncode == 2
+
+
+IMAGES = {
+    "image": "r.invalid/one@sha256:app",
+    "backupImage": "r.invalid/one@sha256:backup",
+    "dashboard.image": "r.invalid/one@sha256:dash",
+}
+
+
+def workload(kind: str, name: str, container: str, image: str, api: str = "batch/v1") -> str:
+    pod = f"{{template: {{spec: {{containers: [{{name: {container}, image: {image}}}]}}}}}}"
+    spec = f"{{jobTemplate: {{spec: {pod}}}}}" if kind == "CronJob" else pod
+    return (
+        f"apiVersion: {api}\nkind: {kind}\nmetadata:\n  name: knowledge-vault-{name}\n"
+        f"  labels: {{app.kubernetes.io/instance: knowledge-vault}}\nspec: {spec}\n"
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "name", "container", "role", "api"),
+    [
+        ("Job", "migration", "migrate", "image", "batch/v1"),
+        ("CronJob", "backup", "backup", "backupImage", "batch/v1"),
+        ("Deployment", "dashboard", "dashboard", "dashboard.image", "apps/v1"),
+    ],
+)
+def test_each_container_takes_only_its_own_image(
+    kind: str, name: str, container: str, role: str, api: str
+) -> None:
+    before = workload(kind, name, container, "r.invalid/one@sha256:old", api)
+    for candidate, reference in IMAGES.items():
+        result = check.compare(
+            check.objects(before, "n"),
+            check.objects(workload(kind, name, container, reference, api), "n"),
+            IMAGES,
+            "knowledge-vault",
+        )
+        assert result.updated == (candidate == role)
+        assert bool(result.lines) == (candidate != role)
+
+
+def test_a_look_alike_path_in_a_custom_object_is_refused() -> None:
+    rule = (
+        "apiVersion: example.invalid/v1\nkind: Policy\nmetadata: {name: knowledge-vault-api}\n"
+        "spec: {policy: {containers: {worker: {image: IMAGE}}}}\n"
+    )
+    result = check.compare(
+        check.objects(rule.replace("IMAGE", "r.invalid/one@sha256:old"), "n"),
+        check.objects(rule.replace("IMAGE", IMAGES["image"]), "n"),
+        IMAGES,
+        "knowledge-vault",
+    )
+    assert result.updated == 0
+    assert result.lines
+
+
+def test_every_bundle_image_in_the_chart_is_recognised(tmp_path: Path) -> None:
+    """A renamed or new container would show here, not on the next real upgrade."""
+    values = operator_values()
+    example = yaml.safe_load((CHART / "values-dashboard-private.yaml").read_text())
+    del example["dashboard"]["image"]
+    values["dashboard"] = example["dashboard"]
+    values["watchdog"] = {"enabled": True}
+    values["dashboard"]["coreHost"] = f"{SENTINEL}.private.invalid"
+    upgrade = Upgrade(tmp_path)
+    upgrade.values = values
+    write(upgrade.baseline, template(tmp_path, values, images("a")))
+    result = upgrade.check()
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "expected image updates: 8" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("builtin", "path", "shown"),
+    [
+        (True, ("data", "env"), "data.*"),
+        (True, ("metadata", "annotations", "name"), "metadata.annotations.*"),
+        (True, ("spec", "operatorChosen", "name"), "spec.*"),
+        (False, ("spec", "env"), "spec.*"),
+        (True, ("spec", "containers", 0, "image"), "spec.containers.0.image"),
+    ],
+)
+def test_only_structural_names_are_printed(
+    builtin: bool, path: tuple[Any, ...], shown: str
+) -> None:
+    assert check.safe_path(path, builtin) == shown
+
+
+def test_fingerprint_depends_on_what_was_there_before() -> None:
+    after = config_map("{a: new}")
+    assert (
+        compared(config_map("{a: one}"), after).fingerprint
+        != compared(config_map("{a: two}"), after).fingerprint
+    )
+
+
+def test_an_unknown_container_does_not_take_a_bundle_image() -> None:
+    before = workload("Deployment", "api", "sidecar", "r.invalid/one@sha256:old", "apps/v1")
+    after = workload("Deployment", "api", "sidecar", IMAGES["image"], "apps/v1")
+    result = check.compare(
+        check.objects(before, "n"), check.objects(after, "n"), IMAGES, "knowledge-vault"
+    )
+    assert result.updated == 0
+    assert result.lines
+
+
+def test_only_the_pod_spec_takes_a_bundle_image() -> None:
+    container = {"name": "api", "image": IMAGES["image"]}
+    pod = {"template": {"spec": {"containers": [container]}}}
+    item = {
+        "metadata": {"labels": {"app.kubernetes.io/instance": "knowledge-vault"}},
+        "spec": {**pod, "other": pod},
+    }
+    key = ("apps/v1", "Deployment", "n", "knowledge-vault-api")
+    old = "r.invalid/one@sha256:old"
+    for path, expected in (
+        (("spec", "template", "spec", "containers", 0, "image"), True),
+        (("spec", "other", "template", "spec", "containers", 0, "image"), False),
+        (("spec", "other", "spec", "containers", 0, "image"), False),
+    ):
+        arguments = (key, item, path, old, IMAGES["image"], IMAGES, "knowledge-vault")
+        assert check.is_image_update(*arguments) is expected, path

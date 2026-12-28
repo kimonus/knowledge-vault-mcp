@@ -27,6 +27,10 @@ source. The upgrade then uses the same files with `--reset-values`.
 A setting that must not move silently with a chart default (storage, retention, NetworkPolicy,
 embedding identity) stays written in the file even when it equals the default.
 
+Comparison is stricter than YAML: an unquoted scalar that could be read as anything but text is
+compared as written, so a spelling change can be reported although the cluster would not notice.
+A bundle image is accepted only in the chart's own containers, each only for its own image.
+
 ## Alternatives
 
 - **The release's user-supplied values as the source.** Matches the cluster exactly, but the only
@@ -46,5 +50,7 @@ embedding identity) stays written in the file even when it equals the default.
 - Secret *contents* are not compared, only the references to them.
 - A chart version does not identify chart content, because main deliveries reuse it. Use the
   bundle's commit.
-- Losing both the cluster and the private file means writing the configuration again. Keep a copy
-  of the file off the machine, with the manifest and hooks of the last successful upgrade.
+- Losing both the cluster and the private file means writing the configuration again. Keep the
+  [off-machine copy](../runbooks/minikube.md#upgrade-inputs) of the last successful upgrade.
+- A renamed or added container that takes a bundle image must be added to the check; a test
+  renders the chart to catch this.
