@@ -332,7 +332,9 @@ def config_map(data: str) -> str:
 
 
 def compared(old: str, new: str) -> Any:
-    return check.compare(check.objects(old, "n"), check.objects(new, "n"), {}, "knowledge-vault")
+    return check.compare(
+        check.objects(old, "n"), check.objects(new, "n"), {}, "knowledge-vault", "n"
+    )
 
 
 @pytest.mark.parametrize(
@@ -444,6 +446,7 @@ def test_each_container_takes_only_its_own_image(
             check.objects(workload(kind, name, container, reference, api), "n"),
             IMAGES,
             "knowledge-vault",
+            "n",
         )
         assert result.updated == (candidate == role)
         assert bool(result.lines) == (candidate != role)
@@ -459,6 +462,7 @@ def test_a_look_alike_path_in_a_custom_object_is_refused() -> None:
         check.objects(rule.replace("IMAGE", IMAGES["image"]), "n"),
         IMAGES,
         "knowledge-vault",
+        "n",
     )
     assert result.updated == 0
     assert result.lines
@@ -508,7 +512,7 @@ def test_an_unknown_container_does_not_take_a_bundle_image() -> None:
     before = workload("Deployment", "api", "sidecar", "r.invalid/one@sha256:old", "apps/v1")
     after = workload("Deployment", "api", "sidecar", IMAGES["image"], "apps/v1")
     result = check.compare(
-        check.objects(before, "n"), check.objects(after, "n"), IMAGES, "knowledge-vault"
+        check.objects(before, "n"), check.objects(after, "n"), IMAGES, "knowledge-vault", "n"
     )
     assert result.updated == 0
     assert result.lines
@@ -528,5 +532,66 @@ def test_only_the_pod_spec_takes_a_bundle_image() -> None:
         (("spec", "other", "template", "spec", "containers", 0, "image"), False),
         (("spec", "other", "spec", "containers", 0, "image"), False),
     ):
-        arguments = (key, item, path, old, IMAGES["image"], IMAGES, "knowledge-vault")
+        arguments = (key, item, path, old, IMAGES["image"], IMAGES, "knowledge-vault", "n")
         assert check.is_image_update(*arguments) is expected, path
+
+
+@pytest.mark.parametrize(
+    "word", ["yes", "Y", "n", "True", "0x10", "1:20", "null", "~", "<<", "2026-12-28", "1.0"]
+)
+def test_an_unquoted_key_is_not_the_quoted_string(word: str) -> None:
+    plain = config_map(f"{{? {word} : abc}}")
+    quoted = config_map(f"{{'{word}': abc}}")
+    for old, new in ((plain, quoted), (quoted, plain)):
+        result = compared(old, new)
+        assert result.lines
+        assert word not in "".join(result.lines).split("data")[-1]
+
+
+@pytest.mark.parametrize("key", ["yes", "0x10"])
+def test_key_typing_between_baseline_and_render_is_refused(upgrade: Upgrade, key: str) -> None:
+    def extra(entry: str) -> str:
+        return f"---\napiVersion: v1\nkind: ConfigMap\nmetadata: {{name: t}}\ndata: {{{entry}}}\n"
+
+    chart = shutil.copytree(CHART, upgrade.tmp_path / "chart")
+    write(chart / "templates" / "zz.yaml", extra(f'"{key}": {SENTINEL}'))
+    write(upgrade.baseline, upgrade.baseline.read_text() + extra(f"{key}: {SENTINEL}"))
+    result = upgrade.check(chart=chart)
+    assert result.returncode == 1, result.stderr
+    assert key not in result.stdout.split("data")[-1]
+
+
+def test_merge_key_is_not_the_string_it_looks_like() -> None:
+    assert compared(config_map("{<<: {a: b}}"), config_map('{"<<": {a: b}}')).lines
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        "apiVersion: test/v1\nkind: MARK\nmetadata: {name: MARK}\n",
+        "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\ndata: {MARK: a, MARK: b}\n",
+        "apiVersion: v1\nkind: ConfigMap\nmetadata: {name: x}\ndata: !MARK {}\n",
+        "MARK: [unclosed\n",
+        "- MARK\n",
+    ],
+)
+def test_refusing_a_manifest_does_not_quote_it(upgrade: Upgrade, document: str) -> None:
+    broken = document.replace("MARK", SENTINEL)
+    write(upgrade.baseline, f"{broken}---\n{broken}")
+    result = upgrade.check()  # asserts the marker reaches neither stream
+    assert result.returncode == 2
+    assert "cannot compare" in result.stderr
+
+
+def test_a_workload_outside_the_release_namespace_keeps_no_image_exception() -> None:
+    before = workload("Job", "migration", "migrate", "r.invalid/one@sha256:old")
+    after = workload("Job", "migration", "migrate", IMAGES["image"])
+    result = check.compare(
+        check.objects(before, "elsewhere"),
+        check.objects(after, "elsewhere"),
+        IMAGES,
+        "knowledge-vault",
+        "n",
+    )
+    assert result.updated == 0
+    assert result.lines

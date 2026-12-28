@@ -199,7 +199,7 @@ PRIVATE_MAPS = {
 }
 RESOURCE_NAMES = {"cpu", "memory", "ephemeral-storage", "storage"}
 # Unquoted text that some YAML parser may type as something other than a string.
-AMBIGUOUS = re.compile(r"(?:[-+.0-9].*|(?i:y|n|yes|no|true|false|on|off))\Z", re.DOTALL)
+AMBIGUOUS = re.compile(r"(?:[-+.0-9].*|<<|=|(?i:y|n|yes|no|true|false|on|off))\Z", re.DOTALL)
 NULLS = {"", "~", "null", "Null", "NULL"}
 Key = tuple[str, str, str, str]
 Path_ = tuple[Any, ...]
@@ -214,6 +214,10 @@ class Plain:
 
 def text(value: Any) -> str:
     return value.text if isinstance(value, Plain) else str(value)
+
+
+def key_order(key: Any) -> tuple[bool, str]:
+    return isinstance(key, Plain), text(key)
 
 
 class CheckError(Exception):
@@ -280,12 +284,14 @@ def construct_tagged(loader: ManifestLoader, node: Any) -> Plain:
     return Plain(f"{node.tag} {loader.construct_scalar(node)}")
 
 
-def construct_mapping(loader: ManifestLoader, node: Any) -> dict[str, Any]:
-    result: dict[str, Any] = {}
+def construct_mapping(loader: ManifestLoader, node: Any) -> dict[Any, Any]:
+    """Keys keep the same distinction as values: an unquoted `yes` is not the string "yes"."""
+    result: dict[Any, Any] = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=True)
-        key = "null" if key is None else key.text if isinstance(key, Plain) else key
-        if not isinstance(key, str) or key in result:
+        if key is None:
+            key = Plain(key_node.value)
+        if not isinstance(key, (str, Plain)) or key in result:
             raise CheckError("a manifest has a duplicate or non-scalar mapping key")
         result[key] = loader.construct_object(value_node, deep=True)
     return result
@@ -317,7 +323,7 @@ def objects(document: str, namespace: str) -> dict[Key, Any]:
         except (KeyError, TypeError, AttributeError):
             raise CheckError("a manifest holds something that is not a named object") from None
         if key in result:
-            raise CheckError(f"two {key[1]} objects have the same name")
+            raise CheckError("a manifest holds two objects with the same identity")
         result[key] = item
     if not result:
         raise CheckError("a manifest holds no objects")
@@ -328,7 +334,7 @@ def differences(old: Any, new: Any, path: Path_ = ()) -> list[tuple[str, Path_, 
     """Return (operation, path, before, after). List indexes are int, mapping keys str."""
     if isinstance(old, dict) and isinstance(new, dict):
         found = []
-        for key in sorted(set(old) | set(new)):
+        for key in sorted(set(old) | set(new), key=key_order):
             if key not in old:
                 found.append(("add", (*path, key), None, new[key]))
             elif key not in new:
@@ -345,7 +351,8 @@ def differences(old: Any, new: Any, path: Path_ = ()) -> list[tuple[str, Path_, 
 def canonical(value: Any) -> Any:
     """An unambiguous JSON form: every list says what it stands for."""
     if isinstance(value, dict):
-        return ["map", [[k, canonical(v)] for k, v in sorted(value.items())]]
+        entries = sorted(value.items(), key=lambda entry: key_order(entry[0]))
+        return ["map", [[canonical(k), canonical(v)] for k, v in entries]]
     if isinstance(value, list):
         return ["list", [canonical(v) for v in value]]
     if isinstance(value, Plain):
@@ -360,7 +367,14 @@ def repository(reference: str) -> str:
 
 
 def is_image_update(
-    key: Key, item: Any, path: Path_, old: Any, new: Any, images: dict[str, str], release: str
+    key: Key,
+    item: Any,
+    path: Path_,
+    old: Any,
+    new: Any,
+    images: dict[str, str],
+    release: str,
+    namespace: str,
 ) -> bool:
     """Whether this is a chart-owned container moving to its own image from the bundle."""
     api_version, kind, _, name = key
@@ -378,7 +392,7 @@ def is_image_update(
     for part in (*pod, containers, index):
         node = node[part]
     labels = item["metadata"].get("labels") or {}
-    if text(labels.get("app.kubernetes.io/instance")) != release:
+    if key[2] != namespace or text(labels.get("app.kubernetes.io/instance")) != release:
         return False
     for (version, slot_kind, suffix, slot_list, container), role in IMAGE_SLOTS.items():
         if (
@@ -399,6 +413,9 @@ def safe_path(path: Path_, builtin: bool) -> str:
         if isinstance(part, int):
             shown.append(str(part))
             continue
+        if not isinstance(part, str):  # a key whose type depends on the reader
+            shown.append("*")
+            break
         hidden = part not in FIELDS or previous in PRIVATE_MAPS or (not builtin and bool(shown))
         if previous in ("limits", "requests"):
             hidden = part not in RESOURCE_NAMES or not builtin
@@ -423,6 +440,7 @@ def compare(
     new: dict[Key, Any],
     images: dict[str, str],
     release: str,
+    namespace: str,
     show_names: bool = False,
 ) -> Comparison:
     """Compare the objects. Lines are safe to print; details hold configuration."""
@@ -450,12 +468,13 @@ def compare(
         else:
             for operation, path, before, after in differences(old[key], new[key]):
                 if operation == "replace" and is_image_update(
-                    key, new[key], path, before, after, images, release
+                    key, new[key], path, before, after, images, release, namespace
                 ):
                     updated += 1
                     continue
                 lines.append(f"CHANGED {label(key)}: {safe_path(path, builtin(key))}")
-                material.append([operation, key, path, canonical(before), canonical(after)])
+                where = [canonical(part) for part in path]
+                material.append([operation, key, where, canonical(before), canonical(after)])
     encoded = json.dumps(material, sort_keys=True).encode()
     return Comparison(lines, updated, hashlib.sha256(encoded).hexdigest()[:16], material)
 
@@ -571,7 +590,7 @@ def run(args: argparse.Namespace) -> int:
     rendered = objects(helm(args.helm, *command, show_errors=args.show_helm_errors), args.namespace)
     state, source = release_state(args)
     old = objects(state, args.namespace)
-    result = compare(old, rendered, images, args.release, args.show_names)
+    result = compare(old, rendered, images, args.release, args.namespace, args.show_names)
     if args.details:
         write_details(args.details, result.details)
     print(f"compared with {source}: {len(old)} objects; expected image updates: {result.updated}")

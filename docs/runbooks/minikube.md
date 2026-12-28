@@ -257,7 +257,8 @@ compared. The list shows no values and hides names the operator chose. To see wh
 differs before accepting it, add `--details /PRIVATE/NEW-FILE`: it writes the values to a new
 owner-only file; read it, then delete it. `--show-names` and `--show-helm-errors` print private
 information to the terminal. After reviewing intended differences, rerun with
-`--accept FINGERPRINT`; it covers only that exact change from that exact previous state.
+`--accept FINGERPRINT`. It covers exactly the listed changes with their old and new values; it does
+not depend on unchanged fields or on the revision number, so it still applies if only those move.
 
 The check reads one deployed revision and refuses if the release changes while it reads. It cannot
 hold the release afterwards: let only one person or process upgrade it, and run the check
