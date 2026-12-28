@@ -21,6 +21,8 @@ Until then semantic search returns nothing for existing assertions and reports
 - `scripts/helm_upgrade_check.py` refuses an upgrade whose rendered objects or hooks differ from
   the release in anything but the verified images, so a stale values file cannot silently revert
   configuration. The chart schema now rejects unknown keys under `auth` and `database`.
+  The check also refuses (exit 2) manifests that use the `!` tag, a `<<` merge key or mapping keys
+  that may become the same key.
 - `BACKUP_CLASS=pre-upgrade` writes an encrypted snapshot that ordinary retention, including that
   of earlier images, does not remove; scheduled backups of the same database release it after a
   fixed 72 hours. Fixes same-day retention displacing the pre-upgrade snapshot. Each installation

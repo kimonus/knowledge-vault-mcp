@@ -537,7 +537,7 @@ def test_only_the_pod_spec_takes_a_bundle_image() -> None:
 
 
 @pytest.mark.parametrize(
-    "word", ["yes", "Y", "n", "True", "0x10", "1:20", "null", "~", "<<", "2026-12-28", "1.0"]
+    "word", ["yes", "Y", "n", "True", "0x10", "1:20", "null", "~", "2026-12-28", "1.0"]
 )
 def test_an_unquoted_key_is_not_the_quoted_string(word: str) -> None:
     plain = config_map(f"{{? {word} : abc}}")
@@ -561,8 +561,57 @@ def test_key_typing_between_baseline_and_render_is_refused(upgrade: Upgrade, key
     assert key not in result.stdout.split("data")[-1]
 
 
-def test_merge_key_is_not_the_string_it_looks_like() -> None:
-    assert compared(config_map("{<<: {a: b}}"), config_map('{"<<": {a: b}}')).lines
+@pytest.mark.parametrize(
+    "data",
+    [
+        "{flag: ! yes}",
+        "{flag: ! 1}",
+        "{flag: ! ~}",
+        '{flag: ! "yes"}',
+        "{! yes: abc}",
+        "{! <<: {a: b}}",
+        "{<<: {a: b}}",
+        "{a: one, <<: {a: two}}",
+        "{1: a, '1': b}",
+        "{'1': a, 1: b}",
+        "{true: a, yes: b}",
+        "{'true': a, yes: b}",
+        "{0x10: a, 16: b}",
+        "{010: a, '8': b}",
+        "{1.0: a, 1: b}",
+        "{1000000.0: a, '1e+06': b}",
+        "{.inf: a, '.Inf': b}",
+        "{!!int 1: a, '1': b}",
+    ],
+)
+def test_a_manifest_open_to_two_readings_is_refused(data: str) -> None:
+    with pytest.raises(check.CheckError):
+        check.objects(config_map(data), "n")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        "{'1': a, '1.0': b}",
+        "{'yes': a, 'true': b}",
+        "{1: a, 2: b}",
+        "{.env: a, .htpasswd: b}",
+        "{'<<': a}",
+        "{a: '!', b: '<<', c: <<}",
+        "{a: !!str yes}",
+    ],
+)
+def test_distinct_keys_and_quoted_text_are_read(data: str) -> None:
+    assert check.objects(config_map(data), "n")
+
+
+@pytest.mark.parametrize("data", ["{MARK: ! yes}", "{<<: {MARK: a}}", "{1: MARK, '1': MARK}"])
+def test_an_ambiguous_render_is_refused_without_quoting_it(upgrade: Upgrade, data: str) -> None:
+    body = data.replace("MARK", SENTINEL)
+    write(upgrade.baseline, f"{upgrade.baseline.read_text()}---\n{config_map(body)}")
+    result = upgrade.check()  # asserts the marker reaches neither stream
+    assert result.returncode == 2
+    assert "cannot compare" in result.stderr
 
 
 @pytest.mark.parametrize(
