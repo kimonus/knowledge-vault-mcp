@@ -29,6 +29,8 @@ embedding identity) stays written in the file even when it equals the default.
 
 Comparison is stricter than YAML: an unquoted scalar that could be read as anything but text is
 compared as written, so a spelling change can be reported although the cluster would not notice.
+Manifests that still allow two readings are refused with exit status 2: the `!` tag, a `<<` merge
+key, and keys of one mapping that may become the same JSON key. The chart uses none of these.
 A bundle image is accepted only in the chart's own containers, each only for its own image. These
 are recognised by kind, name suffix, container name, release namespace and release label, so an
 extra object in that namespace that imitates all of them would be treated as the chart's own.

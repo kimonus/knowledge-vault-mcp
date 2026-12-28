@@ -11,7 +11,9 @@ Exit status: 0 only expected image changes (or an accepted difference), 1 other 
 
 Comparison is deliberately stricter than YAML typing: an unquoted scalar that any parser might
 read as something else than text (number, date, boolean) is compared as written, so two spellings
-are never taken for equal. Only known structural field names are printed.
+are never taken for equal. A manifest that parsers can read in more than one way despite that (the
+"!" tag, a "<<" merge key, keys that may become the same JSON key) is refused. Only known structural
+field names are printed.
 
 It does not see changes made to live objects behind Helm's back; use `kubectl diff` for those.
 """
@@ -21,8 +23,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
+import struct
 import subprocess
 import sys
 from dataclasses import dataclass
@@ -212,6 +216,40 @@ class Plain:
     text: str
 
 
+def key_reading(key: Any) -> tuple[str, str]:
+    """What a mapping key may become in JSON, erring towards calling two keys the same."""
+    written = text(key)
+    if written.startswith("tag:yaml.org,2002:"):  # an explicitly typed scalar
+        written = written.partition(" ")[2]
+    lowered = written.lower()
+    if lowered in ("y", "yes", "true", "on"):
+        return "boolean", "true"
+    if lowered in ("n", "no", "false", "off"):
+        return "boolean", "false"
+    number = key_number(lowered.replace("_", ""))
+    return ("text", written) if number is None else ("number", number)
+
+
+def key_number(written: str) -> str | None:
+    """A number in the single precision Kubernetes keeps for keys, or None for other text."""
+    unsigned = written.lstrip("+-")
+    sign = -1 if written.startswith("-") else 1
+    if unsigned in (".inf", ".nan"):
+        return unsigned if unsigned == ".nan" else repr(sign * math.inf)
+    try:
+        if re.fullmatch(r"[-+]?0[0-7]+", written):
+            value = float(int(written, 8))
+        elif re.match(r"[-+]?0[box]", written):
+            value = float(int(written, 0))
+        else:
+            value = float(written)
+        return repr(struct.unpack("f", struct.pack("f", value))[0] + 0.0)
+    except OverflowError:
+        return repr(sign * math.inf)
+    except ValueError:
+        return None
+
+
 def text(value: Any) -> str:
     return value.text if isinstance(value, Plain) else str(value)
 
@@ -265,7 +303,13 @@ def image_references(path: Path) -> dict[str, str]:
 class ManifestLoader(yaml.SafeLoader):
     """Loads every scalar as a string, null or Plain: nothing is converted."""
 
-    yaml_implicit_resolvers: ClassVar[dict[str, Any]] = {}
+    yaml_implicit_resolvers: ClassVar[dict[str, Any]] = {}  # pyright: ignore[reportIncompatibleVariableOverride]
+
+    def compose_scalar_node(self, anchor: Any) -> Any:
+        # "! yes" is the text "yes" to Kubernetes, but PyYAML reads it like an untagged yes.
+        if self.peek_event().tag == "!":
+            raise CheckError('a manifest uses the "!" tag')
+        return super().compose_scalar_node(anchor)
 
     def resolve(self, kind: Any, value: Any, implicit: Any) -> Any:
         if kind is yaml.ScalarNode and implicit[0]:
@@ -287,12 +331,20 @@ def construct_tagged(loader: ManifestLoader, node: Any) -> Plain:
 def construct_mapping(loader: ManifestLoader, node: Any) -> dict[Any, Any]:
     """Keys keep the same distinction as values: an unquoted `yes` is not the string "yes"."""
     result: dict[Any, Any] = {}
+    readings: dict[tuple[str, str], bool] = {}
     for key_node, value_node in node.value:
         key = loader.construct_object(key_node, deep=True)
         if key is None:
             key = Plain(key_node.value)
         if not isinstance(key, (str, Plain)) or key in result:
             raise CheckError("a manifest has a duplicate or non-scalar mapping key")
+        if key == Plain("<<"):  # which value wins depends on the order of the keys
+            raise CheckError('a manifest uses a "<<" merge key')
+        # Kubernetes keeps one of two keys that become the same, chosen by order or by chance.
+        reading, plain = key_reading(key), isinstance(key, Plain)
+        if reading in readings and (plain or readings[reading]):
+            raise CheckError("a manifest has mapping keys that may become the same key")
+        readings[reading] = readings.get(reading, False) or plain
         result[key] = loader.construct_object(value_node, deep=True)
     return result
 
@@ -348,10 +400,14 @@ def differences(old: Any, new: Any, path: Path_ = ()) -> list[tuple[str, Path_, 
     return [] if type(old) is type(new) and old == new else [("replace", path, old, new)]
 
 
+def entry_order(entry: tuple[Any, Any]) -> tuple[bool, str]:
+    return key_order(entry[0])
+
+
 def canonical(value: Any) -> Any:
     """An unambiguous JSON form: every list says what it stands for."""
     if isinstance(value, dict):
-        entries = sorted(value.items(), key=lambda entry: key_order(entry[0]))
+        entries = sorted(value.items(), key=entry_order)
         return ["map", [[canonical(k), canonical(v)] for k, v in entries]]
     if isinstance(value, list):
         return ["list", [canonical(v) for v in value]]
@@ -547,7 +603,7 @@ def release_state(args: argparse.Namespace) -> tuple[str, str]:
 
 
 def parse(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     parser.add_argument("--release", required=True)
     parser.add_argument("--namespace", required=True)
     parser.add_argument("--chart", required=True, help="the chart from the delivery bundle")
