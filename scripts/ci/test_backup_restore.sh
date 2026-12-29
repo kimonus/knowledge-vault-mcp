@@ -149,6 +149,8 @@ if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m --network non
   exit 1
 fi
 printf '%s\n' "$output" | grep -E '^backup stage=database status=failed exit_code=2$'
+# The reason comes from the image's own libpq message.
+printf '%s\n' "$output" | grep -E '^backup database attempts=[0-9]+ ready=no reason=connection_refused$'
 if printf '%s\n' "$output" | grep -F "backup stage=dump"; then exit 1; fi
 
 # Incorrect credentials must fail at dump, without reporting success.

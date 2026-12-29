@@ -6,8 +6,11 @@ The Kubernetes/reference-deployment procedure below keeps its existing retention
 
 The backup image first waits about 30 seconds for the database to accept connections (a network
 policy may admit a new Pod only shortly after it starts) and logs the number of attempts; a database
-that stays unreachable fails the run at `stage=database`, after one more connection attempt whose
-error message gives the reason. It then runs `pg_dump --format=custom` into a temporary filesystem, sends it to an
+that stays unreachable fails the run at `stage=database` with `ready=no reason=...`:
+`name_resolution`, `connection_refused`, `timeout`, `network_unreachable`,
+`database_not_accepting`, `invalid_connection_settings`, `probe_failed` or `other`. Client error
+messages are not logged, because they can quote a malformed `DATABASE_URL`, including its password.
+An unencoded `@` in the password shows up as `name_resolution`. It then runs `pg_dump --format=custom` into a temporary filesystem, sends it to an
 encrypted restic repository, applies retention, and executes `restic check --read-data-subset`.
 The Job runs with a read-only root filesystem; the dump and the restic cache live on its `/tmp`
 volume. Every scheduled snapshot carries the tag `knowledge-vault-postgresql` (pre-upgrade ones
