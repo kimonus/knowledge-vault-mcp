@@ -13,16 +13,19 @@ SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "backup.sh"
 # `sleep` and `date` share a fake clock, so the 30 second limit is tested without waiting.
 STUBS = {
     "pg_isready": 'echo x >>"$STATE/probes"; n=$(wc -l <"$STATE/probes")\n'
+    'echo "pg_isready: error: FAKE-SECRET" >&2\n'
     'code=$(sed -n "${n}p" "$STATE/codes"); exit "${code:-$(tail -n 1 "$STATE/codes")}"',
     "sleep": 'echo $(($(cat "$STATE/clock") + $1)) >"$STATE/clock"',
     "date": 'cat "$STATE/clock"',
     "pg_dump": 'echo pg_dump >>"$STATE/calls"',
     "restic": 'echo "restic $1" >>"$STATE/calls"; [ "$1" != snapshots ] || echo "[]"',
-    "psql": 'echo x >>"$STATE/psql"; echo "psql: could not connect" >&2',
+    "psql": 'echo x >>"$STATE/psql"; cat "$STATE/message" >&2; exit 2',
 }
 
 
-def run_backup(tmp_path: Path, codes: list[int]) -> tuple[subprocess.CompletedProcess[str], Path]:
+def run_backup(
+    tmp_path: Path, codes: list[int], message: str = "Connection refused"
+) -> tuple[subprocess.CompletedProcess[str], Path]:
     bin_dir, state = tmp_path / "bin", tmp_path / "state"
     bin_dir.mkdir()
     state.mkdir()
@@ -32,6 +35,7 @@ def run_backup(tmp_path: Path, codes: list[int]) -> tuple[subprocess.CompletedPr
         stub.chmod(0o755)
     (state / "codes").write_text("".join(f"{code}\n" for code in codes))
     (state / "clock").write_text("1000\n")
+    (state / "message").write_text(f'psql: error: "FAKE-SECRET" {message}\n')
     (state / "calls").touch()
     (state / "probes").touch()
     env = {
@@ -69,7 +73,8 @@ def test_backup_gives_up_after_the_limit_without_dumping(tmp_path: Path) -> None
     assert "backup stage=database status=failed exit_code=2" in result.stderr
     assert len((state / "probes").read_text().splitlines()) == 31
     assert (state / "calls").read_text() == ""
-    assert "psql: could not connect" in result.stderr
+    assert "ready=no reason=connection_refused" in result.stderr
+    assert "FAKE-SECRET" not in result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("code", [3, 127])
@@ -80,3 +85,27 @@ def test_backup_does_not_retry_what_time_cannot_fix(tmp_path: Path, code: int) -
     assert len((state / "probes").read_text().splitlines()) == 1
     assert (state / "calls").read_text() == ""
     assert not (state / "psql").exists()
+    reason = "invalid_connection_settings" if code == 3 else "probe_failed"
+    assert f"ready=no reason={reason}" in result.stderr
+    assert "FAKE-SECRET" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    ("message", "reason"),
+    [
+        ("could not translate host name", "name_resolution"),
+        ("timeout expired", "timeout"),
+        ("No route to host", "network_unreachable"),
+        ("Network is unreachable", "network_unreachable"),
+        ("FATAL: the database system is starting up", "database_not_accepting"),
+        ("something new", "other"),
+    ],
+)
+def test_backup_logs_a_fixed_reason_and_no_client_message(
+    tmp_path: Path, message: str, reason: str
+) -> None:
+    result, _ = run_backup(tmp_path, [2], message)
+
+    assert result.returncode == 2
+    assert f"ready=no reason={reason}" in result.stderr
+    assert "FAKE-SECRET" not in result.stdout + result.stderr

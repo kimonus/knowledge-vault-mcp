@@ -110,6 +110,27 @@ ENTRIES
   fi
 }
 
+# A client message can quote any part of a malformed connection string, the password included, so
+# none is copied into the log. Only the fixed reasons below are.
+unready_reason() {
+  case "$1" in
+    1 | 2) ;;
+    3) echo invalid_connection_settings; return 0 ;;
+    *) echo probe_failed; return 0 ;;
+  esac
+  # pg_isready does not say why. One real connection does.
+  message="$(PGCONNECT_TIMEOUT=2 LC_ALL=C psql --dbname="${DATABASE_URL}" --no-psqlrc \
+    --command='SELECT 1' 2>&1 >/dev/null || true)"
+  case "${message}" in
+    *'could not translate host name'*) echo name_resolution ;;
+    *'Connection refused'*) echo connection_refused ;;
+    *'timeout expired'*) echo timeout ;;
+    *'No route to host'* | *'Network is unreachable'*) echo network_unreachable ;;
+    *'the database system is'*) echo database_not_accepting ;;
+    *) echo other ;;
+  esac
+}
+
 # A network policy may admit a new Pod only after its first connection attempt, so wait for the
 # database for a bounded time instead of spending one of the Job's retries. Only "rejecting" (1) and
 # "no response" (2) can pass with time; anything else is reported at once. The last attempt may end
@@ -119,14 +140,11 @@ database_attempts=1
 database_deadline=$(($(date +%s) + 30))
 while :; do
   ready=0
-  pg_isready --dbname="${DATABASE_URL}" --timeout=2 --quiet || ready=$?
+  pg_isready --dbname="${DATABASE_URL}" --timeout=2 --quiet 2>/dev/null || ready=$?
   [ "${ready}" -ne 0 ] || break
   if { [ "${ready}" -ne 1 ] && [ "${ready}" -ne 2 ]; } || [ "$(date +%s)" -ge "${database_deadline}" ]; then
-    printf 'backup database attempts=%s ready=no\n' "${database_attempts}" >&2
-    if [ "${ready}" -eq 1 ] || [ "${ready}" -eq 2 ]; then
-      # pg_isready does not say why. One real connection puts the reason from libpq into the log.
-      PGCONNECT_TIMEOUT=2 psql --dbname="${DATABASE_URL}" --no-psqlrc --command='SELECT 1' >/dev/null || true
-    fi
+    printf 'backup database attempts=%s ready=no reason=%s\n' \
+      "${database_attempts}" "$(unready_reason "${ready}")" >&2
     exit "${ready}"
   fi
   sleep 1

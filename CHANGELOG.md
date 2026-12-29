@@ -40,7 +40,8 @@ Until then semantic search returns nothing for existing assertions and reports
 
 - Backup Jobs no longer lose their first attempt where a network policy admits a new Pod only after it
   has started: the script waits about 30 seconds for the database to accept connections and logs why
-  it gave up.
+  it gave up, as a fixed reason; client messages, which can quote the connection string, are not
+  copied into the log.
 - Client ingestion guidance now states generally that each assertion keeps its source's language,
   technical literals, actor, modality and negation, and an explicit decision with its reason.
   Guidance only; validation and stored data are unchanged. Reconnect clients after upgrade.
