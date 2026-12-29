@@ -582,6 +582,10 @@ def test_key_typing_between_baseline_and_render_is_refused(upgrade: Upgrade, key
         "{1000000.0: a, '1e+06': b}",
         "{.inf: a, '.Inf': b}",
         "{!!int 1: a, '1': b}",
+        "{0.1: a, '0.100000001': b}",
+        "{16777216: a, '16777217': b}",
+        "{!!binary eWVz: a, yes: b}",
+        "{!!binary YQ==: a, a: b}",
     ],
 )
 def test_a_manifest_open_to_two_readings_is_refused(data: str) -> None:

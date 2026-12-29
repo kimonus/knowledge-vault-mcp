@@ -340,6 +340,9 @@ def construct_mapping(loader: ManifestLoader, node: Any) -> dict[Any, Any]:
             raise CheckError("a manifest has a duplicate or non-scalar mapping key")
         if key == Plain("<<"):  # which value wins depends on the order of the keys
             raise CheckError('a manifest uses a "<<" merge key')
+        if isinstance(key, Plain) and key.text.startswith("tag:yaml.org,2002:binary "):
+            # Kubernetes decodes it to text that may equal another key.
+            raise CheckError('a manifest has a "!!binary" mapping key')
         # Kubernetes keeps one of two keys that become the same, chosen by order or by chance.
         reading, plain = key_reading(key), isinstance(key, Plain)
         if reading in readings and (plain or readings[reading]):

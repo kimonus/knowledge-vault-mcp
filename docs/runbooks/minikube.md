@@ -260,8 +260,8 @@ information to the terminal. After reviewing intended differences, rerun with
 `--accept FINGERPRINT`. It covers exactly the listed changes with their old and new values; it does
 not depend on unchanged fields or on the revision number, so it still applies if only those move.
 
-Exit status 2 means that nothing was compared. A manifest with the `!` tag, a `<<` merge key, or
-keys that may become the same key (such as `1` and `"1"`) is refused this way and cannot be
+Exit status 2 means that nothing was compared. A manifest with the `!` tag, a `<<` merge key, a
+`!!binary` key, or keys that may become the same key (such as `1` and `"1"`) is refused this way and cannot be
 accepted with `--accept`; rewrite it in the chart values or `extraObjects` that produce it.
 
 The check reads one deployed revision and refuses if the release changes while it reads. It cannot

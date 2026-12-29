@@ -18,7 +18,7 @@ STUBS = {
     "date": 'cat "$STATE/clock"',
     "pg_dump": 'echo pg_dump >>"$STATE/calls"',
     "restic": 'echo "restic $1" >>"$STATE/calls"; [ "$1" != snapshots ] || echo "[]"',
-    "psql": "exit 0",
+    "psql": 'echo x >>"$STATE/psql"; echo "psql: could not connect" >&2',
 }
 
 
@@ -69,6 +69,7 @@ def test_backup_gives_up_after_the_limit_without_dumping(tmp_path: Path) -> None
     assert "backup stage=database status=failed exit_code=2" in result.stderr
     assert len((state / "probes").read_text().splitlines()) == 31
     assert (state / "calls").read_text() == ""
+    assert "psql: could not connect" in result.stderr
 
 
 @pytest.mark.parametrize("code", [3, 127])
@@ -78,3 +79,4 @@ def test_backup_does_not_retry_what_time_cannot_fix(tmp_path: Path, code: int) -
     assert result.returncode == code
     assert len((state / "probes").read_text().splitlines()) == 1
     assert (state / "calls").read_text() == ""
+    assert not (state / "psql").exists()
