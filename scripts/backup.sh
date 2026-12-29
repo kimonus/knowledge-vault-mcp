@@ -110,6 +110,24 @@ ENTRIES
   fi
 }
 
+# A network policy may admit a new Pod only after its first connection attempt, so wait for the
+# database for a bounded time instead of spending one of the Job's retries. Only "rejecting" (1) and
+# "no response" (2) can pass with time; anything else is reported at once.
+begin database
+database_attempts=1
+database_deadline=$(($(date +%s) + 30))
+while :; do
+  ready=0
+  pg_isready --dbname="${DATABASE_URL}" --timeout=2 --quiet || ready=$?
+  [ "${ready}" -ne 0 ] || break
+  if { [ "${ready}" -ne 1 ] && [ "${ready}" -ne 2 ]; } || [ "$(date +%s)" -ge "${database_deadline}" ]; then
+    printf 'backup database attempts=%s ready=no\n' "${database_attempts}" >&2
+    exit "${ready}"
+  fi
+  sleep 1
+  database_attempts=$((database_attempts + 1))
+done
+printf 'backup database attempts=%s ready=yes\n' "${database_attempts}" >&2
 begin dump
 pg_dump --dbname="${DATABASE_URL}" --format=custom --no-owner --no-privileges --file="${dump_path}"
 begin snapshot

@@ -125,7 +125,7 @@ while [ "${run}" -lt 3 ]; do
     --env BACKUP_KEEP_MONTHLY=1 \
     --env BACKUP_CHECK_SUBSET=100% \
     "${image}" 2>&1)"
-  for stage in configuration scratch dump snapshot retention verification heartbeat; do
+  for stage in configuration scratch database dump snapshot retention verification heartbeat; do
     printf '%s\n' "$output" | grep -Fx "backup stage=$stage status=started"
   done
   printf '%s\n' "$output" | grep -Fx "backup stage=complete status=success"
@@ -138,6 +138,18 @@ if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
   exit 1
 fi
 printf '%s\n' "$output" | grep -E '^backup stage=configuration status=failed exit_code=[1-9][0-9]*$'
+
+# A database that never answers must fail after the bounded wait, before any dump.
+if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m --network none \
+  --volume "${work_dir}/secrets:/secrets:ro" \
+  --env "DATABASE_URL=postgresql://knowledge_vault@127.0.0.1:5432/knowledge_vault" \
+  --env RESTIC_REPOSITORY=/repository --env RESTIC_PASSWORD_FILE=/secrets/password \
+  "${image}" 2>&1)"; then
+  echo "backup accepted an unreachable database" >&2
+  exit 1
+fi
+printf '%s\n' "$output" | grep -E '^backup stage=database status=failed exit_code=2$'
+if printf '%s\n' "$output" | grep -F "backup stage=dump"; then exit 1; fi
 
 # Incorrect credentials must fail at dump, without reporting success.
 if output="$(engine run --rm --read-only --tmpfs /tmp:rw,size=256m \
