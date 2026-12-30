@@ -236,6 +236,20 @@ def _relaxed_prefix_query(query: str) -> str | None:
     return " | ".join(f"{prefix}:*" for prefix in prefixes) or None
 
 
+def _explicit_syntax(query: str) -> bool:
+    """A quoted phrase or an operator states what a result must hold; no fallback relaxes it."""
+    return '"' in query or re.search(r"(?:^|\s)(?:AND|OR|NOT)(?:\s|$)", query) is not None
+
+
+def _spells(identifier: str) -> ColumnElement[bool]:
+    """The record has this exact spelling as a whole token."""
+    # The full-text index narrows to the case-folded matches; the pattern keeps exact ones.
+    return and_(
+        AssertionRow.search_vector.op("@@")(func.phraseto_tsquery("simple", identifier)),
+        AssertionRow.content.regexp_match(whole_token_pattern(identifier)),
+    )
+
+
 def _candidate_error(candidate: object) -> CandidateError | None:
     if not isinstance(candidate, str) or not candidate.strip():
         return CandidateError(
@@ -273,9 +287,11 @@ def _match(row: AssertionRow, *, exact: bool, similarity: float | None) -> Candi
 # Part of the cursor's query hash for queries whose ordering depends on spelling, so that a cursor
 # from a ranking without that rule is refused instead of silently skipping records, and the reverse.
 _IDENTIFIER_RANKING = "exact-case-2"
-# An identifier in more records than this does not single out an answer, and lifting all of them
-# would push out an answer that does not repeat it.
+# Records selected only by an identifier the query names, when no words matched. An identifier in
+# more records than this does not single out an answer. They go after the first
+# `_IDENTIFIER_AFTER` results, which therefore never change: the answer may not repeat it.
 _IDENTIFIER_MAX_RECORDS = 5
+_IDENTIFIER_AFTER = 5
 
 
 def _query_hash(query: str, filters: SearchFilters, identifiers: list[str] | None = None) -> str:
@@ -341,6 +357,11 @@ def assertion_view(row: AssertionRow, *, include_related: bool = True) -> Assert
 def _conflicts(found: Spelling) -> bool:
     """Whether an exact record could be owed a place above this one."""
     return found.level is not None and found.level < 2
+
+
+def _by_position(ordered: list[UUID]) -> list[RankedItem[UUID]]:
+    """The score is a rank position only, and has to fall with position for cursors."""
+    return [RankedItem(ident, 1.0 / (60 + position)) for position, ident in enumerate(ordered, 1)]
 
 
 class SearchService:
@@ -411,14 +432,7 @@ class SearchService:
         Those with no other casing of a requested identifier come first, so a limit cannot spend
         itself on mixed records while one with only the asked spelling is left out.
         """
-        # The full-text index narrows to the case-folded matches; the pattern keeps exact ones.
-        matches = [
-            and_(
-                AssertionRow.search_vector.op("@@")(func.phraseto_tsquery("simple", identifier)),
-                AssertionRow.content.regexp_match(whole_token_pattern(identifier)),
-            )
-            for identifier in identifiers
-        ]
+        matches = [_spells(identifier) for identifier in identifiers]
         order: list[ColumnElement[Any]] = [
             func.ts_rank_cd(AssertionRow.search_vector, tsquery).desc()
         ]
@@ -448,24 +462,38 @@ class SearchService:
             mixed.append(case((remains, any_case > sum(asked[1:], asked[0])), else_=false()))
         return base.where(or_(*matches)).order_by(or_(*mixed), *order, AssertionRow.id)
 
-    async def _identifier_rows(
+    async def _named_records(
         self,
         session: AsyncSession,
         base: Select[tuple[AssertionRow]],
         identifiers: list[str],
         tsquery: ColumnElement[Any],
         query_vector: list[float] | None,
-    ) -> list[tuple[AssertionRow, float]]:
-        """The few records that spell a requested identifier exactly, when no words matched.
+    ) -> list[AssertionRow]:
+        """The few records that spell a rare requested identifier exactly, closest first.
 
-        The other words of a question need not occur in the record that answers it. A common
-        identifier selects nothing.
+        The other words of a question need not occur in the record that answers it.
         """
+        rare: set[UUID] = set()
+        for identifier in identifiers:
+            # Unordered and bounded: a common identifier must not cost a sort of all its records.
+            rows = list(
+                await session.scalars(
+                    base.where(_spells(identifier)).limit(_IDENTIFIER_MAX_RECORDS + 1)
+                )
+            )
+            if len(rows) <= _IDENTIFIER_MAX_RECORDS:
+                rare.update(row.id for row in rows)
+        if not rare:
+            return []
         statement = self._exact_identifiers(
-            base, identifiers, tsquery, query_vector, self._settings.embedding_identity
+            base.where(AssertionRow.id.in_(rare)),
+            identifiers,
+            tsquery,
+            query_vector,
+            self._settings.embedding_identity,
         )
-        rows = list(await session.scalars(statement.limit(_IDENTIFIER_MAX_RECORDS + 1)))
-        return [(row, 0.0) for row in rows] if len(rows) <= _IDENTIFIER_MAX_RECORDS else []
+        return list(await session.scalars(statement.limit(_IDENTIFIER_MAX_RECORDS)))
 
     async def search(
         self,
@@ -600,16 +628,16 @@ class SearchService:
                 relaxed_count = len(text_rows)
                 if text_rows:
                     text_stage = "relaxed"
+            named: list[AssertionRow] = []
             if (
                 not text_rows
+                and not _explicit_syntax(query)
                 and (wanted := distinctive_identifiers(query, identifiers))
                 and (
-                    found_rows := await self._identifier_rows(
-                        session, base, wanted, tsquery, query_vector
-                    )
+                    named := await self._named_records(session, base, wanted, tsquery, query_vector)
                 )
             ):
-                text_rows, text_stage = found_rows, "identifier"
+                text_stage = "identifier"
             vector_rows: list[tuple[AssertionRow, float]] = []
             if query_vector is not None:
                 distance = AssertionRow.embedding.cosine_distance(query_vector)
@@ -633,6 +661,7 @@ class SearchService:
             # requested spelling, the records that have it are selected directly, so that a
             # candidate limit cannot hide them.
             pooled = {row.id: row for row, _ in [*text_rows, *vector_rows]}
+            pooled.update({row.id: row for row in named})
             spellings = {ident: spelling(row.content, identifiers) for ident, row in pooled.items()}
             exact_rows: list[AssertionRow] = []
             if any(_conflicts(found) for found in spellings.values()):
@@ -671,6 +700,16 @@ class SearchService:
             if text_stage == "relaxed"
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
+        named_ids = [row.id for row in named]
+        if named:
+            rows_by_id.update({row.id: row for row in named})
+            support = "partial"
+            SEARCH_CANDIDATES.labels(source="identifier").observe(len(named))
+            order = [item.item for item in fused]
+            head = order[:_IDENTIFIER_AFTER]
+            moved = [ident for ident in named_ids if ident not in head]
+            tail = [ident for ident in order[_IDENTIFIER_AFTER:] if ident not in moved]
+            fused = _by_position([*head, *moved, *tail])
         downgraded: set[UUID] = set()
         added: set[UUID] = set()
         displaced = 0
@@ -687,11 +726,7 @@ class SearchService:
             displaced = len(entered)
             ordered = exact_before_conflicting(candidates, spellings)
             if ordered != [item.item for item in fused]:
-                # The score is a rank position only, and has to fall with position for cursors.
-                fused = [
-                    RankedItem(ident, 1.0 / (60 + position))
-                    for position, ident in enumerate(ordered, start=1)
-                ]
+                fused = _by_position(ordered)
             # A case-folded match is approximate: it must not read as exact evidence.
             downgraded = {ident for ident, found in spellings.items() if found.wrong_only}
             if support == "matched" and set(text_ids) <= downgraded:
@@ -718,7 +753,7 @@ class SearchService:
                     ("partial" if item.item in downgraded else text_match)
                     if item.item in matched_ids
                     else "partial"
-                    if item.item in added
+                    if item.item in added or item.item in named_ids
                     else "semantic"
                 ),
             )

@@ -418,10 +418,13 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
 
   When no word stage matches anything and the query names a distinctive identifier (one in
   backticks, with `_`, or with a part mixing letters and digits, such as `Pump-B7`; not `UTF-8`,
-  `COVID-19` or `HS-40` without backticks), the records that spell it exactly are taken as the text
-  candidates, under the same filters and exclusions, and labelled `partial`. This happens only when
-  at most five records spell it: a common identifier does not single out an answer. So another
-  record moves down by at most five places, and a selected record may not answer the question.
+  `COVID-19` or `HS-40` without backticks), records that spell it exactly are added under the same
+  filters and exclusions, labelled `partial`. Only an identifier spelled by at most five records
+  counts, and at most five records are added in total. They go after the first five results, which
+  do not change (apart from the case rule above); later results move down by at most five places.
+  So a page of five or fewer shows none of them when there are five semantic candidates. A quoted
+  phrase or an `AND`, `OR` or `NOT` operator turns this off. An added record may not answer the
+  query.
 
   Recovery of records outside the candidates for case conflicts runs only when the text or vector
   candidates already contain a conflict. It reads at most half a channel's limit of exact records under the same
