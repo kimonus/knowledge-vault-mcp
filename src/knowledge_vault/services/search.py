@@ -62,6 +62,7 @@ from knowledge_vault.services.cursors import Cursor, CursorCodec, InvalidCursorE
 from knowledge_vault.services.errors import InvalidRequestError, NotFoundError
 from knowledge_vault.services.identifiers import (
     Spelling,
+    distinctive_identifiers,
     exact_before_conflicting,
     protected_identifiers,
     replace_with_exact,
@@ -271,7 +272,10 @@ def _match(row: AssertionRow, *, exact: bool, similarity: float | None) -> Candi
 
 # Part of the cursor's query hash for queries whose ordering depends on spelling, so that a cursor
 # from a ranking without that rule is refused instead of silently skipping records, and the reverse.
-_IDENTIFIER_RANKING = "exact-case-1"
+_IDENTIFIER_RANKING = "exact-case-2"
+# Equal to the vector weight: records picked by identifier alone alternate with the semantic
+# ones instead of going above all of them, since the answer may not repeat the identifier.
+_IDENTIFIER_TEXT_WEIGHT = 0.45
 
 
 def _query_hash(query: str, filters: SearchFilters, identifiers: list[str] | None = None) -> str:
@@ -444,6 +448,25 @@ class SearchService:
             mixed.append(case((remains, any_case > sum(asked[1:], asked[0])), else_=false()))
         return base.where(or_(*matches)).order_by(or_(*mixed), *order, AssertionRow.id)
 
+    async def _identifier_rows(
+        self,
+        session: AsyncSession,
+        base: Select[tuple[AssertionRow]],
+        identifiers: list[str],
+        tsquery: ColumnElement[Any],
+        query_vector: list[float] | None,
+        limit: int,
+    ) -> list[tuple[AssertionRow, float]]:
+        """Records that spell a requested identifier exactly, when the words matched none.
+
+        The other words of a question need not occur in the record that answers it.
+        """
+        statement = self._exact_identifiers(
+            base, identifiers, tsquery, query_vector, self._settings.embedding_identity
+        )
+        rows = await session.scalars(statement.limit(limit))
+        return [(row, 0.0) for row in rows]
+
     async def search(
         self,
         query: str,
@@ -577,6 +600,25 @@ class SearchService:
                 relaxed_count = len(text_rows)
                 if text_rows:
                     text_stage = "relaxed"
+            # A full word match keeps its own order; the weaker stages give way to an exact
+            # spelling that they missed.
+            wanted = distinctive_identifiers(query, identifiers)
+            if (
+                wanted
+                and text_stage not in ("strict", "question")
+                and not any(spelling(row.content, wanted).exact for row, _ in text_rows)
+                and (
+                    found_rows := await self._identifier_rows(
+                        session,
+                        base,
+                        wanted,
+                        tsquery,
+                        query_vector,
+                        candidate_limit // 2,
+                    )
+                )
+            ):
+                text_rows, text_stage = found_rows, "identifier"
             vector_rows: list[tuple[AssertionRow, float]] = []
             if query_vector is not None:
                 distance = AssertionRow.embedding.cosine_distance(query_vector)
@@ -633,9 +675,10 @@ class SearchService:
             support = "matched" if text_match == "text" else "partial"
         text_ids = [row.id for row, _ in text_rows]
         vector_ids = [row.id for row, _ in vector_rows]
+        text_weight = {"relaxed": _RELAXED_TEXT_WEIGHT, "identifier": _IDENTIFIER_TEXT_WEIGHT}
         fused = (
-            reciprocal_rank_fusion(text_ids, vector_ids, text_weight=_RELAXED_TEXT_WEIGHT)
-            if text_stage == "relaxed"
+            reciprocal_rank_fusion(text_ids, vector_ids, text_weight=text_weight[text_stage])
+            if text_stage in text_weight
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
         downgraded: set[UUID] = set()

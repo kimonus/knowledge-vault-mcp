@@ -416,12 +416,19 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   casing then ranks above a more relevant one that writes `utf-8`. Single words such as `A5`, `x86`
   or `sha256` need backticks. At most five identifiers per query; only assertion content is checked.
 
-  Recovery of records outside the candidates runs only when the text or vector candidates already
-  contain a conflict. It reads at most half a channel's limit of exact records under the same
+  When no full word match exists and no text candidate spells a distinctive identifier as asked
+  (one in backticks, with `_`, or with a part mixing letters and digits, such as `Pump-B7`; not
+  `UTF-8`, `COVID-19` or `HS-40` without backticks), the records that do are taken as the text
+  candidates, weighted like the semantic ones so that the two alternate, under the same filters and exclusions and at
+  most half a channel's limit; they are labelled `partial`. So a question finds a record by its
+  identifier although its other words are not in it. It does so also when the record does not
+  answer the question.
+
+  Recovery of records outside the candidates for case conflicts runs only when the text or vector
+  candidates already contain a conflict. It reads at most half a channel's limit of exact records under the same
   filters, those with no other casing first, and each replaces the lowest-ranked retained record
-  of weaker precedence, so the candidate count does not grow. It is not a guarantee of recall: if
-  no candidate mentions the identifier, no recovery is made, and among many records with the same
-  spelling the answer may still be left out or ranked low. A record with a requested identifier
+  of weaker precedence, so the candidate count does not grow. It is not a guarantee of recall: among
+  many records with the same spelling the answer may still be left out or ranked low. A record with a requested identifier
   only in another casing is labelled `partial`.
   Use `resolve_knowledge_state` for classified current or historical state.
 - Lexical support. The page's `support` describes the selected text candidate channel for the
