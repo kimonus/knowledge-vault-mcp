@@ -7,7 +7,7 @@ permissions:
 jobs:
   measure:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 90
     env:
       HF_HUB_DISABLE_TELEMETRY: '1'
       TOKENIZERS_PARALLELISM: 'false'
@@ -40,10 +40,12 @@ jobs:
           .venv/bin/python scripts/ci/provision_pinned_real_model.py "$RUNNER_TEMP/kv-model"
           scripts/ci/fixtures/arm64-real-model.json
       - run: .venv/bin/alembic upgrade head
-      - name: Measure
+      - name: Measure with growing numbers of distractors
+        shell: bash
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
         run: >-
-          .venv/bin/python scripts/client230/measure.py scripts/client230/set.json
-          "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/kv-model/model"
+          .venv/bin/python scripts/client230/scale.py scripts/client230/set.json
+          "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/kv-model/model" 0 1000 10000 50000
+          | grep -v '\[debug'
