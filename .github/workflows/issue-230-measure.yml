@@ -1,0 +1,61 @@
+name: Issue 230 retrieval measurement
+on:
+  push:
+    branches: [experiment/230-identifier]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      TOKENIZERS_PARALLELISM: 'false'
+      KNOWLEDGE_VAULT_ENVIRONMENT: test
+      KNOWLEDGE_VAULT_DATABASE_URL: postgresql://knowledge_vault:disposable-measure-only@127.0.0.1:5432/knowledge_vault
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.1-pg17-trixie@sha256:137f044b0efe3d57f39b972b9b53641b1f2045b99d879e298bbf514a25787dcf
+        env:
+          POSTGRES_USER: knowledge_vault
+          POSTGRES_PASSWORD: disposable-measure-only
+          POSTGRES_DB: knowledge_vault
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U knowledge_vault" --health-interval 5s
+          --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: '0.13.7'
+          enable-cache: false
+      - run: uv sync --locked --extra embeddings
+      - name: Verify the frozen set
+        run: echo "246d37ec3032369b248261fef7ec0f3c277236c4c8bb4c527b98b22e2e448779  scripts/client230/set.json" | sha256sum -c
+      - name: Verify the independent questions
+        run: echo "f78a3ebf1f657760770825db499ffa22037568716cadc386923b700064ac74c2  scripts/client230/independent.json" | sha256sum -c
+      - name: Provision the pinned model
+        run: >-
+          .venv/bin/python scripts/ci/provision_pinned_real_model.py "$RUNNER_TEMP/kv-model"
+          scripts/ci/fixtures/arm64-real-model.json
+      - run: .venv/bin/alembic upgrade head
+      - name: Measure with growing numbers of distractors
+        shell: bash
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          KV_QUERIES: scripts/client230/independent.json
+        run: >-
+          .venv/bin/python scripts/client230/scale.py scripts/client230/set.json
+          "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/kv-model/model" 0 1000 10000 50000
+          | grep -v '\[debug'
+      - name: Existing search tests
+        if: always()
+        env:
+          KNOWLEDGE_VAULT_DATABASE_URL: ''
+        run: >-
+          .venv/bin/python -m pytest -q --no-cov tests/unit tests/integration tests/quality
+          -k 'search or question or identifier or candidate or quality or benchmark or support'
