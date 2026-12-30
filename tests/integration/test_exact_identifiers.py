@@ -470,3 +470,165 @@ async def test_recovery_order_puts_records_with_only_the_asked_spelling_first(
         ordered = [row.id for row in await session.scalars(statement)]
     assert set(ordered[:2]) == set(ids[2:])
     assert set(ordered[2:]) == set(ids[:2])
+
+
+# Unrelated records, more than the 50 candidates a channel returns at limit 10.
+def _unrelated(n: int = 120) -> list[dict[str, object]]:
+    return [{"content": f"Shelf {i} in the storage room holds spare labels."} for i in range(n)]
+
+
+_QUESTIONS = [
+    "What exactly does Pump-B7 water in the greenhouse?",
+    "Co dokładnie podlewa Pump-B7 w szklarni?",
+    "Что именно поливает Pump-B7 в теплице?",
+    "What exactly does `Pump-B7` water in the greenhouse?",
+]
+
+
+@pytest.mark.parametrize("query", _QUESTIONS)
+async def test_a_question_finds_its_record_by_the_identifier(integration_container, query):
+    c = integration_container
+    ids = await _seed(
+        c, "question", [*_unrelated(), {"content": "Pump-B7 irrigates the tomato beds."}]
+    )
+    page = await _text_only(c).search(query, limit=10, purpose="maintenance")
+    assert _ids(page) == [ids[-1]]
+    assert page.support == "partial"
+    assert [hit.match for hit in page.results] == ["partial"]
+    await _embed(c)
+    hybrid = await c.search.search(query, limit=10, purpose="maintenance")
+    # No later than right after the five semantic results that keep their places.
+    assert ids[-1] in _ids(hybrid)[:6]
+
+
+async def test_identifier_records_respect_filters_and_exclusions(integration_container):
+    c = integration_container
+    wanted, _, _ = await _seed(
+        c,
+        "bounded",
+        [
+            {"content": "Pump-B7 irrigates the tomato beds."},
+            {"content": "Pump-B7 was bought in a sale."},
+            {"content": "Pump-B7 is listed for disposal.", "kind": "decision"},
+        ],
+    )
+    page = await _text_only(c).search(
+        "What exactly does Pump-B7 water here? -sale",
+        SearchFilters(kinds=["configuration"]),
+        purpose="maintenance",
+    )
+    assert _ids(page) == [wanted]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        # No record names it.
+        "What exactly does Pump-Z9 water in the greenhouse?",
+        # Another casing is not the asked spelling.
+        "What exactly does pump-b7 water in the greenhouse?",
+        # A longer token is not the identifier.
+        "What exactly does Pump-B70 water in the greenhouse?",
+        # No identifier at all: the question stays unanswered by words.
+        "What exactly does the greenhouse pump water today?",
+    ],
+)
+async def test_an_identifier_no_record_spells_adds_nothing(integration_container, query):
+    c = integration_container
+    await _seed(c, "nothing", [{"content": "Pump-B7 irrigates the tomato beds."}])
+    page = await _text_only(c).search(query, purpose="maintenance")
+    assert page.results == []
+    assert page.support == "none"
+
+
+async def test_a_full_word_match_is_left_as_it_was(integration_container):
+    c = integration_container
+    full, _ = await _seed(
+        c,
+        "full",
+        [
+            {"content": "Pump-B7 pressure limit is 4 bar."},
+            {"content": "Pump-B7 irrigates the tomato beds."},
+        ],
+    )
+    page = await _text_only(c).search("Pump-B7 pressure limit", purpose="maintenance")
+    assert _ids(page) == [full]
+    assert page.support == "matched"
+
+
+@pytest.mark.parametrize(("mentions", "selected"), [(1, True), (5, True), (6, False), (30, False)])
+async def test_identifier_records_never_change_the_first_five_results(
+    integration_container, monkeypatch, mentions, selected
+):
+    c = integration_container
+    entries = [{"content": f"Pump-B7 service entry number {i}."} for i in range(mentions)]
+    ids = await _seed(c, "rare", [*entries, *_unrelated(20)])
+    await _embed(c)
+    query = "Which schedule applies to the Pump-B7 area?"
+
+    async def ranking(limit: int = 50) -> list[UUID]:
+        return _ids(await c.search.search(query, limit=limit, purpose="maintenance"))
+
+    text_only = await _text_only(c).search(query, limit=50, purpose="maintenance")
+    assert len(text_only.results) == (mentions if selected else 0)
+    after, short = await ranking(), await ranking(5)
+    _without_the_rule(monkeypatch)
+    before = await ranking()
+    assert short == await ranking(5) == before[:5]
+    if not selected:
+        assert after == before
+        return
+    assert set(ids[:mentions]) <= set(after[:10])
+    assert all(after.index(ident) <= place + 5 for place, ident in enumerate(before[:40]))
+
+
+@pytest.mark.parametrize(
+    ("query", "found"),
+    [
+        ('"Pump-B7 is broken"', False),
+        ('"zeppelin" Pump-B7', False),
+        ("Pump-B7 AND zeppelin", False),
+        ("zeppelin NOT Pump-B7", False),
+        ("how are Pump-B7 and the zeppelin connected", True),
+    ],
+)
+async def test_quotes_and_operators_are_not_relaxed(integration_container, query, found):
+    c = integration_container
+    ids = await _seed(c, "syntax", [{"content": "Pump-B7 irrigates the tomato beds."}])
+    page = await _text_only(c).search(query, purpose="maintenance")
+    assert _ids(page) == (ids if found else [])
+
+
+async def test_a_common_identifier_does_not_hide_a_rare_one(integration_container):
+    c = integration_container
+    common = [{"content": f"Pump-B7 service entry number {i}."} for i in range(8)]
+    ids = await _seed(c, "two", [*common, {"content": "Valve-C9 feeds the drip line."}])
+    page = await _text_only(c).search(
+        "how are Valve-C9 and Pump-B7 joined together", purpose="maintenance"
+    )
+    assert _ids(page) == [ids[-1]]
+
+
+async def test_a_selected_record_stays_above_a_wrongly_cased_one(integration_container):
+    c = integration_container
+    ids = await _seed(
+        c,
+        "casing",
+        [
+            {"content": "pump-b7 is the simulator entry."},
+            {"content": "Pump-B7 irrigates the tomato beds."},
+        ],
+    )
+    await _embed(c)
+    page = await c.search.search("What exactly does Pump-B7 water today?", purpose="maintenance")
+    assert _ids(page) == [ids[1], ids[0]]
+    assert [hit.match for hit in page.results] == ["partial", "semantic"]
+    assert page.support == "partial"
+
+
+@pytest.mark.parametrize(("name", "found"), [("HS-40", False), ("`HS-40`", True)])
+async def test_a_letters_and_number_code_needs_backticks(integration_container, name, found):
+    c = integration_container
+    ids = await _seed(c, "code", [{"content": "HS-40 holds the seedling trays."}])
+    page = await _text_only(c).search(f"What does {name} carry today?", purpose="maintenance")
+    assert _ids(page) == (ids if found else [])

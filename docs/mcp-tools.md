@@ -416,12 +416,21 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   casing then ranks above a more relevant one that writes `utf-8`. Single words such as `A5`, `x86`
   or `sha256` need backticks. At most five identifiers per query; only assertion content is checked.
 
-  Recovery of records outside the candidates runs only when the text or vector candidates already
-  contain a conflict. It reads at most half a channel's limit of exact records under the same
+  When no word stage matches anything and the query names a distinctive identifier (one in
+  backticks, with `_`, or with a part mixing letters and digits, such as `Pump-B7`; not `UTF-8`,
+  `COVID-19` or `HS-40` without backticks), records that spell it exactly are added under the same
+  filters and exclusions, labelled `partial`. Only an identifier spelled by at most five records
+  counts, and at most five records are added in total. They go after the first five results, which
+  do not change (apart from the case rule above); later results move down by at most five places.
+  So a page of five or fewer shows none of them when there are five semantic candidates. A quoted
+  phrase or an `AND`, `OR` or `NOT` operator turns this off. An added record may not answer the
+  query.
+
+  Recovery of records outside the candidates for case conflicts runs only when the text or vector
+  candidates already contain a conflict. It reads at most half a channel's limit of exact records under the same
   filters, those with no other casing first, and each replaces the lowest-ranked retained record
-  of weaker precedence, so the candidate count does not grow. It is not a guarantee of recall: if
-  no candidate mentions the identifier, no recovery is made, and among many records with the same
-  spelling the answer may still be left out or ranked low. A record with a requested identifier
+  of weaker precedence, so the candidate count does not grow. It is not a guarantee of recall: among
+  many records with the same spelling the answer may still be left out or ranked low. A record with a requested identifier
   only in another casing is labelled `partial`.
   Use `resolve_knowledge_state` for classified current or historical state.
 - Lexical support. The page's `support` describes the selected text candidate channel for the

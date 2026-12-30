@@ -42,6 +42,26 @@ def protected_identifiers(query: str) -> list[str]:
     return list(dict.fromkeys([*explicit, *implicit]))[:MAX_IDENTIFIERS]
 
 
+def distinctive_identifiers(query: str, identifiers: Sequence[str]) -> list[str]:
+    """Those specific enough to select records by, when the query's other words match nothing.
+
+    Ordinary words such as `UTF-8` or `COVID-19` have the shape of a compound identifier, so
+    one counts only in backticks, with `_`, or with a part that mixes letters and digits
+    (`Pump-B7`, `node.v2`).
+    """
+    quoted = set(_BACKTICKED.findall(query))
+    return [
+        identifier
+        for identifier in identifiers
+        if identifier in quoted
+        or "_" in identifier
+        or any(
+            re.search(r"[^\W\d_]", part) and re.search(r"\d", part)
+            for part in re.split(r"[-./:]+", identifier)
+        )
+    ]
+
+
 def whole_token_pattern(identifier: str) -> str:
     """A regular expression for the identifier alone, valid in Python and in PostgreSQL.
 
