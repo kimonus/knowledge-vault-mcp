@@ -416,13 +416,12 @@ The HTTP equivalents are `POST /api/v1/artifacts`, `PUT /api/v1/artifacts/{id}/c
   casing then ranks above a more relevant one that writes `utf-8`. Single words such as `A5`, `x86`
   or `sha256` need backticks. At most five identifiers per query; only assertion content is checked.
 
-  When no full word match exists and no text candidate spells a distinctive identifier as asked
-  (one in backticks, with `_`, or with a part mixing letters and digits, such as `Pump-B7`; not
-  `UTF-8`, `COVID-19` or `HS-40` without backticks), the records that do are taken as the text
-  candidates, weighted like the semantic ones so that the two alternate, under the same filters and exclusions and at
-  most half a channel's limit; they are labelled `partial`. So a question finds a record by its
-  identifier although its other words are not in it. It does so also when the record does not
-  answer the question.
+  When no word stage matches anything and the query names a distinctive identifier (one in
+  backticks, with `_`, or with a part mixing letters and digits, such as `Pump-B7`; not `UTF-8`,
+  `COVID-19` or `HS-40` without backticks), the records that spell it exactly are taken as the text
+  candidates, under the same filters and exclusions, and labelled `partial`. This happens only when
+  at most five records spell it: a common identifier does not single out an answer. So another
+  record moves down by at most five places, and a selected record may not answer the question.
 
   Recovery of records outside the candidates for case conflicts runs only when the text or vector
   candidates already contain a conflict. It reads at most half a channel's limit of exact records under the same

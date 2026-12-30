@@ -497,8 +497,7 @@ async def test_a_question_finds_its_record_by_the_identifier(integration_contain
     assert [hit.match for hit in page.results] == ["partial"]
     await _embed(c)
     hybrid = await c.search.search(query, limit=10, purpose="maintenance")
-    # It alternates with the semantic candidates, which the fake provider orders at random.
-    assert ids[-1] in _ids(hybrid)[:2]
+    assert _ids(hybrid)[0] == ids[-1]
 
 
 async def test_identifier_records_respect_filters_and_exclusions(integration_container):
@@ -556,18 +555,29 @@ async def test_a_full_word_match_is_left_as_it_was(integration_container):
     assert page.support == "matched"
 
 
-async def test_identifier_records_do_not_bury_the_semantic_leader(
-    integration_container, monkeypatch
+@pytest.mark.parametrize(("mentions", "selected"), [(5, True), (6, False), (30, False)])
+async def test_only_a_rare_identifier_selects_records(
+    integration_container, monkeypatch, mentions, selected
 ):
     c = integration_container
-    mentions = [{"content": f"Pump-B7 service entry number {i}."} for i in range(30)]
-    await _seed(c, "crowd", [*mentions, {"content": "The tomato beds get water at dawn."}])
+    entries = [{"content": f"Pump-B7 service entry number {i}."} for i in range(mentions)]
+    await _seed(c, "rare", [*entries, *_unrelated(20)])
     await _embed(c)
     query = "Which schedule applies to the Pump-B7 area?"
-    after = _ids(await c.search.search(query, limit=10, purpose="maintenance"))
+
+    async def ranking() -> list[UUID]:
+        return _ids(await c.search.search(query, limit=50, purpose="maintenance"))
+
+    text_only = await _text_only(c).search(query, limit=50, purpose="maintenance")
+    assert len(text_only.results) == (mentions if selected else 0)
+    after = await ranking()
     _without_the_rule(monkeypatch)
-    before = _ids(await c.search.search(query, limit=10, purpose="maintenance"))
-    assert before[0] in after[:2]
+    before = await ranking()
+    if selected:
+        # An answer that does not repeat the identifier loses at most five places.
+        assert all(after.index(ident) <= place + 5 for place, ident in enumerate(before[:40]))
+    else:
+        assert after == before
 
 
 @pytest.mark.parametrize(("name", "found"), [("HS-40", False), ("`HS-40`", True)])
