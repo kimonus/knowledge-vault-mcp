@@ -102,6 +102,16 @@ PROBES = [
 ]
 CROWD = 30
 
+# Added after the review of #231: a rare identifier, in 1, 3 and 5 records.
+RARE = [
+    (1, "Pump-R1", "Watering was moved to six in the morning to reduce evaporation.",
+     "Why was watering moved to six in the morning after Pump-R1 arrived?"),
+    (3, "Modem-R3", "Internet w domu zwalnia wieczorem, bo sąsiedzi używają tego samego kanału.",
+     "Dlaczego wieczorem internet z Modem-R3 działa wolno?"),
+    (5, "Meter-R5", "Показания за электричество передают до двадцать пятого числа.",
+     "До какого числа нужно передать показания с Meter-R5?"),
+]
+
 
 async def measure(full, plain, data, ids, size: int, name: str) -> dict:
     search_module.distinctive_identifiers = (
@@ -123,6 +133,7 @@ async def measure(full, plain, data, ids, size: int, name: str) -> dict:
                 "split": q["split"],
                 "expected": q["expected"],
                 "rank": rank,
+                "first5": [str(h.assertion.id) for h in page.results[:5]],
                 "text_found": any(ids.get(h.assertion.id) in q["expected"] for h in words.results),
                 "text_count": len(words.results),
                 "support": page.support,
@@ -190,6 +201,14 @@ async def main() -> None:
          for i in range(CROWD)],
         "crowd",
     )
+    for number, (count, ident, content, query) in enumerate(RARE):
+        (uid,) = await add(c, [content], f"rare-{number}")
+        ids[uid] = f"r{number}"
+        data["queries"].append(
+            {"id": f"r{number}", "split": "rare", "query": query, "expected": [f"r{number}"]}
+        )
+        notes = ["painted grey", "under warranty", "in the box", "labelled", "dusted"]
+        await add(c, [f"{ident} is {note}." for note in notes[:count]], f"rare-notes-{number}")
     pool = distractors(max(sizes))
     full = SearchService(c.database.sessions, settings, provider)
     plain = SearchService(c.database.sessions, settings, None)
@@ -209,12 +228,17 @@ async def main() -> None:
     for before, after in zip(results[::2], results[1::2], strict=True):
         size = before["summary"]["distractors"]
         for old, new in zip(before["rows"], after["rows"], strict=True):
-            probe = old["split"] in ("id", "other")
+            probe = old["split"] in ("id", "other", "rare")
             if probe or old["rank"] != new["rank"] or old["text_count"] != new["text_count"]:
                 line = {"distractors": size, "id": old["id"], "split": old["split"]}
                 line.update(main=old["rank"], fix=new["rank"])
                 line.update(text=[old["text_count"], new["text_count"]])
                 print(json.dumps(line))
+        changed = [o["id"] for o, n in zip(before["rows"], after["rows"], strict=True)
+                   if o["first5"] != n["first5"]]
+        lost = [o["id"] for o, n in zip(before["rows"], after["rows"], strict=True)
+                if o["rank"] is not None and n["rank"] is None]
+        print(json.dumps({"distractors": size, "first5_changed": changed, "lost": lost}))
 
 
 if __name__ == "__main__":
