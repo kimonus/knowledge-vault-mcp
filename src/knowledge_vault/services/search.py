@@ -273,9 +273,9 @@ def _match(row: AssertionRow, *, exact: bool, similarity: float | None) -> Candi
 # Part of the cursor's query hash for queries whose ordering depends on spelling, so that a cursor
 # from a ranking without that rule is refused instead of silently skipping records, and the reverse.
 _IDENTIFIER_RANKING = "exact-case-2"
-# Equal to the vector weight: records picked by identifier alone alternate with the semantic
-# ones instead of going above all of them, since the answer may not repeat the identifier.
-_IDENTIFIER_TEXT_WEIGHT = 0.45
+# An identifier in more records than this does not single out an answer, and lifting all of them
+# would push out an answer that does not repeat it.
+_IDENTIFIER_MAX_RECORDS = 5
 
 
 def _query_hash(query: str, filters: SearchFilters, identifiers: list[str] | None = None) -> str:
@@ -455,17 +455,17 @@ class SearchService:
         identifiers: list[str],
         tsquery: ColumnElement[Any],
         query_vector: list[float] | None,
-        limit: int,
     ) -> list[tuple[AssertionRow, float]]:
-        """Records that spell a requested identifier exactly, when the words matched none.
+        """The few records that spell a requested identifier exactly, when no words matched.
 
-        The other words of a question need not occur in the record that answers it.
+        The other words of a question need not occur in the record that answers it. A common
+        identifier selects nothing.
         """
         statement = self._exact_identifiers(
             base, identifiers, tsquery, query_vector, self._settings.embedding_identity
         )
-        rows = await session.scalars(statement.limit(limit))
-        return [(row, 0.0) for row in rows]
+        rows = list(await session.scalars(statement.limit(_IDENTIFIER_MAX_RECORDS + 1)))
+        return [(row, 0.0) for row in rows] if len(rows) <= _IDENTIFIER_MAX_RECORDS else []
 
     async def search(
         self,
@@ -600,21 +600,12 @@ class SearchService:
                 relaxed_count = len(text_rows)
                 if text_rows:
                     text_stage = "relaxed"
-            # A full word match keeps its own order; the weaker stages give way to an exact
-            # spelling that they missed.
-            wanted = distinctive_identifiers(query, identifiers)
             if (
-                wanted
-                and text_stage not in ("strict", "question")
-                and not any(spelling(row.content, wanted).exact for row, _ in text_rows)
+                not text_rows
+                and (wanted := distinctive_identifiers(query, identifiers))
                 and (
                     found_rows := await self._identifier_rows(
-                        session,
-                        base,
-                        wanted,
-                        tsquery,
-                        query_vector,
-                        candidate_limit // 2,
+                        session, base, wanted, tsquery, query_vector
                     )
                 )
             ):
@@ -675,10 +666,9 @@ class SearchService:
             support = "matched" if text_match == "text" else "partial"
         text_ids = [row.id for row, _ in text_rows]
         vector_ids = [row.id for row, _ in vector_rows]
-        text_weight = {"relaxed": _RELAXED_TEXT_WEIGHT, "identifier": _IDENTIFIER_TEXT_WEIGHT}
         fused = (
-            reciprocal_rank_fusion(text_ids, vector_ids, text_weight=text_weight[text_stage])
-            if text_stage in text_weight
+            reciprocal_rank_fusion(text_ids, vector_ids, text_weight=_RELAXED_TEXT_WEIGHT)
+            if text_stage == "relaxed"
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
         downgraded: set[UUID] = set()

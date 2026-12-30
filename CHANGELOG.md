@@ -39,11 +39,10 @@ Until then semantic search returns nothing for existing assertions and reports
 ### Fixed
 
 - A question that names a distinctive technical identifier (`Pump-B7`, `MAX_RETRIES`, or text in
-  backticks)
-  now finds the records that spell it exactly, although its other words are not in them. It applies
-  only when no full word match exists; such records are labelled `partial`, also when they do not
-  answer the question. No migration or reindex. Cursors of queries that name an identifier do not
-  carry across this change; restart from the first page.
+  backticks) can now find the record that spells it, although its other words are not in it. This
+  applies only when no words match and at most five records spell the identifier; they are labelled
+  `partial`, also when they do not answer the question. No migration or reindex. Cursors of queries
+  that name an identifier do not carry across this change; restart from the first page.
 - Backup Jobs no longer lose their first attempt where a network policy admits a new Pod only after it
   has started: the script waits about 30 seconds for the database to accept connections and logs why
   it gave up, as a fixed reason; client messages, which can quote the connection string, are not
