@@ -1,5 +1,6 @@
 import hashlib
 import json
+import math
 import re
 import time
 from itertools import zip_longest
@@ -92,7 +93,7 @@ _CHECKED_STATUSES = (
     AssertionStatus.DISPUTED,
 )
 
-_QUESTION_TERMS = frozenset(
+_BASE_QUESTION_TERMS = frozenset(
     {
         "a",
         "an",
@@ -147,6 +148,17 @@ _QUESTION_TERMS = frozenset(
         "что",
     }
 )
+# Experiment #230: words that frame a question and that a stored assertion need not contain.
+_MORE_QUESTION_TERMS = frozenset(
+    """
+    почему где когда кто сколько какую какая какое каким какими каких чем ли уже сейчас на по во со
+    об за из ко не но то ещё еще же бы
+    gdzie kiedy dlaczego czy ile co kto który która które której którą się jest są na we ze do od po
+    za nie też już teraz
+    does take takes after
+    """.split()
+)
+_QUESTION_TERMS = _BASE_QUESTION_TERMS | _MORE_QUESTION_TERMS
 _QUESTION_VERB_FORMS = {"purchase": "purchased", "require": "requires", "select": "selected"}
 
 
@@ -233,6 +245,52 @@ def _relaxed_prefix_query(query: str) -> str | None:
         return None
     prefixes = dict.fromkeys(t[:_PREFIX_CHARS] for t in terms if len(t) >= _PREFIX_CHARS)
     return " | ".join(f"{prefix}:*" for prefix in prefixes) or None
+
+
+# Experiment #230: partial word matching, only when no other stage found text.
+_WORD_STEM_CHARS = 5
+_MAX_WORD_STEMS = 12
+
+
+def _word_stems(query: str) -> list[str]:
+    if '"' in query or any(char.isdigit() for char in query) or _split_exclusions(query)[1]:
+        return []
+    if re.search(r"(?:^|\s)(?:AND|OR|NOT)(?:\s|$)", query):
+        return []
+    stems = dict.fromkeys(
+        term[:_WORD_STEM_CHARS]
+        for term in re.findall(r"[^\W\d_]+", query.casefold())
+        if len(term) >= 3 and term not in _QUESTION_TERMS
+    )
+    return list(stems) if 2 <= len(stems) <= _MAX_WORD_STEMS else []
+
+
+async def _partial_word_rows(
+    session: AsyncSession,
+    base: Select[tuple[AssertionRow]],
+    stems: list[str],
+    share: float,
+    limit: int,
+) -> list[tuple[AssertionRow, float]]:
+    """Records holding enough of the query's words, where a rarer word counts for more."""
+    queries = [func.to_tsquery("simple", f"{stem}:*") for stem in stems]
+    found = [AssertionRow.search_vector.op("@@")(q) for q in queries]
+    counts = (
+        await session.execute(
+            base.with_only_columns(func.count(), *[func.count().filter(match) for match in found])
+        )
+    ).one()
+    total, per_stem = counts[0], counts[1:]
+    weights = [math.log((total + 1) / (count + 1)) + 0.1 for count in per_stem]
+    terms = [case((match, weight), else_=0.0) for match, weight in zip(found, weights, strict=True)]
+    score: ColumnElement[Any] = sum(terms[1:], terms[0])
+    statement = (
+        base.add_columns(score.label("rank"))
+        .where(or_(*found), score >= share * sum(weights))
+        .order_by(score.desc(), AssertionRow.id)
+        .limit(limit)
+    )
+    return list((await session.execute(statement)).tuples().all())
 
 
 def _candidate_error(candidate: object) -> CandidateError | None:
@@ -340,6 +398,11 @@ def _conflicts(found: Spelling) -> bool:
 
 
 class SearchService:
+    # Experiment #230: fusion weight of partial word matches (None switches them off) and the
+    # share of the query's word weight a record has to hold.
+    partial_weight: float | None = 0.55
+    partial_share: float = 0.5
+
     def __init__(
         self,
         sessions: async_sessionmaker[AsyncSession],
@@ -577,6 +640,12 @@ class SearchService:
                 relaxed_count = len(text_rows)
                 if text_rows:
                     text_stage = "relaxed"
+            if not text_rows and self.partial_weight and (stems := _word_stems(query)):
+                text_rows = await _partial_word_rows(
+                    session, base, stems, self.partial_share, candidate_limit
+                )
+                if text_rows:
+                    text_stage = "words"
             vector_rows: list[tuple[AssertionRow, float]] = []
             if query_vector is not None:
                 distance = AssertionRow.embedding.cosine_distance(query_vector)
@@ -636,6 +705,8 @@ class SearchService:
         fused = (
             reciprocal_rank_fusion(text_ids, vector_ids, text_weight=_RELAXED_TEXT_WEIGHT)
             if text_stage == "relaxed"
+            else reciprocal_rank_fusion(text_ids, vector_ids, text_weight=self.partial_weight)
+            if text_stage == "words" and self.partial_weight
             else reciprocal_rank_fusion(text_ids, vector_ids)
         )
         downgraded: set[UUID] = set()

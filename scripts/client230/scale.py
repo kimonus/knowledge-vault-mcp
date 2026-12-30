@@ -23,6 +23,7 @@ from knowledge_vault.embeddings.providers import (
     DeterministicFakeProvider,
     SentenceTransformerProvider,
 )
+from knowledge_vault.services import search as search_module
 from knowledge_vault.services.search import SearchService
 
 
@@ -72,41 +73,59 @@ async def embed(c, provider, identity: str) -> None:
         await auto.execute(text("VACUUM ANALYZE assertions"))
 
 
-async def measure(search, data, ids, size: int) -> dict:
+# name: (extra stop words, fusion weight of partial word matches or None, required word share)
+VARIANTS = {
+    "main": (False, None, 0.5),
+    "A": (True, None, 0.5),
+    "B55": (True, 0.55, 0.5),
+    "B20": (True, 0.2, 0.5),
+}
+
+
+async def measure(full, plain, data, ids, size: int, name: str) -> dict:
+    stop_words, weight, share = VARIANTS[name]
+    search_module._QUESTION_TERMS = search_module._BASE_QUESTION_TERMS | (
+        search_module._MORE_QUESTION_TERMS if stop_words else frozenset()
+    )
+    for service in (full, plain):
+        service.partial_weight, service.partial_share = weight, share
     rows, seconds = [], []
     for q in data["queries"]:
         filters = SearchFilters(statuses=["current", "superseded"]) if q["id"] == "d22" else None
         started = time.perf_counter()
-        page = await search.search(q["query"], filters, limit=20, purpose="maintenance")
+        page = await full.search(q["query"], filters, limit=20, purpose="maintenance")
         seconds.append(time.perf_counter() - started)
         assert not page.embedding_degraded
+        words = await plain.search(q["query"], filters, limit=50, purpose="maintenance")
         found = [ids.get(h.assertion.id, "x") for h in page.results]
         rank = next((n for n, r in enumerate(found, 1) if r in q["expected"]), None)
         rows.append(
             {
                 "id": q["id"],
-                "category": q["category"],
+                "split": q["split"],
                 "expected": q["expected"],
                 "rank": rank,
-                "text": sum(h.match != "semantic" for h in page.results),
+                "text_found": any(ids.get(h.assertion.id) in q["expected"] for h in words.results),
+                "text_count": len(words.results),
                 "support": page.support,
                 "top": [h.assertion.content for h in page.results[:3]],
             }
         )
     seconds.sort()
-    answerable = [r for r in rows if r["expected"]]
-    unknown = [r for r in rows if not r["expected"]]
-    summary = {
-        "distractors": size,
-        "answerable": len(answerable),
-        "top1": sum(r["rank"] == 1 for r in answerable),
-        "top5": sum(bool(r["rank"] and r["rank"] <= 5) for r in answerable),
-        "top20": sum(r["rank"] is not None for r in answerable),
-        "unknown_with_text": sum(r["text"] > 0 for r in unknown),
-        "unknown_matched": sum(r["support"] == "matched" for r in unknown),
-        "median_ms": round(statistics.median(seconds) * 1000),
-        "max_ms": round(seconds[-1] * 1000),
-    }
+    summary = {"distractors": size, "variant": name}
+    for split in ("dev", "check"):
+        yes = [r for r in rows if r["split"] == split and r["expected"]]
+        no = [r for r in rows if r["split"] == split and not r["expected"]]
+        summary[split] = {
+            "of": len(yes),
+            "top1": sum(r["rank"] == 1 for r in yes),
+            "top5": sum(bool(r["rank"] and r["rank"] <= 5) for r in yes),
+            "top20": sum(r["rank"] is not None for r in yes),
+            "text_found": sum(r["text_found"] for r in yes),
+            "unknown_text_counts": [r["text_count"] for r in no],
+        }
+    summary["median_ms"] = round(statistics.median(seconds) * 1000)
+    summary["max_ms"] = round(seconds[-1] * 1000)
     return {"summary": summary, "rows": rows}
 
 
@@ -140,23 +159,29 @@ async def main() -> None:
                     text("UPDATE assertions SET status='superseded' WHERE id=:i"), {"i": uid}
                 )
     pool = distractors(max(sizes))
-    search = SearchService(c.database.sessions, settings, provider)
+    full = SearchService(c.database.sessions, settings, provider)
+    plain = SearchService(c.database.sessions, settings, None)
     results, have = [], 0
     for size in sizes:
         if size > have:
             await add(c, pool[have:size], f"distractors-{size}")
             have = size
         await embed(c, provider, settings.embedding_identity)
-        await search.search("warm up", purpose="maintenance")
-        result = await measure(search, data, ids, size)
-        print(json.dumps(result["summary"]), flush=True)
-        results.append(result)
+        await full.search("warm up", purpose="maintenance")
+        for name in VARIANTS:
+            result = await measure(full, plain, data, ids, size, name)
+            print(json.dumps(result["summary"]), flush=True)
+            results.append(result)
     await c.database.close()
     Path(sys.argv[2]).write_text(json.dumps(results, ensure_ascii=False), encoding="utf-8")
-    print("== not first at the largest size")
-    for row in results[-1]["rows"]:
-        if row["expected"] and row["rank"] != 1:
-            print(json.dumps({k: row[k] for k in ("id", "rank", "top")}, ensure_ascii=False))
+    largest = [r for r in results if r["summary"]["distractors"] == max(sizes)]
+    for result in largest:
+        for row in result["rows"]:
+            if row["expected"] and row["rank"] != 1:
+                line = {"variant": result["summary"]["variant"]}
+                line.update({k: row[k] for k in ("id", "rank", "text_found")})
+                print(json.dumps(line))
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -32,7 +32,7 @@ jobs:
         with:
           version: '0.13.7'
           enable-cache: false
-      - run: uv sync --locked --no-dev --extra embeddings
+      - run: uv sync --locked --extra embeddings
       - name: Verify the frozen set
         run: echo "246d37ec3032369b248261fef7ec0f3c277236c4c8bb4c527b98b22e2e448779  scripts/client230/set.json" | sha256sum -c
       - name: Provision the pinned model
@@ -49,3 +49,10 @@ jobs:
           .venv/bin/python scripts/client230/scale.py scripts/client230/set.json
           "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/kv-model/model" 0 1000 10000 50000
           | grep -v '\[debug'
+      - name: Existing search tests with partial matching on
+        if: always()
+        env:
+          KNOWLEDGE_VAULT_DATABASE_URL: ''
+        run: >-
+          .venv/bin/python -m pytest -q --no-cov tests/unit tests/integration tests/quality
+          -k 'search or question or identifier or candidate or quality or benchmark or support'
