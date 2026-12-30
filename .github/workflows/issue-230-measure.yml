@@ -35,6 +35,8 @@ jobs:
       - run: uv sync --locked --extra embeddings
       - name: Verify the frozen set
         run: echo "246d37ec3032369b248261fef7ec0f3c277236c4c8bb4c527b98b22e2e448779  scripts/client230/set.json" | sha256sum -c
+      - name: Verify the independent questions
+        run: echo "f78a3ebf1f657760770825db499ffa22037568716cadc386923b700064ac74c2  scripts/client230/independent.json" | sha256sum -c
       - name: Provision the pinned model
         run: >-
           .venv/bin/python scripts/ci/provision_pinned_real_model.py "$RUNNER_TEMP/kv-model"
@@ -45,6 +47,7 @@ jobs:
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
+          KV_QUERIES: scripts/client230/independent.json
         run: >-
           .venv/bin/python scripts/client230/scale.py scripts/client230/set.json
           "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/kv-model/model" 0 1000 10000 50000

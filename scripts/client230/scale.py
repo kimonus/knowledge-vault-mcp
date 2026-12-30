@@ -132,6 +132,8 @@ async def measure(full, plain, data, ids, size: int, name: str) -> dict:
 async def main() -> None:
     data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     model, sizes = sys.argv[3], [int(s) for s in sys.argv[4:]]
+    if queries := os.environ.get("KV_QUERIES"):
+        data["queries"] = json.loads(Path(queries).read_text(encoding="utf-8"))["queries"]
     extra = {} if model == "fake" else {"embedding_model": model}
     settings = Settings(
         environment="test",
@@ -180,7 +182,9 @@ async def main() -> None:
             if row["expected"] and row["rank"] != 1:
                 line = {"variant": result["summary"]["variant"]}
                 line.update({k: row[k] for k in ("id", "rank", "text_found")})
-                print(json.dumps(line))
+                if not row["rank"] or row["rank"] > 5:
+                    line["top"] = row["top"]
+                print(json.dumps(line, ensure_ascii=False))
 
 
 if __name__ == "__main__":
