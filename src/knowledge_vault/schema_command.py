@@ -97,12 +97,18 @@ def _say(message: str) -> None:
 
 
 def _describe_failure(error: Exception) -> str:
-    """Name a failure without its message, which can quote SQL values or credentials."""
+    """Name a failure without its message, which can quote SQL, values or credentials."""
     original = getattr(error, "orig", None)
     # P0001 is a RAISE written in one of our migrations, telling the operator what to do.
     if getattr(original, "sqlstate", None) == "P0001":
         return str(getattr(getattr(original, "diag", None), "message_primary", "P0001"))
-    return type(error).__name__
+    described = [type(error).__name__]
+    if original is not None:
+        sqlstate = getattr(original, "sqlstate", None)
+        if sqlstate:
+            described.append(f"SQLSTATE {sqlstate}")
+        described.append(type(original).__name__)
+    return ", ".join(described)
 
 
 def _refusal(result: SchemaCheck) -> str:
@@ -111,7 +117,12 @@ def _refusal(result: SchemaCheck) -> str:
 
 def wait(database_url: str, config: Config) -> int:
     """Block until the application may start; fail at once when it never can."""
-    engine = _engine(database_url)
+    try:
+        engine = _engine(database_url)
+    except Exception as exc:
+        # A URL that cannot be parsed never will be, and its error message quotes it.
+        _say(f"the database URL is unusable: {_describe_failure(exc)}")
+        return 1
     reported = ""
     while True:
         try:

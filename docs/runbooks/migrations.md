@@ -102,6 +102,14 @@ A target that cannot run exits at once with `This image cannot run on this datab
 `wait-for-migration` log. The previous API Pod keeps serving; the worker stays down until you roll
 forward or follow one of the paths below.
 
+`helm upgrade` to an incompatible image does not fail at once: it fails on its timeout, or after
+the migration Job exhausts its retries. Read the reason in the log of the `wait-for-migration`
+init container of a new API or worker Pod:
+
+```bash
+kubectl -n knowledge-vault logs -l app.kubernetes.io/component=api -c wait-for-migration
+```
+
 ### Targets built before `0009_schema_compatibility`
 
 They wait forever on a newer schema. This includes the upgrade to the first build with 0009. Either
@@ -110,9 +118,31 @@ the pre-upgrade recovery point. To leave the first build with 0009 for one with 
 `0008_ingestion_identity`:
 
 1. Scale the API and worker Deployments to zero and stop other writers.
-2. Run `alembic downgrade 0008_ingestion_identity` in a one-off Job of the **newer** image, with
-   the migration Job's environment. It only drops `schema_compatibility`.
+2. Run `alembic downgrade 0008_ingestion_identity` from the **newer** image with
+   [the downgrade Job](../../deploy/kubernetes/schema-downgrade-job.yaml). It only drops
+   `schema_compatibility`. Its labels let it through the internal PostgreSQL NetworkPolicy, so use
+   this file rather than a hand-made Job. `RELEASE` is the Helm release, `FULLNAME` the prefix of
+   the Deployment names, `APP_NAME` the chart name unless `nameOverride` is set, and the Secret
+   and key are your `database.existingSecret` and `database.urlKey`:
+
+   ```bash
+   NS=knowledge-vault RELEASE=knowledge-vault FULLNAME=knowledge-vault APP_NAME=knowledge-vault
+   IMAGE=$(kubectl -n "$NS" get deployment "$FULLNAME-api" \
+     -o jsonpath='{.spec.template.spec.containers[0].image}')
+   sed -e "s|__APP_NAME__|$APP_NAME|g" -e "s|__RELEASE__|$RELEASE|g" \
+     -e "s|__FULLNAME__|$FULLNAME|g" -e "s|__IMAGE__|$IMAGE|g" \
+     -e "s|__DATABASE_SECRET__|YOUR_DATABASE_SECRET|g" \
+     -e "s|__DATABASE_URL_KEY__|database-url|g" \
+     -e "s|__TARGET_REVISION__|0008_ingestion_identity|g" \
+     deploy/kubernetes/schema-downgrade-job.yaml | kubectl -n "$NS" apply -f -
+   kubectl -n "$NS" wait --for=condition=complete "job/$FULLNAME-schema-downgrade" --timeout=180s
+   kubectl -n "$NS" logs "job/$FULLNAME-schema-downgrade"
+   kubectl -n "$NS" delete job "$FULLNAME-schema-downgrade"
+   ```
+
 3. `helm rollback` to the earlier release.
+4. Check that the API and worker Deployments have one replica each again; if one still has zero,
+   `kubectl scale deployment/NAME --replicas=1`.
 
 For the published `v0.8.1` (head `0006_temporal_evidence`) restore the backup taken before the
 upgrade: downgrading that far loses data or is refused. Never `alembic stamp` a revision, and

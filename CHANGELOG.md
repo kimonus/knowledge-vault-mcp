@@ -29,9 +29,6 @@ Until then semantic search returns nothing for existing assertions and reports
   first. Embedding now continues, the other steps still run, and failed maintenance is retried at
   most once a minute. A failed usage or security counter purge now also withholds the `worker`
   heartbeat (#237).
-
-### Fixed
-
 - Rolling the application back across a migration no longer hangs for builds that contain
   `knowledge-vault-schema`: a compatible older image starts, an incompatible one fails at once
   (#234). Migration `0009_schema_compatibility` records which applications may run.

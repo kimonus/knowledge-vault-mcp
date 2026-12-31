@@ -1,0 +1,39 @@
+# One-off schema downgrade, run from the NEWER image before rolling back to an older one.
+# See docs/runbooks/migrations.md. Replace every __PLACEHOLDER__ before applying.
+# Labels, environment and security contexts must match the chart's migration Job: the internal
+# PostgreSQL NetworkPolicy admits only Pods with these labels.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: __FULLNAME__-schema-downgrade
+  labels:
+    app.kubernetes.io/name: __APP_NAME__
+    app.kubernetes.io/instance: __RELEASE__
+    app.kubernetes.io/component: migration
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: __APP_NAME__
+        app.kubernetes.io/instance: __RELEASE__
+        app.kubernetes.io/component: migration
+    spec:
+      restartPolicy: Never
+      serviceAccountName: __FULLNAME__-ops
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: migrate
+          image: __IMAGE__
+          imagePullPolicy: IfNotPresent
+          command: ["alembic", "downgrade", "__TARGET_REVISION__"]
+          env:
+            - name: KNOWLEDGE_VAULT_ENVIRONMENT
+              value: development
+            - name: KNOWLEDGE_VAULT_DATABASE_URL
+              valueFrom: {secretKeyRef: {name: "__DATABASE_SECRET__", key: "__DATABASE_URL_KEY__"}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}

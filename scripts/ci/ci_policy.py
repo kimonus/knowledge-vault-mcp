@@ -45,6 +45,7 @@ REHEARSAL_FILES = frozenset(
     {
         ".github/workflows/ci.yml",
         "Dockerfile",
+        "deploy/kubernetes/schema-downgrade-job.yaml",
         "scripts/ci/test_schema_rollback.py",
         "src/knowledge_vault/schema_command.py",
         "tests/fixtures/schema_images.json",

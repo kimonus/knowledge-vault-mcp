@@ -21,6 +21,7 @@ CHART = "charts/knowledge-vault"
 NAME = "kv"
 DEPLOYMENTS = ("api", "worker")
 INCOMPATIBLE = "This image cannot run on this database."
+DOWNGRADE_JOB = Path("deploy/kubernetes/schema-downgrade-job.yaml")
 
 
 def run(args: list[str], data: str | None = None, *, check: bool = True, timeout: int = 420):
@@ -99,6 +100,11 @@ class Release:
                     "--timeout=300s",
                 ]
             )
+            # rollout status also succeeds for a Deployment scaled to zero.
+            query = [*self.kubectl, "get", f"deployment/{NAME}-{name}", "-o"]
+            available = run([*query, "jsonpath={.status.availableReplicas}"]).stdout
+            if int(available or 0) < 1:
+                raise RuntimeError(f"{name} has no available replica")
 
     def schema(self) -> str:
         query = (
@@ -139,47 +145,35 @@ class Release:
             print((result.stdout + result.stderr)[-4000:], flush=True)
 
     def downgrade(self, tag: str, revision: str) -> None:
-        """Stop the writers and downgrade from the newer image, as the runbook describes."""
+        """Stop the writers and run the runbook's Job manifest from the newer image."""
         for name in DEPLOYMENTS:
             target = f"deployment/{NAME}-{name}"
             run([*self.kubectl, "scale", target, "--replicas=0"])
             run([*self.kubectl, "rollout", "status", target, "--timeout=180s"])
-        job = json.loads(
-            run(
-                [
-                    *self.kubectl,
-                    "create",
-                    "job",
-                    "downgrade",
-                    f"--image=knowledge-vault:{tag}",
-                    "--dry-run=client",
-                    "-o",
-                    "json",
-                    "--",
-                    "alembic",
-                    "downgrade",
-                    revision,
-                ]
-            ).stdout
-        )
-        template = job["spec"]["template"]
-        template["metadata"] = {
-            "labels": {
-                "app.kubernetes.io/name": "knowledge-vault",
-                "app.kubernetes.io/instance": NAME,
-                "app.kubernetes.io/component": "migration",
-            }
-        }
-        template["spec"]["containers"][0]["imagePullPolicy"] = "Never"
-        template["spec"]["containers"][0]["env"] = [
-            {"name": "KNOWLEDGE_VAULT_ENVIRONMENT", "value": "development"},
-            {
-                "name": "KNOWLEDGE_VAULT_DATABASE_URL",
-                "valueFrom": {"secretKeyRef": {"name": "database", "key": "database-url"}},
-            },
-        ]
-        run([*self.kubectl, "apply", "-f", "-"], json.dumps(job))
-        run([*self.kubectl, "wait", "--for=condition=complete", "job/downgrade", "--timeout=180s"])
+        manifest = DOWNGRADE_JOB.read_text()
+        for placeholder, value in {
+            "APP_NAME": "knowledge-vault",
+            "RELEASE": NAME,
+            "FULLNAME": NAME,
+            "IMAGE": f"knowledge-vault:{tag}",
+            "DATABASE_SECRET": "database",
+            "DATABASE_URL_KEY": "database-url",
+            "TARGET_REVISION": revision,
+        }.items():
+            manifest = manifest.replace(f"__{placeholder}__", value)
+        run([*self.kubectl, "apply", "-f", "-"], manifest)
+        job = f"job/{NAME}-schema-downgrade"
+        run([*self.kubectl, "wait", "--for=condition=complete", job, "--timeout=180s"])
+
+    def restore_replicas(self) -> None:
+        """Scale back what the downgrade stopped, if the rollback did not."""
+        for name in DEPLOYMENTS:
+            target = f"deployment/{NAME}-{name}"
+            query = [*self.kubectl, "get", target, "-o", "jsonpath={.spec.replicas}"]
+            replicas = run(query).stdout
+            print(f"{name}: replicas after helm rollback: {replicas}", flush=True)
+            if replicas == "0":
+                run([*self.kubectl, "scale", target, "--replicas=1"])
 
 
 def build_synthetic(directory: Path, base: str, tag: str, down: str, floor: str) -> str:
@@ -260,6 +254,7 @@ def main() -> None:
             raise RuntimeError("an upgrade to an incompatible older image succeeded")
         print(refused.stderr[-2000:], flush=True)
         release.expect_message("migration", "migrate")
+        release.expect_message("api", "wait-for-migration")
         release.rollback(1)
         release.expect_message("api", "wait-for-migration")
         release.expect_message("worker", "wait-for-migration")
@@ -277,6 +272,7 @@ def main() -> None:
         release.expect_schema(str(head))
         release.downgrade("ci", str(previous))
         release.rollback(installed)
+        release.restore_replicas()
         release.ready()
         release.expect_schema(str(previous))
 

@@ -4,10 +4,13 @@ import json
 import re
 from pathlib import Path
 
+import psycopg
 import pytest
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from sqlalchemy.exc import OperationalError, ProgrammingError
 
+from knowledge_vault import schema_command
 from knowledge_vault.schema_command import SchemaState, classify
 
 # The revision before the first one that had to declare a floor.
@@ -76,3 +79,42 @@ def test_declared_floors_of_the_shipped_revisions() -> None:
 )
 def test_unacceptable_floors_are_reported(floors, problem) -> None:
     assert problem in floor_problems([FIRST_FLOOR, "0009", "0010"], floors, {FIRST_FLOOR})
+
+
+def test_failure_names_sqlstate_and_driver_class_without_message_sql_or_values() -> None:
+    error = ProgrammingError(
+        "SELECT 'synthetic-statement'",
+        {"value": "synthetic-value"},
+        psycopg.errors.InsufficientPrivilege("synthetic-message"),
+    )
+
+    described = schema_command._describe_failure(error)
+
+    assert described == "ProgrammingError, SQLSTATE 42501, InsufficientPrivilege"
+
+
+def test_failure_without_sqlstate_still_names_the_driver_class() -> None:
+    error = OperationalError("connect", None, psycopg.OperationalError("synthetic-host"))
+
+    assert schema_command._describe_failure(error) == "OperationalError, OperationalError"
+    assert schema_command._describe_failure(ValueError("synthetic-value")) == "ValueError"
+
+
+def test_an_unreachable_database_is_reported_without_its_url(capsys) -> None:
+    url = "postgresql://synthetic-user:synthetic-password@127.0.0.1:1/synthetic-db"
+
+    assert schema_command.migrate(url, Config("alembic.ini")) == 1
+
+    message = capsys.readouterr().err
+    assert "migration failed: OperationalError" in message
+    assert "synthetic" not in message
+    assert "127.0.0.1" not in message
+
+
+@pytest.mark.parametrize("run", [schema_command.wait, schema_command.migrate])
+def test_an_unparsable_database_url_is_never_printed(run, capsys) -> None:
+    assert run("synthetic-password", Config("alembic.ini")) == 1
+
+    captured = capsys.readouterr()
+    assert "ArgumentError" in captured.err
+    assert "synthetic" not in captured.out + captured.err
