@@ -173,7 +173,9 @@ checklist with the vault before beginning.
 3. Decide for each checklist entry:
    - **Already stored**—same meaning and same object/event/scope: do not submit it. List the ID.
      Submit again for a new observation, source or topic; copy the original `content` and reviewed
-     identity exactly. Use `target_assertion_id` for a reviewed existing unkeyed claim. When
+     identity exactly. A `superseded` record that the user explicitly says holds again is not
+     already stored: submit its text and follow `successor_id` in the commit result (step 7).
+     Use `target_assertion_id` for a reviewed existing unkeyed claim. When
      `truncated`, read the full text first. An ambiguous match requires
      clarification, not a guessed identity. Use explicit reviewed metadata maintenance for
      confidence/status changes or sensitivity reduction. A repeat is not independent evidence.
@@ -212,15 +214,22 @@ Use the normal flush protocol on older servers. Report any unresolved validation
 6. Call `commit_knowledge_flush` only after every declared part has been accepted. Retry commit
    idempotently after a transient failure.
 7. After commit succeeds, check `items`: one entry per accepted item with its `index` among all
-   submitted items, `assertion_id`, `outcome`, `superseded_id`, `conflict_ids` and
-   `ignored_fields`; `rejected_items` uses the same indexes. An `inserted` item is stored exactly
+   submitted items, `assertion_id`, `outcome`, `superseded_id`, `conflict_ids`,
+   `ignored_fields`, `status` (stored status at commit) and `successor_id`; `rejected_items` uses the same indexes. An `inserted` item is stored exactly
    as submitted, so reading it back returns what you sent. The commit result is the verification:
    call `get_knowledge` only for the IDs in `readback_ids`—records that kept their stored values
    for the fields named in `ignored_fields`, created a possible conflict, matched unscoped text,
-   or replayed an occurrence or temporal evidence receipt. When
+   matched a `superseded`, `uncertain` or `disputed` record, or replayed an occurrence or temporal
+   evidence receipt. When
    `readback_ids` is empty, read nothing back and report the flush as verified by the commit
    result. You may also read one record whose outcome is not the one you planned. Also check
    whether the extraction itself missed useful information.
+   Submitting stored wording again never changes its status. Report an item whose `status` is
+   `superseded`, `uncertain` or `disputed` as stored but outside default search. Only when the
+   user explicitly states that a superseded unstructured claim holds again, read the
+   `successor_id` record and, if the claim replaces it, submit the claim in a new flush with
+   `supersedes_id` set to that ID. A null `successor_id` means stored history does not name exactly
+   one replacement: do not guess a target.
 8. Honor rate limits, pause and retry transient read failures. A failed read does not undo commit:
    report "committed, verification incomplete" with unchecked IDs; do not repeat writes. Report
    mismatches explicitly. Repair safe omissions with a new flush and key; use a known

@@ -321,6 +321,12 @@ class CommitItem(BaseModel):
     evidence_outcome: Literal["inserted", "replayed"] | None = None
     identity_basis: Literal["scoped", "unscoped_text", "claim_key", "explicit_target"] | None = None
     occurrence_outcome: Literal["inserted", "replayed"] | None = None
+    # The record's stored status when the batch committed. Null in results stored before it was
+    # reported.
+    status: AssertionStatus | None = None
+    # The record that now stands in place of a superseded one. Null unless stored history names
+    # exactly one.
+    successor_id: UUID | None = None
 
 
 class CommitResult(BaseModel):
@@ -330,7 +336,8 @@ class CommitResult(BaseModel):
     # Empty in results that were stored before per-item outcomes existed.
     items: list[CommitItem] = Field(default_factory=list)
     # The only records worth reading after this commit: those that kept stored values instead of
-    # submitted ones, or that created a possible conflict. Empty means nothing needs readback.
+    # submitted ones, matched a record that is not current, matched by text alone, replayed a
+    # receipt, or created a possible conflict. Empty means nothing needs readback.
     readback_ids: list[UUID] = Field(default_factory=list)
     conflict_ids: list[UUID] = Field(default_factory=list)
     rejected_items: list[RejectedItem] = Field(default_factory=list)

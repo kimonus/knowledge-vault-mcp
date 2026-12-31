@@ -61,6 +61,11 @@ _COMMIT_ATTEMPTS = 4
 _CONTENT_HASH_CONSTRAINT = "assertions_content_hash_key"
 _BATCH_IDEMPOTENCY_CONSTRAINT = "uq_batch_idempotency"
 _MAX_CONFLICT_CANDIDATES = 200
+_MAX_SUCCESSOR_HOPS = 100
+# A match with one of these is not what default search returns as the user's present knowledge.
+_READBACK_STATUSES = frozenset(
+    {AssertionStatus.SUPERSEDED, AssertionStatus.UNCERTAIN, AssertionStatus.DISPUTED}
+)
 
 
 def violates(error: IntegrityError, constraint: str) -> bool:
@@ -669,6 +674,9 @@ class IngestionService:
                     conflict_ids.extend(applied.conflict_ids)
                     global_index += 1
 
+            # Read once, after every item: a later item can supersede an earlier one's record.
+            await self._report_statuses(session, items)
+
             result = CommitResult(
                 batch_id=batch.id,
                 counts=counts,
@@ -683,6 +691,7 @@ class IngestionService:
                         or entry.identity_basis in ("unscoped_text", "scoped")
                         or entry.occurrence_outcome == "replayed"
                         or entry.evidence_outcome == "replayed"
+                        or (entry.outcome != "inserted" and entry.status in _READBACK_STATUSES)
                     )
                 ),
                 conflict_ids=conflict_ids,
@@ -695,6 +704,49 @@ class IngestionService:
             # assertion staging text.
             await session.execute(delete(FlushPartRow).where(FlushPartRow.batch_id == batch.id))
         return result, True
+
+    async def _report_statuses(self, session: AsyncSession, items: list[CommitItem]) -> None:
+        rows = await session.execute(
+            select(AssertionRow.id, AssertionRow.status).where(
+                AssertionRow.id.in_({entry.assertion_id for entry in items})
+            )
+        )
+        statuses = {row.id: AssertionStatus(row.status) for row in rows}
+        for entry in items:
+            entry.status = statuses.get(entry.assertion_id)
+            if entry.status is AssertionStatus.SUPERSEDED:
+                entry.successor_id = await self._current_successor(session, entry.assertion_id)
+
+    @staticmethod
+    async def _current_successor(session: AsyncSession, assertion_id: UUID) -> UUID | None:
+        """Follow corrections from a superseded record to the one that stands in its place.
+
+        Reviving a record stores no link from the one it replaced, so a `supersedes_id` pointer
+        is conclusive only for a target that was never revived. A revival always raises
+        `confirmation_count`; anything above one, a fork or a dead end yields no answer.
+        """
+        current = assertion_id
+        for _ in range(_MAX_SUCCESSOR_HOPS):
+            row = (
+                await session.execute(
+                    select(AssertionRow.status, AssertionRow.confirmation_count).where(
+                        AssertionRow.id == current
+                    )
+                )
+            ).one()
+            if row.status != AssertionStatus.SUPERSEDED:
+                return current
+            if row.confirmation_count != 1:
+                return None
+            successors = list(
+                await session.scalars(
+                    select(AssertionRow.id).where(AssertionRow.supersedes_id == current).limit(2)
+                )
+            )
+            if len(successors) != 1:
+                return None
+            current = successors[0]
+        return None
 
     @staticmethod
     async def _expire(session: AsyncSession, batch: FlushBatchRow) -> None:
