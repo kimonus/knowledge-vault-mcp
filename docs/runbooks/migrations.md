@@ -32,7 +32,7 @@ attachment operation; ordinary flushes can mutate matching legacy rows. Existing
 source rows and correction chains are retained; superseded legacy rows require review first. No
 live data enrichment is performed by installation.
 
-Prefer application rollback retaining 0006. Old images retain unstructured operations but do not
+Prefer application rollback retaining 0006 ([what old images can do](#rollback)). Old images retain unstructured operations but do not
 understand temporal resolution; pause modifications to structured assertions while rolled back,
 because old writers lack the correction boundary. `alembic downgrade 0005_knowledge_maintenance`
 drops temporal evidence. Stop writers and backup/restore-test before explicitly accepting that
@@ -46,13 +46,15 @@ Back up and restore-test before upgrading. 0005 adds assertion metadata with ser
 contexts, relationships, aliases, usage aggregates and expiring maintenance receipts. Existing
 text, IDs, sources, embeddings and supersession pointers are retained; confidence is not migrated
 to verified evidence. The preceding application can read/write on the expanded schema. Prefer
-application rollback while retaining it. Downgrading 0005 destroys its metadata/links/counters;
+application rollback while retaining it, within the limits under [Rollback](#rollback). Downgrading 0005 destroys its metadata/links/counters;
 do not downgrade a real vault merely to roll back application images. Refresh client tool schemas
 and the flush skill after migration. Production data repair is a separate previewable operation.
 
-Alembic owns schema changes. The Helm post-install/post-upgrade Job runs `alembic upgrade head`; API
-and worker init containers wait until `alembic current` reports the newest revision contained in
-their own image. During an upgrade the new Pods therefore do not start until the migration has
+Alembic owns schema changes. The Helm post-install/post-upgrade Job runs
+`knowledge-vault-schema migrate`; API and worker init containers run `knowledge-vault-schema wait`,
+which lets them start when the database is at their image's head, or at a newer revision that
+records that head as compatible ([ADR 0016](../decisions/0016-rollback-across-migrations.md)).
+During an upgrade the new Pods therefore do not start until the migration has
 run, while the previous Pods keep serving. A migration must stay compatible with the previous
 application version for the duration of that rollout: add first, remove in a later release.
 
@@ -61,6 +63,11 @@ Revisions are frozen. Each one spells out its own DDL and must never derive it f
 that affects the schema needs a new revision; `alembic check` in the integration suite fails when
 models and migrations disagree, and the suite downgrades to base and upgrades through every
 revision.
+
+Every new revision declares `OLDEST_COMPATIBLE_REVISION` and records it in
+`schema_compatibility`, as `0009_schema_compatibility` shows. Declare the revision itself unless
+older applications really may read and write on the new schema; a lower floor needs a tested image
+for every revision it covers (`tests/fixtures/schema_images.json`, a `main` commit per revision).
 
 ## Before an upgrade
 
@@ -80,6 +87,68 @@ kubectl -n knowledge-vault get pods
 Do not bypass a failed migration by removing the init containers.
 
 ## Rollback
+
+### Application rollback that keeps the newer schema
+
+This works when the rollback target ships `knowledge-vault-schema` (its build contains migration
+`0009_schema_compatibility`) and the current revision's floor allows its head:
+
+```bash
+helm history knowledge-vault -n knowledge-vault
+helm rollback knowledge-vault REVISION -n knowledge-vault
+```
+
+A target that cannot run exits at once with `This image cannot run on this database.` in the
+`wait-for-migration` log. The previous API Pod keeps serving; the worker stays down until you roll
+forward or follow one of the paths below.
+
+`helm upgrade` to an incompatible image does not fail at once: it fails on its timeout, or after
+the migration Job exhausts its retries. Read the reason in the log of the `wait-for-migration`
+init container of a new API or worker Pod:
+
+```bash
+kubectl -n knowledge-vault logs -l app.kubernetes.io/component=api -c wait-for-migration
+```
+
+### Targets built before `0009_schema_compatibility`
+
+They wait forever on a newer schema. This includes the upgrade to the first build with 0009. Either
+downgrade the schema **to the head of the image you return to**, from the newer image, or restore
+the pre-upgrade recovery point. To leave the first build with 0009 for one with head
+`0008_ingestion_identity`:
+
+1. Scale the API and worker Deployments to zero and stop other writers.
+2. Run `alembic downgrade 0008_ingestion_identity` from the **newer** image with
+   [the downgrade Job](../../deploy/kubernetes/schema-downgrade-job.yaml). It only drops
+   `schema_compatibility`. Its labels let it through the internal PostgreSQL NetworkPolicy, so use
+   this file rather than a hand-made Job. `RELEASE` is the Helm release, `FULLNAME` the prefix of
+   the Deployment names, `APP_NAME` the chart name unless `nameOverride` is set, and the Secret
+   and key are your `database.existingSecret` and `database.urlKey`:
+
+   ```bash
+   NS=knowledge-vault RELEASE=knowledge-vault FULLNAME=knowledge-vault APP_NAME=knowledge-vault
+   IMAGE=$(kubectl -n "$NS" get deployment "$FULLNAME-api" \
+     -o jsonpath='{.spec.template.spec.containers[0].image}')
+   sed -e "s|__APP_NAME__|$APP_NAME|g" -e "s|__RELEASE__|$RELEASE|g" \
+     -e "s|__FULLNAME__|$FULLNAME|g" -e "s|__IMAGE__|$IMAGE|g" \
+     -e "s|__DATABASE_SECRET__|YOUR_DATABASE_SECRET|g" \
+     -e "s|__DATABASE_URL_KEY__|database-url|g" \
+     -e "s|__TARGET_REVISION__|0008_ingestion_identity|g" \
+     deploy/kubernetes/schema-downgrade-job.yaml | kubectl -n "$NS" apply -f -
+   kubectl -n "$NS" wait --for=condition=complete "job/$FULLNAME-schema-downgrade" --timeout=180s
+   kubectl -n "$NS" logs "job/$FULLNAME-schema-downgrade"
+   kubectl -n "$NS" delete job "$FULLNAME-schema-downgrade"
+   ```
+
+3. `helm rollback` to the earlier release.
+4. Check that the API and worker Deployments have one replica each again; if one still has zero,
+   `kubectl scale deployment/NAME --replicas=1`.
+
+For the published `v0.8.1` (head `0006_temporal_evidence`) restore the backup taken before the
+upgrade: downgrading that far loses data or is refused. Never `alembic stamp` a revision, and
+never remove the init containers.
+
+### Schema downgrade and restore
 
 Prefer a forward corrective migration. Use `alembic downgrade REVISION` only when the reviewed
 downgrade is data-preserving and the old application remains compatible. For destructive or failed

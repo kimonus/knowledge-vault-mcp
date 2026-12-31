@@ -41,6 +41,17 @@ APP_ONLY = frozenset(
         "tests/unit/test_ingestion_policy.py",
     }
 )
+REHEARSAL_FILES = frozenset(
+    {
+        ".github/workflows/ci.yml",
+        "Dockerfile",
+        "deploy/kubernetes/schema-downgrade-job.yaml",
+        "scripts/ci/test_schema_rollback.py",
+        "src/knowledge_vault/schema_command.py",
+        "tests/fixtures/schema_images.json",
+        "tests/integration/test_schema_compatibility_images.py",
+    }
+)
 BACKUP_ONLY = frozenset({"scripts/backup.sh", "scripts/ci/test_backup_restore.sh"})
 APPLE_ONLY = frozenset(
     {
@@ -106,23 +117,41 @@ def plan(event: str, event_path: Path) -> frozenset[str]:
         # validation also covers the separately distributed Apple helper.
         return ROUTINE if event == "push" else FULL
     try:
-        payload = json.loads(event_path.read_text())
-        base = payload["pull_request"]["base"]["sha"]
-        if not isinstance(base, str) or re.fullmatch(r"[a-f0-9]{40}", base) is None:
-            return FLAGS
-        # The PR checkout is the tested merge candidate, not an unmerged head-only snapshot.
-        subprocess.run(  # noqa: S603 - fixed git command, validated SHA
-            ["/usr/bin/git", "merge-base", "--is-ancestor", base, "HEAD"], check=True
-        )
-        result = subprocess.run(  # noqa: S603 - fixed git command, validated SHA
-            ["/usr/bin/git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
-            check=True,
-            capture_output=True,
-        )
-        paths = result.stdout.decode("utf-8").split("\0")
-        return classify(path for path in paths if path)
+        paths = changed_paths(event_path)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return FLAGS
+    return classify(paths)
+
+
+def changed_paths(event_path: Path) -> list[str]:
+    """List the paths the tested merge candidate changes against its base; raise if unknown."""
+    payload = json.loads(event_path.read_text())
+    base = payload["pull_request"]["base"]["sha"]
+    if not isinstance(base, str) or re.fullmatch(r"[a-f0-9]{40}", base) is None:
+        raise ValueError("unknown pull request base")
+    # The PR checkout is the tested merge candidate, not an unmerged head-only snapshot.
+    subprocess.run(  # noqa: S603 - fixed git command, validated SHA
+        ["/usr/bin/git", "merge-base", "--is-ancestor", base, "HEAD"], check=True
+    )
+    result = subprocess.run(  # noqa: S603 - fixed git command, validated SHA
+        ["/usr/bin/git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
+        check=True,
+        capture_output=True,
+    )
+    return [path for path in result.stdout.decode("utf-8").split("\0") if path]
+
+
+def needs_rollback_rehearsal(event: str, event_path: Path) -> bool:
+    """Rehearse on every non-PR run, and on PRs that touch what a rollback depends on."""
+    if event != "pull_request":
+        return True
+    try:
+        paths = changed_paths(event_path)
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return True
+    return not paths or any(
+        path in REHEARSAL_FILES or path.startswith(("charts/", "migrations/")) for path in paths
+    )
 
 
 def gate(needs: dict, public: bool) -> None:
@@ -170,7 +199,7 @@ def gate(needs: dict, public: bool) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["plan", "gate"])
+    parser.add_argument("command", choices=["plan", "gate", "rehearsal"])
     args = parser.parse_args()
     if args.command == "plan":
         flags = plan(os.environ["GITHUB_EVENT_NAME"], Path(os.environ["GITHUB_EVENT_PATH"]))
@@ -178,6 +207,13 @@ def main() -> None:
             for flag in sorted(FLAGS):
                 output.write(f"{flag}={str(flag in flags).lower()}\n")
         print("CI plan:", ", ".join(sorted(flags)) or "static and core quality only")
+    elif args.command == "rehearsal":
+        needed = needs_rollback_rehearsal(
+            os.environ["GITHUB_EVENT_NAME"], Path(os.environ["GITHUB_EVENT_PATH"])
+        )
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+            output.write(f"rehearse={str(needed).lower()}\n")
+        print("Rollback rehearsal:", "required" if needed else "not affected")
     else:
         visibility = os.environ["PUBLIC_REPOSITORY"]
         if visibility not in {"true", "false"}:
