@@ -16,6 +16,13 @@ Until then semantic search returns nothing for existing assertions and reports
 **Action required before each production upgrade:** take a
 [pre-upgrade recovery point](docs/runbooks/backup-restore.md#pre-upgrade-recovery-point).
 
+### Changed
+
+- Commit results report each item's stored `status` and, for a superseded record, `successor_id`.
+  Saving a superseded fact again still leaves it superseded, but the result now says so, and
+  matches that are superseded, uncertain or disputed are listed in `readback_ids` (#233).
+  Reconnect clients to refresh tool descriptions and update installed copies of the flush skill.
+
 ### Fixed
 
 - A maintenance step that kept failing stopped all embedding, because each iteration retried it

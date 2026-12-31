@@ -160,6 +160,8 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
     existing unkeyed claims and stable occurrence_id for retries.
     Distinct instances may have distinct claim_key UUIDs even if their text is identical.
     Use get_knowledge for truncated text. Never change technical identifier casing.
+    A superseded record that the user explicitly says holds again is not already stored: submit
+    its text and follow the successor_id rule below.
   - No match covers it: submit it.
   - It adds detail to a stored assertion that remains true: submit only the added detail as its
     own self-contained assertion. If the addition is not meaningful by itself (other wording,
@@ -193,18 +195,26 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   Images and other binary files cannot be stored: record an artifact_observation describing them
   and say in the report that the file itself was not preserved.
 - After successful commit, check `items`: one entry per accepted item with its index among all
-  submitted items, assertion_id, outcome, superseded_id, conflict_ids and ignored_fields.
+  submitted items, assertion_id, outcome, superseded_id, conflict_ids, ignored_fields, status
+  (the record's stored status at commit) and successor_id.
   Temporal items also report evidence_key and evidence_outcome (inserted/replayed), proving the
   immutable source payload was stored even if the legacy assertion retained its first dates.
   rejected_items uses the same indexes. An inserted item is stored exactly as submitted, so
   reading it back returns what you sent. The commit result is the verification: call
   get_knowledge only for the IDs in `readback_ids` (records that kept their stored values for
   the fields named in ignored_fields, created a possible conflict, matched unscoped text,
-  or replayed an occurrence or temporal evidence receipt).
+  matched a superseded, uncertain or disputed record, or replayed an occurrence or temporal
+  evidence receipt).
   When `readback_ids`
   is empty, do not read anything back and report the flush as verified by the commit result. You
   may also read one record whose outcome is not the one you planned. Do not mistake a merged or
   normalized record for a lost write.
+- Submitting stored wording again never changes its status. An item whose status is superseded,
+  uncertain or disputed stays outside default search: say so in the report. Only when the
+  user explicitly states that a superseded unstructured claim holds again, read the
+  successor_id record with get_knowledge and, if the claim replaces it, submit the claim in a new
+  flush with supersedes_id set to successor_id. successor_id is null when stored history does not
+  name exactly one replacement: do not guess a target.
 - Honor rate limits during verification; pause and retry read-only calls after transient errors.
   If verification cannot finish, report committed but verification incomplete, with unchecked IDs.
   Never re-submit a committed flush just because a read failed.
