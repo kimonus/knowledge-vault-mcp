@@ -84,12 +84,11 @@ def test_incompatible_newer_schema_fails_at_once(database, capsys, floor) -> Non
     _newer(connection, floor)
     capsys.readouterr()
 
-    assert schema_command.wait(url, config) == 1
-    assert schema_command.migrate(url, config) == 1
-
-    message = capsys.readouterr().err
-    assert "database revision 9999_newer" in message
-    assert "This image cannot run on this database." in message
+    for run in (schema_command.wait, schema_command.migrate):
+        assert run(url, config) == 1
+        message = capsys.readouterr().err
+        assert "database revision 9999_newer" in message
+        assert "This image cannot run on this database." in message
 
 
 def test_migration_guard_message_is_shown_without_sql(database, capsys) -> None:

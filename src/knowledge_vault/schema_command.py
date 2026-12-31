@@ -105,6 +105,10 @@ def _describe_failure(error: Exception) -> str:
     return type(error).__name__
 
 
+def _refusal(result: SchemaCheck) -> str:
+    return f"{result.describe()}. This image cannot run on this database."
+
+
 def wait(database_url: str, config: Config) -> int:
     """Block until the application may start; fail at once when it never can."""
     engine = _engine(database_url)
@@ -119,7 +123,7 @@ def wait(database_url: str, config: Config) -> int:
                 _say(result.describe())
                 return 0
             if result.state is SchemaState.INCOMPATIBLE:
-                _say(f"{result.describe()}. This image cannot run on this database.")
+                _say(_refusal(result))
                 return 1
             message = f"waiting for the migration: {result.describe()}"
         if message != reported:
@@ -132,7 +136,7 @@ def migrate(database_url: str, config: Config) -> int:
     """Upgrade an older database; leave a compatible newer one as it is."""
     try:
         result = check(_engine(database_url), config)
-        _say(result.describe())
+        _say(_refusal(result) if result.state is SchemaState.INCOMPATIBLE else result.describe())
         if result.state is SchemaState.BEHIND:
             command.upgrade(config, "head")
     except Exception as exc:

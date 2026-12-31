@@ -126,7 +126,17 @@ class Release:
                     if INCOMPATIBLE in log.stdout + log.stderr:
                         return
             time.sleep(3)
+        self.diagnose(selector, container)
         raise RuntimeError(f"no refusal from {component} within 180 seconds")
+
+    def diagnose(self, selector: str, container: str) -> None:
+        for args in (
+            ["get", "pods,jobs", "--show-labels"],
+            ["logs", "-l", selector, "-c", container, "--tail=40"],
+            ["get", "events", "--sort-by=.lastTimestamp"],
+        ):
+            result = run([*self.kubectl, *args], check=False)
+            print((result.stdout + result.stderr)[-4000:], flush=True)
 
     def downgrade(self, tag: str, revision: str) -> None:
         """Stop the writers and downgrade from the newer image, as the runbook describes."""
@@ -245,8 +255,10 @@ def main() -> None:
         release.deploy("upgrade", "broken")
         release.ready()
         release.expect_schema(broken)
-        if release.deploy("upgrade", "ci", check=False, wait="90s").returncode == 0:
+        refused = release.deploy("upgrade", "ci", check=False, wait="90s")
+        if refused.returncode == 0:
             raise RuntimeError("an upgrade to an incompatible older image succeeded")
+        print(refused.stderr[-2000:], flush=True)
         release.expect_message("migration", "migrate")
         release.rollback(1)
         release.expect_message("api", "wait-for-migration")
