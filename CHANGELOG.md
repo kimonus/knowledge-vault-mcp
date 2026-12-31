@@ -23,6 +23,13 @@ Until then semantic search returns nothing for existing assertions and reports
   matches that are superseded, uncertain or disputed are listed in `readback_ids` (#233).
   Reconnect clients to refresh tool descriptions and update installed copies of the flush skill.
 
+### Fixed
+
+- A maintenance step that kept failing stopped all embedding, because each iteration retried it
+  first. Embedding now continues, the other steps still run, and failed maintenance is retried at
+  most once a minute. A failed usage or security counter purge now also withholds the `worker`
+  heartbeat (#237).
+
 ### Added
 
 - `scripts/helm_upgrade_check.py` refuses an upgrade whose rendered objects or hooks differ from

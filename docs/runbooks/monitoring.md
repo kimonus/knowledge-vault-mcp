@@ -193,6 +193,12 @@ Background duties record a heartbeat in the database when they succeed:
 | `worker` | the worker, after each maintenance pass (every five minutes by default) | older than `watchdog.workerMaxAgeSeconds` (15 minutes) or missing |
 | `backup` | a scheduled (not pre-upgrade) backup job, after a snapshot is written, retention is applied, and `restic check` passes | `backup.enabled` and older than `watchdog.backupMaxAgeSeconds` (36 hours) or missing |
 
+A maintenance pass runs every cleanup step even when one of them fails, and records the `worker`
+heartbeat only when all of them succeeded. A failing step is logged as `maintenance_step_failed`
+with a fixed `operation` name, the pass is attempted again within a minute, and embedding goes on
+meanwhile. A stale `worker` heartbeat therefore means a stopped worker or a cleanup that keeps
+failing; the log tells which.
+
 The watchdog also reports embedding jobs in the `dead` state and assertions that await an
 embedding rebuild.
 

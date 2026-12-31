@@ -1,5 +1,6 @@
 import asyncio
 import signal
+from functools import partial
 
 import structlog
 from prometheus_client import start_http_server
@@ -11,7 +12,7 @@ from knowledge_vault.observability.logging import configure_logging
 from knowledge_vault.persistence.schema_guard import SchemaGuard
 from knowledge_vault.services.operations import WORKER
 from knowledge_vault.worker.jobs import EmbeddingWorker
-from knowledge_vault.worker.runner import run_worker_loop
+from knowledge_vault.worker.runner import run_maintenance_steps, run_worker_loop
 
 
 def _provider() -> SentenceTransformerProvider:
@@ -43,13 +44,23 @@ async def _worker() -> None:
         loop.add_signal_handler(signal_name, stopping.set)
 
     async def maintenance() -> None:
-        await container.ingestion.expire_and_purge()
-        await container.artifacts.purge()
-        await container.administration.purge_confirmation_tokens()
-        await container.maintenance.purge()
-        await container.analytics.purge(settings.analytics_retention_days)
-        await container.analytics.purge_security(settings.security_retention_days)
-        # Lets the watchdog and the statistics tool tell that the worker loop is alive.
+        await run_maintenance_steps(
+            (
+                ("staging_purge", container.ingestion.expire_and_purge),
+                ("artifact_purge", container.artifacts.purge),
+                ("confirmation_purge", container.administration.purge_confirmation_tokens),
+                ("retry_record_purge", container.maintenance.purge),
+                (
+                    "analytics_purge",
+                    partial(container.analytics.purge, settings.analytics_retention_days),
+                ),
+                (
+                    "security_purge",
+                    partial(container.analytics.purge_security, settings.security_retention_days),
+                ),
+            )
+        )
+        # Recorded only when every step succeeded, so the watchdog sees a failing cleanup.
         await container.operations.beat(WORKER)
 
     try:
