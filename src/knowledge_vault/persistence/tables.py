@@ -623,3 +623,12 @@ class MaintenanceEventRow(Base):
     revision: Mapped[int | None] = mapped_column(Integer)
     fields: Mapped[list[str]] = mapped_column(ARRAY(String(80)))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class SchemaCompatibilityRow(Base):
+    """Which older applications may run on a revision; written only by migrations."""
+
+    __tablename__ = "schema_compatibility"
+
+    revision: Mapped[str] = mapped_column(String(32), primary_key=True)
+    oldest_compatible_revision: Mapped[str] = mapped_column(String(32))

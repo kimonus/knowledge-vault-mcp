@@ -42,13 +42,22 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if and .Values.backup.databaseFromInternalPostgresql (not .Values.internalPostgresql.enabled) }}{{ fail "backup.databaseFromInternalPostgresql requires internalPostgresql.enabled" }}{{ end -}}
 {{- end -}}
 
-{{/* Wait until the database is at the newest revision shipped in this image. */}}
+{{/*
+Wait until this image may run on the database (ADR 0016). The old loop is only for images that
+do not ship the command: it must never follow the command's own "incompatible" result.
+*/}}
 {{- define "knowledge-vault.waitForMigration" -}}
 - name: wait-for-migration
   image: {{ include "knowledge-vault.image" .Values.image }}
   imagePullPolicy: {{ .Values.image.pullPolicy }}
   command: ["/bin/sh", "-ec"]
-  args: ["until alembic current 2>/dev/null | grep -q '(head)'; do sleep 2; done"]
+  args:
+    - |
+      if command -v knowledge-vault-schema >/dev/null 2>&1; then
+        exec knowledge-vault-schema wait
+      else
+        until alembic current 2>/dev/null | grep -q '(head)'; do sleep 2; done
+      fi
   env:
     - name: KNOWLEDGE_VAULT_ENVIRONMENT
       value: development

@@ -631,9 +631,11 @@ jobs:
   kubernetes:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.0.0
+        with:
+          fetch-depth: 0
       - run: sh scripts/ci/install_kubernetes_tools.sh "$RUNNER_TEMP/bin"
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
@@ -739,6 +741,48 @@ jobs:
           sudo unshare --net -- setpriv --reuid "$(id -u)" --regid "$(id -g)" --clear-groups \
             env HOME="$(mktemp -d)" PATH="$RUNNER_TEMP/bin:$PATH" \
             sh scripts/ci/test_kubeconform_offline.sh "$RUNNER_TEMP"
+      - name: Decide whether the rollback rehearsal applies
+        id: rollback
+        run: python3 -m scripts.ci.ci_policy rehearsal
+      - name: Build this image and every older application the schema claims to support
+        if: steps.rollback.outputs.rehearse == 'true'
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker build --tag knowledge-vault:ci .
+          for revision in $(jq -r 'keys[]' tests/fixtures/schema_images.json); do
+            commit=$(jq -r --arg revision "$revision" '.[$revision]' tests/fixtures/schema_images.json)
+            git merge-base --is-ancestor "$commit" HEAD
+            mkdir -p "$RUNNER_TEMP/pinned/$revision"
+            git archive "$commit" | tar -x -C "$RUNNER_TEMP/pinned/$revision"
+            docker build --tag "knowledge-vault:compat-$revision" "$RUNNER_TEMP/pinned/$revision"
+          done
+      - name: Run older applications against the head schema
+        if: steps.rollback.outputs.rehearse == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          KNOWLEDGE_VAULT_COMPAT_IMAGES=$(jq -c 'with_entries(.value = "knowledge-vault:compat-" + .key)' \
+            tests/fixtures/schema_images.json) \
+            uv run pytest tests/integration/test_schema_compatibility_images.py -q --no-cov
+      - name: Rehearse rollback across a migration through the chart
+        if: steps.rollback.outputs.rehearse == 'true'
+        timeout-minutes: 20
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh scripts/ci/install_minikube.sh "$RUNNER_TEMP/bin"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          minikube start -p kv-rollback --driver=docker --container-runtime=containerd \
+            --cpus=2 --memory=4096 --kubernetes-version=v1.36.4 --keep-context
+          uv run python scripts/ci/test_schema_rollback.py \
+            --pinned-image knowledge-vault:compat-0008_ingestion_identity \
+            --pinned-chart "$RUNNER_TEMP/pinned/0008_ingestion_identity/charts/knowledge-vault"
+      - name: Remove only the disposable rollback profile
+        if: always() && steps.rollback.outputs.rehearse == 'true'
+        run: PATH="$RUNNER_TEMP/bin:$PATH" minikube delete -p kv-rollback
+
 
   inspector:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_images && !inputs.multiarch_archives)

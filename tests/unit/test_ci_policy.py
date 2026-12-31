@@ -14,6 +14,7 @@ from scripts.ci.ci_policy import (
     ROUTINE,
     classify,
     gate,
+    needs_rollback_rehearsal,
     plan,
 )
 
@@ -196,3 +197,25 @@ def test_main_delivery_explicitly_checks_direct_dependencies_and_completion():
         "BUNDLE": "${{ needs.delivery-bundle.result }}",
     }
     assert step["run"].splitlines() == ['test "$DELIVERY" = success', 'test "$BUNDLE" = success']
+
+
+@pytest.mark.parametrize(
+    ("paths", "needed"),
+    [
+        (["charts/knowledge-vault/values.yaml"], True),
+        (["migrations/versions/0010_synthetic.py"], True),
+        (["Dockerfile"], True),
+        (["src/knowledge_vault/schema_command.py"], True),
+        (["docs/runbooks/migrations.md", "src/knowledge_vault/services/search.py"], False),
+        ([], True),
+    ],
+)
+def test_rollback_rehearsal_follows_what_a_rollback_depends_on(paths, needed) -> None:
+    with patch("scripts.ci.ci_policy.changed_paths", return_value=paths):
+        assert needs_rollback_rehearsal("pull_request", Path("unused")) is needed
+
+
+def test_rollback_rehearsal_always_runs_outside_pull_requests_and_when_in_doubt() -> None:
+    assert needs_rollback_rehearsal("push", Path("unused"))
+    with patch("scripts.ci.ci_policy.changed_paths", side_effect=OSError):
+        assert needs_rollback_rehearsal("pull_request", Path("unused"))

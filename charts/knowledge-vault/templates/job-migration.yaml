@@ -24,7 +24,14 @@ spec:
         - name: migrate
           image: {{ include "knowledge-vault.image" .Values.image }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
-          command: ["alembic", "upgrade", "head"]
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              if command -v knowledge-vault-schema >/dev/null 2>&1; then
+                exec knowledge-vault-schema migrate
+              else
+                exec alembic upgrade head
+              fi
           env:
             - name: KNOWLEDGE_VAULT_ENVIRONMENT
               value: development
