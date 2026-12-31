@@ -56,7 +56,8 @@ async def test_accounting_failure_does_not_escape_or_log_error_message(caplog) -
     assert USAGE_EVENTS.labels(outcome="analytics_failure")._value.get() == failures + 4
     security_failures = USAGE_EVENTS.labels(outcome="security_failure")._value.get()
     await service.record_security("forbidden")
-    await service.purge_security(30)
+    assert await service.purge_security(30) is False
+    assert await service.purge(90) is False
     assert USAGE_EVENTS.labels(outcome="security_failure")._value.get() == security_failures + 2
     assert "synthetic-private-canary" not in caplog.text
 

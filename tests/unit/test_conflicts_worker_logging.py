@@ -190,8 +190,9 @@ async def test_disabled_embeddings_worker_runs_all_maintenance_without_provider(
     embedding_worker.assert_not_called()
     assert container.ingestion.expire_and_purge.await_count == 2
     assert container.artifacts.purge.await_count == 2
-    container.administration.purge_confirmation_tokens.assert_awaited_once()
-    container.maintenance.purge.assert_awaited_once()
+    # A failed step does not cancel the ones after it.
+    assert container.administration.purge_confirmation_tokens.await_count == 2
+    assert container.maintenance.purge.await_count == 2
     container.operations.beat.assert_awaited_once_with(WORKER)
     container.database.close.assert_awaited_once()
 
