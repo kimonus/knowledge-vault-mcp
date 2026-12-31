@@ -48,6 +48,14 @@ records, the second with the new source. Commit returns `confirmed_existing` and
 `enriched_updated`. An entry in `ignored_fields` means the stored record kept its own value for
 that field; its ID is then in `readback_ids`. Read that record once and report the difference.
 
+## Superseded fact stated again
+
+The conversation says that the user drinks coffee again; the vault holds that sentence as
+`superseded`. Submit it with `content` copied exactly. Commit returns `confirmed_existing` with
+`status: superseded`, its ID in `readback_ids`, and `successor_id` naming the tea record. Read the
+tea record; if coffee replaces it, submit coffee in a new flush with `supersedes_id` set to that ID.
+With `successor_id: null`, report that the fact is stored but hidden and choose no target.
+
 ## Reconciliation unavailable
 
 `check_knowledge_candidates` fails after a retry. Flush the whole extraction, and report that

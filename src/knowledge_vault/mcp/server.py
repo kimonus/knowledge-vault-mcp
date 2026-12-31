@@ -415,7 +415,10 @@ def create_mcp_server(container: Container) -> MCPServer[None]:
         description=(
             "Atomically commit a complete flush. Safe to retry: a repeated commit returns the same "
             "server counts and IDs. The result is the verification: `items` reports each "
-            "accepted item's outcome, and an inserted item is stored exactly as submitted. Do "
+            "accepted item's outcome and stored `status`, and an inserted item is stored "
+            "exactly as submitted. A match never changes a record's status: a superseded one "
+            "stays hidden from default search, and `successor_id` names the record to put in "
+            "`supersedes_id` if the fact holds again (null when unknown; never guess). Do "
             "NOT call get_knowledge for committed records unless their IDs are in "
             "`readback_ids`; when `readback_ids` is empty, verification is complete. Never "
             "repeat writes because a read failed. "

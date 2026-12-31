@@ -308,7 +308,9 @@ input order:
   "outcome": "inserted",
   "superseded_id": "…",
   "conflict_ids": [],
-  "ignored_fields": []
+  "ignored_fields": [],
+  "status": "current",
+  "successor_id": null
 }
 ```
 
@@ -324,13 +326,24 @@ input order:
   evidence replay preserves the original ingestion diagnostics when recorded. Older receipts
   without diagnostics report current differences, not an inferred historical match basis.
 
+- `status` is the record's stored status when the batch committed, after every item in it was
+  applied. Matching stored wording never changes it: a `superseded`, `uncertain` or `disputed`
+  record stays outside default search until it is explicitly corrected or reviewed.
+- `successor_id` is set only for a `superseded` record, when stored history names exactly one
+  record that now stands in its place. A client that must make the fact current again submits it
+  with `supersedes_id` set to this ID. It is null when history is inconclusive: no correction links
+  to the record, or a record on the way was confirmed again after it was stored (which includes
+  every revival through `supersedes_id`; reviving keeps no link from the replaced record). Never
+  guess a target.
+
 `readback_ids` lists, once each, the assertion IDs of the items that have `ignored_fields` or
-`conflict_ids`, a text/context-only match, or an occurrence or temporal evidence replay. These are the records whose stored state can differ from what the client
+`conflict_ids`, a text/context-only match, a match whose `status` is `superseded`, `uncertain` or
+`disputed`, or an occurrence or temporal evidence replay. These are the records whose stored state can differ from what the client
 submitted, so they are the only ones worth reading after a commit. It is empty for a flush that
 only inserted records, including one that superseded others.
 
 The entries hold no assertion text. A result committed by a version without these fields replays
-with them empty.
+with them empty; without `status` and `successor_id`, both are null.
 
 ### Per-item rejection
 
