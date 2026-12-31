@@ -190,7 +190,8 @@ class AnalyticsService:
             USAGE_EVENTS.labels(outcome="analytics_failure").inc()
             structlog.get_logger().warning("analytics_failed", **describe_exception(exc))
 
-    async def purge(self, retention_days: int) -> None:
+    async def purge(self, retention_days: int) -> bool:
+        """Delete expired counters; False reports a failure that was only logged."""
         try:
             async with asyncio.timeout(1), self._sessions.begin() as session:
                 await session.execute(
@@ -238,9 +239,11 @@ class AnalyticsService:
                     """),
                     {"cutoff": datetime.now(UTC) - timedelta(days=retention_days)},
                 )
+            return True
         except Exception as exc:
             USAGE_EVENTS.labels(outcome="analytics_failure").inc()
             structlog.get_logger().warning("analytics_purge_failed", **describe_exception(exc))
+            return False
 
     async def record_ingestion(
         self, batch_id: UUID, counts: CommitCounts, retention_days: int, secret_rejections: int = 0
@@ -385,7 +388,8 @@ class AnalyticsService:
             USAGE_EVENTS.labels(outcome="security_failure").inc()
             structlog.get_logger().warning("security_accounting_failed", **describe_exception(exc))
 
-    async def purge_security(self, retention_days: int) -> None:
+    async def purge_security(self, retention_days: int) -> bool:
+        """Delete expired counters; False reports a failure that was only logged."""
         try:
             async with asyncio.timeout(1), self._sessions.begin() as session:
                 await session.execute(
@@ -395,9 +399,11 @@ class AnalyticsService:
                     """),
                     {"cutoff": datetime.now(UTC) - timedelta(days=retention_days)},
                 )
+            return True
         except Exception as exc:
             USAGE_EVENTS.labels(outcome="security_failure").inc()
             structlog.get_logger().warning("security_purge_failed", **describe_exception(exc))
+            return False
 
     async def security_summary(self, days: int = 1) -> dict[str, int]:
         """Admin-only caller supplies authorization; return fixed categories."""

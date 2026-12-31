@@ -1,12 +1,39 @@
 import asyncio
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Sequence
 from contextlib import suppress
 
 import structlog
 
 from knowledge_vault.observability.logging import describe_exception
 from knowledge_vault.worker.jobs import EmbeddingWorker
+
+# The longest wait before failed maintenance is attempted again.
+MAINTENANCE_RETRY_SECONDS = 60.0
+
+
+async def run_maintenance_steps(
+    steps: Sequence[tuple[str, Callable[[], Awaitable[object]]]],
+) -> None:
+    """Run every step even when one fails, then raise the first failure.
+
+    A step fails by raising, or by returning False when it has already handled its own error.
+    """
+    logger = structlog.get_logger()
+    failure: Exception | None = None
+    for name, step in steps:
+        try:
+            if await step() is False:
+                raise MaintenanceStepFailed(name)
+        except Exception as exc:
+            logger.error("maintenance_step_failed", operation=name, **describe_exception(exc))
+            failure = failure or exc
+    if failure is not None:
+        raise failure
+
+
+class MaintenanceStepFailed(RuntimeError):
+    """A maintenance step reported failure without raising."""
 
 
 async def run_worker_loop(
@@ -21,7 +48,8 @@ async def run_worker_loop(
     """Run periodic maintenance and, when enabled, embed queued assertions until stopped.
 
     A failing iteration is logged without content and retried after the poll interval, so a
-    database restart does not terminate the worker.
+    database restart does not terminate the worker. Maintenance fails on its own: embedding goes
+    on, and maintenance is attempted again after at most MAINTENANCE_RETRY_SECONDS.
     """
     logger = structlog.get_logger()
     next_maintenance = 0.0
@@ -31,8 +59,13 @@ async def run_worker_loop(
             try:
                 if schema_ready is None or await schema_ready():
                     if time.monotonic() >= next_maintenance:
-                        await maintenance()
-                        next_maintenance = time.monotonic() + maintenance_interval_seconds
+                        delay = maintenance_interval_seconds
+                        try:
+                            await maintenance()
+                        except Exception as exc:
+                            delay = min(delay, MAINTENANCE_RETRY_SECONDS)
+                            logger.error("worker_maintenance_failed", **describe_exception(exc))
+                        next_maintenance = time.monotonic() + delay
                     if worker is not None:
                         processed = await worker.process_once()
             except Exception as exc:
