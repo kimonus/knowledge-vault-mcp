@@ -173,7 +173,7 @@ checklist with the vault before beginning.
 3. Decide for each checklist entry:
    - **Already stored**—same meaning and same object/event/scope: do not submit it. List the ID.
      Submit again for a new observation, source or topic; copy the original `content` and reviewed
-     identity exactly. A `superseded` record that the conversation says holds again is not
+     identity exactly. A `superseded` record that the user explicitly says holds again is not
      already stored: submit its text and follow `successor_id` in the commit result (step 7).
      Use `target_assertion_id` for a reviewed existing unkeyed claim. When
      `truncated`, read the full text first. An ambiguous match requires
@@ -226,7 +226,7 @@ Use the normal flush protocol on older servers. Report any unresolved validation
    whether the extraction itself missed useful information.
    Submitting stored wording again never changes its status. Report an item whose `status` is
    `superseded`, `uncertain` or `disputed` as stored but outside default search. Only when the
-   conversation explicitly states that a superseded unstructured claim holds again, read the
+   user explicitly states that a superseded unstructured claim holds again, read the
    `successor_id` record and, if the claim replaces it, submit the claim in a new flush with
    `supersedes_id` set to that ID. A null `successor_id` means stored history does not name exactly
    one replacement: do not guess a target.

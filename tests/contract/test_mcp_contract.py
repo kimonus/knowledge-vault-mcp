@@ -92,6 +92,7 @@ async def test_tool_discovery_contract(settings) -> None:
         assert "readback_ids" in (tools[name].description or "")
     commit = tools["commit_knowledge_flush"]
     assert "A match never changes a record's status" in (commit.description or "")
+    assert "if the user explicitly says the fact holds again" in (commit.description or "")
     for name in ("commit_knowledge_flush", "correct_knowledge"):
         item = tools[name].output_schema["$defs"]["CommitItem"]["properties"]
         assert {"status", "successor_id"} <= set(item)

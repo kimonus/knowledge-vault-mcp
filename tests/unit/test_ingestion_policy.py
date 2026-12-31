@@ -80,6 +80,9 @@ def test_policy_bounds_and_readback_rules_cannot_be_replaced_by_operator_text() 
     assert "is empty, do not read anything back" in instructions
     assert "Submitting stored wording again never changes its status" in instructions
     assert "do not guess a target" in instructions
+    assert "user explicitly states that a superseded" in " ".join(instructions.split())
+    assert "record that the user explicitly says holds again" in " ".join(instructions.split())
+    assert "successor_id rule below" in " ".join(instructions.split())
     assert "similar wording\n  alone never selects a target" in instructions
     assert "get_knowledge for every" not in instructions
     assert "source coverage ledger" in instructions

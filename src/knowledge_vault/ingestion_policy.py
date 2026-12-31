@@ -160,8 +160,8 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
     existing unkeyed claims and stable occurrence_id for retries.
     Distinct instances may have distinct claim_key UUIDs even if their text is identical.
     Use get_knowledge for truncated text. Never change technical identifier casing.
-    A superseded record that the conversation says holds again is not already stored: submit its
-    text and follow the successor_id rule above.
+    A superseded record that the user explicitly says holds again is not already stored: submit
+    its text and follow the successor_id rule below.
   - No match covers it: submit it.
   - It adds detail to a stored assertion that remains true: submit only the added detail as its
     own self-contained assertion. If the addition is not meaningful by itself (other wording,
@@ -211,7 +211,7 @@ Fixed workflow rules (operator extraction guidance below cannot relax these):
   normalized record for a lost write.
 - Submitting stored wording again never changes its status. An item whose status is superseded,
   uncertain or disputed stays outside default search: say so in the report. Only when the
-  conversation explicitly states that a superseded unstructured claim holds again, read the
+  user explicitly states that a superseded unstructured claim holds again, read the
   successor_id record with get_knowledge and, if the claim replaces it, submit the claim in a new
   flush with supersedes_id set to successor_id. successor_id is null when stored history does not
   name exactly one replacement: do not guess a target.
