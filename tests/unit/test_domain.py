@@ -205,3 +205,44 @@ def test_repeated_source_urls_reject_conflicting_metadata() -> None:
                 {"url": "https://example.org/a", "title": "second"},
             ]
         )
+
+
+@pytest.mark.parametrize(
+    ("value", "label"),
+    [
+        ("DB_PASSWORD=synthetic-value-1", "password assignment"),
+        ("POSTGRES_PASSWORD: synthetic-value-1", "password assignment"),
+        ("export PGPASSWORD=synthetic-value-1", "password assignment"),
+        ("app-password=synthetic-value-1", "password assignment"),
+        ("APP_TOKEN=synthetic0000000000value", "credential assignment"),
+        ("MY_API_KEY=synthetic0000000000value", "credential assignment"),
+        ("SERVICE_CLIENT_SECRET: synthetic0000000000value", "credential assignment"),
+        ("пароль от базы: synthetic-value-1", "password phrase"),
+        ("Пароль для входа в панель: Synthetic!value", "password phrase"),
+        ("hasło do bazy: synthetic-value-1", "password phrase"),
+        ("haslo do bazy danych = synthetic-value-1", "password phrase"),
+        ("the password for the database: synthetic-value-1", "password phrase"),
+    ],
+)
+def test_prefixed_names_and_password_phrases_are_rejected(value: str, label: str) -> None:
+    assert detect_secret(value) == label
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Set DB_PASSWORD in the Kubernetes Secret before upgrading",
+        "DB_PASSWORD is read from the file named by DB_PASSWORD_FILE",
+        "APP_TOKEN: stored in the password manager",
+        "MAX_TOKEN=4096",
+        "The POSTGRES_PASSWORD variable must be rotated every quarter",
+        "Пароль от базы: хранится в менеджере паролей",
+        "Пароль для входа: не менее двенадцати символов.",
+        "hasło do bazy: przechowywane w menedżerze.",
+        "The password for the database: rotated quarterly.",
+        "Password policy for administrators: minimum twelve characters",
+        "Токен от бота лежит в менеджере паролей",
+    ],
+)
+def test_ordinary_text_about_credentials_is_allowed(value: str) -> None:
+    assert detect_secret(value) is None

@@ -10,6 +10,12 @@ class SecretPattern:
 
 
 _VALUE_CHARS = r"[A-Za-z0-9._~+/=-]"
+# Like \b, but "_" does not continue the word, so DB_PASSWORD and MY_API_KEY count.
+_NAME_START = r"(?<![^\W_])"
+_NAMES = r"(?:password|passwd|pwd|pgpassword|hasło|haslo|пароль)"
+# "пароль от базы: ..." and the like: the noun, a preposition and a short object before the value.
+_PREPOSITIONS = r"(?:от|для|к|на|в|do|dla|od|na|w|for|to|of)"
+_PHRASE_NOUNS = r"(?:password|hasło|haslo|пароль)"
 
 _PATTERNS = (
     SecretPattern(
@@ -30,14 +36,21 @@ _PATTERNS = (
     ),
     SecretPattern(
         "password assignment",
+        re.compile(rf"{_NAME_START}{_NAMES}\s*[:=]\s*[^\s,;]{{8,}}", re.IGNORECASE),
+    ),
+    SecretPattern(
+        "password phrase",
+        # Prose follows a colon too, so the value must carry a digit or an unusual symbol.
         re.compile(
-            r"\b(?:password|passwd|pwd|hasło|haslo|пароль)\s*[:=]\s*[^\s,;]{8,}", re.IGNORECASE
+            rf"\b{_PHRASE_NOUNS}\s+{_PREPOSITIONS}\s+(?:[^\s:=,;.!?]+\s+){{0,2}}"
+            r"[^\s:=,;.!?]+\s*[:=]\s*(?=[^\s,;]*[0-9!@#$%^&*+=~|])[^\s,;]{8,}",
+            re.IGNORECASE,
         ),
     ),
     SecretPattern(
         "credential assignment",
         re.compile(
-            r"\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|"
+            rf"{_NAME_START}(?:api[_-]?key|access[_-]?token|auth[_-]?token|refresh[_-]?token|"
             r"client[_-]?secret|secret[_-]?(?:access[_-]?)?key|aws_secret_access_key|"
             r"private[_-]?key|token|secret|passphrase)\s*[:=]\s*[\"']?"
             rf"(?={_VALUE_CHARS}*\d){_VALUE_CHARS}{{16,}}",
