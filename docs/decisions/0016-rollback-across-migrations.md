@@ -84,11 +84,23 @@ without running Alembic. An incompatible one fails and names both revisions.
   that fails. Such a build has the exact-head guard, so it must at least know the revision. The
   operation then counts as one that migrates.
 - Rolling back is `upgrade` with the older image, with the same backup first. No new command.
-- After exit 0 the journal records that this operation runs no migration. If it then fails,
-  `recover` returns to the previous image on the same database. The forward-only rule stays for
-  every operation that migrates. Returning is safe only because the schema did not change and the
-  floor states that the older application's writes are valid on it. **For review:** this relaxes
-  today's rule, also for an upgrade that changes no schema.
+- Relaxing `recover`, so that a failed operation without a migration returns to the previous image
+  on the same database. The relaxation waits for the owner's decision and is not to be implemented
+  before it. Its conditions:
+  1. It returns only up to the point where forward-only is recorded today, before the gateway is
+     opened. From that point on nothing changes. Today the point is the `migration_completed`
+     marker, written after the migration step and before the API and worker start; an operation
+     without a migration has the same boundary at the same place.
+  2. The journal marks an operation as "no migration" only after exit 0 from `check` of the
+     candidate image, before writers are stopped. Such an operation does not run the migration
+     command, and the check that requires a completed migration before the gateway opens accepts
+     the marker instead.
+  3. The journal records the database revision. Before returning, `recover` reads it again, and
+     stays forward-only if it differs or cannot be read.
+  4. An operation with a candidate that has no `check` is always forward-only.
+
+  Returning is safe only because the schema did not change and the floor states that the older
+  application's writes are valid on it. It also covers an upgrade that changes no schema.
 
 **Restore** follows the guard: a dump from a newer schema is accepted by an older image its record
 allows. A dump older than the image is still refused.
