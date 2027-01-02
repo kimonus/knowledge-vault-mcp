@@ -30,6 +30,7 @@ Until then semantic search returns nothing for existing assertions and reports
   artifact that assigns a value to such a name is now refused, including some code. References and
   placeholders such as `${VAR}` or `<value>`, on/off words and pagination tokens are allowed.
   Records already stored stay readable; only new writes are screened.
+- Dashboard request budgets are counted separately for signed-in and other callers.
 - A maintenance step that kept failing stopped all embedding, because each iteration retried it
   first. Embedding now continues, the other steps still run, and failed maintenance is retried at
   most once a minute. A failed usage or security counter purge now also withholds the `worker`
