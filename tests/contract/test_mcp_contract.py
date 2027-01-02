@@ -164,9 +164,7 @@ async def test_authenticated_mcp_tool_lifecycle(integration_container) -> None:
     denied_context = auth_context_var.set(AuthenticatedUser(denied_token))
     try:
         with pytest.raises(ToolError, match="forbidden"):
-            await server.call_tool(
-                "search", {"query": "Jaką funkcję drukarki preferuje użytkownik?"}
-            )
+            await server.call_tool("search", {"query": "Jaką drukarkę preferuje użytkownik?"})
     finally:
         auth_context_var.reset(denied_context)
 

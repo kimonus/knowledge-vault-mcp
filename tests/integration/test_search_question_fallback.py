@@ -90,7 +90,7 @@ async def test_multilingual_prefix_fallback_respects_filters_and_pagination(inte
     search = SearchService(
         c.database.sessions, c.settings.model_copy(update={"embeddings_enabled": False}), None
     )
-    question = "Jaką funkcję drukarki preferuje użytkownik?"
+    question = "Jaką drukarkę preferuje użytkownik?"
     first = await search.search(
         question, SearchFilters(kinds=["preference"]), limit=1, purpose="maintenance"
     )
@@ -106,7 +106,7 @@ async def test_multilingual_prefix_fallback_respects_filters_and_pagination(inte
         committed.assertion_ids[:2]
     )
     assert (
-        await search.search("Jaką funkcję teleskopu preferuje użytkownik?", purpose="maintenance")
+        await search.search("Jaki teleskop preferuje użytkownik?", purpose="maintenance")
     ).results == []
     assert (
         await search.search('Jaką "drukarki" preferuje użytkownik?', purpose="maintenance")
