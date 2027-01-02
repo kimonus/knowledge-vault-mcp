@@ -15,7 +15,7 @@ _NAME_START = r"(?<![^\W_])"
 _NAMES = r"(?:password|passwd|pwd|pgpassword|hasło|haslo|пароль)"
 # A value that only names where the real one comes from, or a setting's on/off word.
 _PLACEHOLDER = (
-    r"(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|\$[A-Z_][A-Z0-9_]*|<[^<>\r\n]{1,60}>|"
+    r"(?:\$\{[A-Za-z_][A-Za-z0-9_]*\}|(?-i:\$[A-Z_][A-Z0-9_]*)|<[^<>\r\n]{1,60}>|"
     r"(?i:disabled|enabled|required|optional))"
 )
 # Refuses to start a value that is nothing but a placeholder.

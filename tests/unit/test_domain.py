@@ -282,3 +282,18 @@ def test_references_placeholders_and_cursors_are_allowed(value: str) -> None:
 )
 def test_values_that_only_resemble_a_placeholder_are_rejected(value: str) -> None:
     assert detect_secret(value) is not None
+
+
+@pytest.mark.parametrize(
+    ("value", "label"),
+    [
+        ("password=$uper" + F + "Synthetic9", "password assignment"),
+        ("DB_PASSWORD: $ynthetic" + F + "9value", "password assignment"),
+        ("password for the database: $uper" + F + "Synthetic9", "password phrase"),
+        ("пароль от базы: $ynthetic" + F + "9value", "password phrase"),
+    ],
+)
+def test_a_value_starting_with_a_dollar_sign_is_not_a_variable_unless_uppercase(
+    value: str, label: str
+) -> None:
+    assert detect_secret(value) == label
