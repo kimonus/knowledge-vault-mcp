@@ -360,3 +360,17 @@ async def test_websocket_boundary_passes_to_app(settings):
     boundary = BrowserBoundary(downstream, settings, Sessions(settings), None)
     await boundary({"type": "websocket"}, None, None)
     assert observed == ["websocket"]
+
+
+async def test_unauthorized_requests_do_not_spend_the_authorized_budget(logged):
+    async with httpx.AsyncClient(
+        transport=logged._transport, base_url=str(logged.base_url)
+    ) as anonymous:
+        for i in range(600):
+            response = await anonymous.get(PREFIX + "session", headers={"X-Forwarded-For": str(i)})
+            assert response.status_code == 401
+        refused = await anonymous.get(PREFIX + "session")
+
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"] == "60"
+    assert (await logged.get(PREFIX + "session")).status_code == 200
