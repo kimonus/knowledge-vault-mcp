@@ -1,3 +1,4 @@
 {
-  "0008_ingestion_identity": "dd2bf1a2d2e6c17b42e6faf4be1df4c4a3f0d5db"
+  "0008_ingestion_identity": "dd2bf1a2d2e6c17b42e6faf4be1df4c4a3f0d5db",
+  "0009_schema_compatibility": "9fb3123ffcaabbeee9a5d41f093b0edb04a9889c"
 }

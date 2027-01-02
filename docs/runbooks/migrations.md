@@ -17,6 +17,15 @@ Preserve and restore-test a backup first;
 recover a failed upgrade by restoring into an isolated instance rather than assuming downgrade is
 safe. Do not expose the database URL in arguments or logs.
 
+## Embedding identity index / migration 0010
+
+0010 adds one index on `assertions.embedding_model` and changes no data. Building it holds a
+`SHARE` lock on `assertions`: reads continue and writes wait until it finishes (31 ms for 50,000
+synthetic records). Applications from migration 0009 may read and write on 0010, so rolling the
+application back to one of them keeps the schema. The standalone guard requires the exact head
+(#241): there, downgrade to `0009_schema_compatibility` before starting an older image. The
+downgrade only drops the index and its compatibility row.
+
 ## 0.6.0 temporal evidence / migration 0006
 
 0006 creates an empty evidence table, checks, indexes and an immutability trigger; it never updates
