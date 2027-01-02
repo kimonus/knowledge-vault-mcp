@@ -71,6 +71,8 @@ def fake_engine(instance, monkeypatch):
 
     monkeypatch.setattr(c, "seed_credentials", seed)
     monkeypatch.setattr(instance, "compose", Mock(return_value=b""))
+    # The candidate check has its own tests; these drive the journal around it.
+    monkeypatch.setattr(instance, "require_runnable", Mock())
     monkeypatch.setattr(instance, "quiesce", lambda: instance.phase("quiesced"))
     monkeypatch.setattr(instance, "start_runtime", runtime)
 

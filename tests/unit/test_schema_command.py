@@ -3,6 +3,7 @@
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 
 import psycopg
 import pytest
@@ -118,3 +119,27 @@ def test_an_unparsable_database_url_is_never_printed(run, capsys) -> None:
     captured = capsys.readouterr()
     assert "ArgumentError" in captured.err
     assert "synthetic" not in captured.out + captured.err
+
+
+@pytest.mark.parametrize(
+    ("state", "code"),
+    [
+        (SchemaState.CURRENT, 0),
+        (SchemaState.AHEAD_COMPATIBLE, 0),
+        (SchemaState.BEHIND, schema_command.NEEDS_UPGRADE),
+        (SchemaState.INCOMPATIBLE, 1),
+    ],
+)
+def test_check_answers_with_an_exit_status(monkeypatch, state, code) -> None:
+    result = schema_command.SchemaCheck(state, "synthetic_database", "synthetic_head")
+    monkeypatch.setattr(schema_command, "check", lambda engine, config: result)
+    url = "postgresql://u@fixture.invalid/d"
+
+    assert schema_command.inspect_database(url, Config("alembic.ini")) == code
+
+
+def test_check_is_an_action_of_the_command(monkeypatch) -> None:
+    monkeypatch.setattr(schema_command, "Settings", lambda: SimpleNamespace(database_url="x"))
+
+    # An unusable URL is "cannot run or cannot read it", never argparse's exit status 2.
+    assert schema_command.main(["check"]) == 1

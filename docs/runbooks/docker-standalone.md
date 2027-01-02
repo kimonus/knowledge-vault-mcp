@@ -57,7 +57,7 @@ listener, publish the container network, or expose the bearer endpoint publicly.
 `start` stops writers, waits for PostgreSQL, explicitly migrates with the serialized migration
 command, starts API/worker and restarts nginx to resolve any changed API address. It finishes with
 an authenticated TLS API call and checks logs/restart counts. Ordinary application startup never
-migrates. A schema mismatch fails closed. `stop` preserves data; `recreate` replaces containers
+migrates. A schema the image cannot run on fails closed. `stop` preserves data; `recreate` replaces containers
 using the recorded volumes and checks TLS again. A private lock prevents concurrent lifecycle
 commands for one state directory. Engine identity is recorded and checked on subsequent commands.
 
@@ -178,8 +178,9 @@ included and are generated anew. Missing recovery-key material fails closed.
 Restore requires the exact 64-character snapshot ID and a NEW state directory. It allocates a new
 database volume atomically through Docker, starts only its isolated PostgreSQL, checks network and
 mount identities, and restores in a transaction without `--clean`. It cannot target an existing
-instance, database URL or caller-selected volume. Repository access is read-only and the restored
-schema must match the selected application image before writers can become ready.
+instance, database URL or caller-selected volume. Repository access is read-only and restore runs
+no migration: before writers can become ready, the restored schema must be at the selected
+image's head, or newer with a record that allows that head.
 
 ```sh
 python3 deploy/standalone/docker.py --state "$HOME/kv-restored" restore \
@@ -211,7 +212,12 @@ python3 deploy/standalone/docker.py --state "$HOME/kv-local" upgrade \
   --password-file /absolute/private/restic-password
 ```
 
-The controller durably marks the upgrade in progress, stops the gateway, API and worker, and
+Before it changes anything, the controller asks the candidate image whether it can run on the
+database, which needs the running `db` service, and refuses an image that cannot. The same
+command with an older image is the
+[standalone rollback](migrations.md#standalone-rollback).
+
+The controller then durably marks the upgrade in progress, stops the gateway, API and worker, and
 checks they are stopped BEFORE creating and fully verifying the pre-upgrade backup. Acknowledged
 committed writes before this quiescence boundary are therefore recoverable. A request interrupted
 without acknowledgement may or may not have committed; clients must use their idempotency keys.
@@ -278,7 +284,7 @@ has no `forward-v1` guarantee; its gateway may already have accepted writes. The
 writers and refuses snapshot-rollback advice for that ambiguous legacy journal. Preserve its
 candidate database for operator-led forward repair; this controller cannot retroactively prove
 which writes r2 accepted. Interrupted initialization/restore also requires a new directory. Start/recreation
-recovery verifies the exact schema without rerunning migration. `stop` remains available.
+recovery verifies the schema without rerunning migration. `stop` remains available.
 
 Allocation intents precede Docker calls, so a lost reply leaves an identifiable resource; retry
 allocates fresh storage rather than adopting an uncertain volume. Retained host generations,

@@ -5,9 +5,12 @@
 The [standalone Docker controller](docker-standalone.md) invokes the explicit migration command,
 `knowledge-vault-migrate`, loads the database URL through the shared settings, including the
 optional [secret-file setting](standalone-secret-files.md). It requires exactly one shipped
-Alembic head, obtains a PostgreSQL session advisory lock, runs `alembic upgrade head` on that
-same session, and succeeds only if the database reports exactly that head. A concurrent invocation
-using the same command fails promptly. The lock is released on completion or connection close.
+Alembic head and obtains a PostgreSQL session advisory lock. An older database is upgraded with
+`alembic upgrade head` on that same session, and the command succeeds only if the database then
+reports exactly that head. A database at the head, or ahead of it with a record that allows the
+head ([ADR 0016](../decisions/0016-rollback-across-migrations.md)), is left as it is. Any other
+revision fails and names both. A concurrent invocation using the same command fails promptly.
+The lock is released on completion or connection close.
 
 The lock only serializes cooperating invocations of this command; the existing Helm job and a
 direct `alembic` invocation do not take it. Stop all writers and other migration tools before an
@@ -22,9 +25,9 @@ safe. Do not expose the database URL in arguments or logs.
 0010 adds one index on `assertions.embedding_model` and changes no data. Building it holds a
 `SHARE` lock on `assertions`: reads continue and writes wait until it finishes (31 ms for 50,000
 synthetic records). Applications from migration 0009 may read and write on 0010, so rolling the
-application back to one of them keeps the schema. The standalone guard requires the exact head
-(#241): there, downgrade to `0009_schema_compatibility` before starting an older image. The
-downgrade only drops the index and its compatibility row.
+application back to one of them keeps the schema. Standalone builds made before #241 require the
+exact head: see [going back from 0010](#standalone-going-back-from-0010-to-a-build-without-the-record).
+The downgrade only drops the index and its compatibility row.
 
 ## 0.6.0 temporal evidence / migration 0006
 
@@ -166,6 +169,60 @@ reference by hand: the Deployment now names the older one.
 For the published `v0.8.1` (head `0006_temporal_evidence`) restore the backup taken before the
 upgrade: downgrading that far loses data or is refused. Never `alembic stamp` a revision, and
 never remove the init containers.
+
+### Standalone rollback
+
+Rolling the application back is `upgrade` with the older image. It takes the same backup first:
+
+```sh
+python3 deploy/standalone/docker.py --state "$HOME/kv-local" upgrade --app-image "$OLDER_IMAGE" \
+  --repository /absolute/private/backup-repository \
+  --password-file /absolute/private/restic-password
+```
+
+Before it stops anything, the controller runs `knowledge-vault-schema check` in that image and
+refuses an image that cannot run on the database. It needs the running `db` service. For a build
+without `check` it runs `alembic current`, which fails on a revision the build does not ship, and
+refuses on that failure.
+
+A build with `check` keeps a newer schema when the record allows its head: its migration step
+changes nothing. `recover` does not treat a rollback differently from an upgrade. Once the
+migration step has started, it either continues forward or asks for `pre_upgrade_snapshot` to be
+restored with `previous_app_image` into a new instance, even if nothing was migrated.
+
+### Standalone: going back from 0010 to a build without the record
+
+Standalone builds made before #241 run only at their own head. To return to one with head
+`0009_schema_compatibility`, downgrade from the newer image first and then `upgrade` to the older
+one. Only this downgrade keeps the data; to go further back, restore a recovery point instead.
+The controller has no downgrade command, and these steps are rehearsed with Docker only.
+
+Run them from the repository root, with no controller command running at the same time: they do
+not take the instance lock. `STATE` is the absolute path of a healthy instance. The first command
+stops the whole instance, and only the database is started again.
+
+<!-- standalone-downgrade -->
+```bash
+set -euo pipefail
+: "${STATE:?set STATE to the absolute instance path}"
+unset "${!KV_@}" "${!COMPOSE_@}"
+field() {
+  python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' \
+    "$STATE/config.json" "$1"
+}
+compose() {
+  docker --context "$(field context)" compose --env-file "$STATE/compose.env" \
+    -p "$(field project)" -f deploy/standalone/compose.yaml \
+    -f deploy/standalone/compose.docker.yaml "$@"
+}
+python3 deploy/standalone/docker.py --state "$STATE" stop
+compose up -d --wait db
+compose --profile migration run --rm --no-deps -T --entrypoint alembic migrate \
+  downgrade 0009_schema_compatibility
+```
+
+Then run `upgrade` with the older image, as above. Do not run `start` or `recreate` in between:
+the newer image would apply 0010 again.
 
 ### Schema downgrade and restore
 

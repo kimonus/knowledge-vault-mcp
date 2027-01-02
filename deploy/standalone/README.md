@@ -90,7 +90,9 @@ successfully before starting API or worker. It explicitly overrides the image en
 serializes migrations with a PostgreSQL advisory lock. `up` does not run it. For every upgrade,
 stop **all** API and worker writers, take and independently verify a backup, run the explicit
 migration, and only then start writers. Per-request/iteration schema checks fail closed on a
-mismatch, but do not eliminate a concurrent migration race. Recovery from an incompatible upgrade
+schema the image cannot run on
+([ADR 0016](../../docs/decisions/0016-rollback-across-migrations.md)), but do not eliminate a
+concurrent migration race. Recovery from an incompatible upgrade
 is by restoring a verified backup to an isolated instance; schema downgrade is not assumed safe.
 Do not schedule the separate reembed or watchdog commands here: they lack this schema guard.
 Lexical-only mode disables embeddings while retaining the dedicated maintenance worker.

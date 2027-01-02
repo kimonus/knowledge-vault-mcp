@@ -310,7 +310,7 @@ module.main()
         quiesce()
 
     def fail_migration(*args, **kwargs):
-        if "migrate" in args:
+        if args[-1:] == ("migrate",):
             run(
                 "docker",
                 "exec",

@@ -47,6 +47,27 @@ async def test_schema_guard_revisions_timeout_and_cancellation(monkeypatch):
     assert await guard.ready()
 
 
+@pytest.mark.parametrize(
+    ("recorded", "ready"),
+    [("head", True), ("0009_schema_compatibility", True), ("future", False), (None, False)],
+)
+async def test_schema_guard_reads_the_record_only_for_an_unknown_revision(recorded, ready):
+    sessions = MagicMock()
+    session = sessions.return_value.__aenter__.return_value
+    guard = SchemaGuard(sessions)
+    revisions, floor = MagicMock(), MagicMock()
+    revisions.scalars.return_value.all.return_value = ["future"]
+    floor.scalar_one_or_none.return_value = guard._expected if recorded == "head" else recorded
+    session.execute = AsyncMock(side_effect=[revisions, floor])
+    assert await guard.ready() is ready
+    assert session.execute.await_count == 2
+
+    revisions.scalars.return_value.all.return_value = [guard._expected]
+    session.execute = AsyncMock(return_value=revisions)
+    assert await guard.ready()
+    session.execute.assert_awaited_once()
+
+
 async def test_schema_guard_coalesces_burst_without_positive_cache(monkeypatch):
     guard = SchemaGuard(MagicMock(), max_concurrent_checks=1)
     entered = asyncio.Event()

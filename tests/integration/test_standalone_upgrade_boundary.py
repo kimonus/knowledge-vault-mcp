@@ -49,7 +49,7 @@ def phase_hook(self, name, **metadata):
         pause()
 def compose_hook(self, *args, **kwargs):
     result = compose(self, *args, **kwargs)
-    if boundary == 'migration-return' and 'migrate' in args:
+    if boundary == 'migration-return' and args[-1:] == ('migrate',):
         pause()
     if boundary == 'gateway-return' and args == ('restart', 'gateway'):
         pause()
