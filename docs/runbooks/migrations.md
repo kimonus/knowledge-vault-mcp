@@ -117,13 +117,20 @@ downgrade the schema **to the head of the image you return to**, from the newer 
 the pre-upgrade recovery point. To leave the first build with 0009 for one with head
 `0008_ingestion_identity`:
 
+The downgrade must run from the **newer** image, because an older one does not ship the revision it
+has to reverse. Do it before `helm rollback`. If you already rolled back and the Pods are waiting,
+either roll forward to the newer release first, or set `IMAGE` in step 2 to the newer image
+reference by hand: the Deployment now names the older one.
+
 1. Scale the API and worker Deployments to zero and stop other writers.
 2. Run `alembic downgrade 0008_ingestion_identity` from the **newer** image with
    [the downgrade Job](../../deploy/kubernetes/schema-downgrade-job.yaml). It only drops
    `schema_compatibility`. Its labels let it through the internal PostgreSQL NetworkPolicy, so use
    this file rather than a hand-made Job. `RELEASE` is the Helm release, `FULLNAME` the prefix of
    the Deployment names, `APP_NAME` the chart name unless `nameOverride` is set, and the Secret
-   and key are your `database.existingSecret` and `database.urlKey`:
+   and key are your `database.existingSecret` and `database.urlKey`. If your release sets
+   `imagePullSecrets`, or your cluster needs a `nodeSelector` or `tolerations` to schedule it, add
+   them to the Job's Pod spec (`spec.template.spec`) before applying:
 
    ```bash
    NS=knowledge-vault RELEASE=knowledge-vault FULLNAME=knowledge-vault APP_NAME=knowledge-vault
@@ -136,11 +143,14 @@ the pre-upgrade recovery point. To leave the first build with 0009 for one with 
      -e "s|__TARGET_REVISION__|0008_ingestion_identity|g" \
      deploy/kubernetes/schema-downgrade-job.yaml | kubectl -n "$NS" apply -f -
    kubectl -n "$NS" wait --for=condition=complete "job/$FULLNAME-schema-downgrade" --timeout=180s
-   kubectl -n "$NS" logs "job/$FULLNAME-schema-downgrade"
-   kubectl -n "$NS" delete job "$FULLNAME-schema-downgrade"
    ```
 
-3. `helm rollback` to the earlier release.
+   If the wait fails, stop here. Read the log with
+   `kubectl -n "$NS" logs "job/$FULLNAME-schema-downgrade"`, fix the cause, delete the Job and
+   apply it again. When it has completed, delete it with
+   `kubectl -n "$NS" delete job "$FULLNAME-schema-downgrade"`.
+
+3. Only after the downgrade Job has completed successfully, `helm rollback` to the earlier release.
 4. Check that the API and worker Deployments have one replica each again; if one still has zero,
    `kubectl scale deployment/NAME --replicas=1`.
 
