@@ -210,18 +210,18 @@ def test_repeated_source_urls_reject_conflicting_metadata() -> None:
 @pytest.mark.parametrize(
     ("value", "label"),
     [
-        ("DB_PASSWORD=synthetic-value-1", "password assignment"),
-        ("POSTGRES_PASSWORD: synthetic-value-1", "password assignment"),
-        ("export PGPASSWORD=synthetic-value-1", "password assignment"),
-        ("app-password=synthetic-value-1", "password assignment"),
-        ("APP_TOKEN=synthetic0000000000value", "credential assignment"),
-        ("MY_API_KEY=synthetic0000000000value", "credential assignment"),
-        ("SERVICE_CLIENT_SECRET: synthetic0000000000value", "credential assignment"),
-        ("пароль от базы: synthetic-value-1", "password phrase"),
-        ("Пароль для входа в панель: Synthetic!value", "password phrase"),
-        ("hasło do bazy: synthetic-value-1", "password phrase"),
-        ("haslo do bazy danych = synthetic-value-1", "password phrase"),
-        ("the password for the database: synthetic-value-1", "password phrase"),
+        ("DB_PASSWORD=" + F + "synthetic-value-1", "password assignment"),
+        ("POSTGRES_PASSWORD: " + F + "synthetic-value-1", "password assignment"),
+        ("export PGPASSWORD=" + F + "synthetic-value-1", "password assignment"),
+        ("app-password=" + F + "synthetic-value-1", "password assignment"),
+        ("APP_TOKEN=" + F + "synthetic0000000000value", "credential assignment"),
+        ("MY_API_KEY=" + F + "synthetic0000000000value", "credential assignment"),
+        ("SERVICE_CLIENT_SECRET: " + F + "synthetic0000000000value", "credential assignment"),
+        ("пароль от базы: " + F + "synthetic-value-1", "password phrase"),
+        ("Пароль для входа в панель: " + F + "Synthetic!value", "password phrase"),
+        ("hasło do bazy: " + F + "synthetic-value-1", "password phrase"),
+        ("haslo do bazy danych = " + F + "synthetic-value-1", "password phrase"),
+        ("the password for the database: " + F + "synthetic-value-1", "password phrase"),
     ],
 )
 def test_prefixed_names_and_password_phrases_are_rejected(value: str, label: str) -> None:
@@ -259,8 +259,8 @@ def test_ordinary_text_about_credentials_is_allowed(value: str) -> None:
         "password for the database: ${DB_PASSWORD_1}",
         "require_password: disabled",
         "require_password: Enabled.",
-        "next_page_token=abc123def456ghi789jkl",
-        "continuation-token: abc123def456ghi789jkl",
+        "next_page_token=" + F + "abc123def456ghi789jkl",
+        "continuation-token: " + F + "abc123def456ghi789jkl",
     ],
 )
 def test_references_placeholders_and_cursors_are_allowed(value: str) -> None:
@@ -275,9 +275,9 @@ def test_references_placeholders_and_cursors_are_allowed(value: str) -> None:
         "DB_PASSWORD=$ynthetic-value-1",
         "DB_PASSWORD=<synthetic>-value-1",
         "require_password: disabled-synthetic-1",
-        "page_password=synthetic-value-1",
-        "csrf_token: 0123456789abcdef0123",
-        "page_access_token=abc123def456ghi789jkl",
+        "page_password=" + F + "synthetic-value-1",
+        "csrf_token: " + F + "0123456789abcdef0123",
+        "page_access_token=" + F + "abc123def456ghi789jkl",
     ],
 )
 def test_values_that_only_resemble_a_placeholder_are_rejected(value: str) -> None:
