@@ -10,6 +10,19 @@ from knowledge_vault.worker.jobs import EmbeddingWorker
 
 # The longest wait before failed maintenance is attempted again.
 MAINTENANCE_RETRY_SECONDS = 60.0
+# The longest one step may run. It shares the loop with the other steps and with embedding.
+MAINTENANCE_STEP_SECONDS = 60.0
+# A cancelled statement still waits for the database to answer; a second cancellation ends that.
+MAINTENANCE_CANCEL_SECONDS = 10.0
+
+
+async def run_bounded(step: Callable[[], Awaitable[object]]) -> object:
+    """Cancel a step that outlives MAINTENANCE_STEP_SECONDS and raise TimeoutError."""
+    async with (
+        asyncio.timeout(MAINTENANCE_STEP_SECONDS + MAINTENANCE_CANCEL_SECONDS),
+        asyncio.timeout(MAINTENANCE_STEP_SECONDS),
+    ):
+        return await step()
 
 
 async def run_maintenance_steps(
@@ -17,13 +30,14 @@ async def run_maintenance_steps(
 ) -> None:
     """Run every step even when one fails, then raise the first failure.
 
-    A step fails by raising, or by returning False when it has already handled its own error.
+    A step fails by raising, by running too long, or by returning False when it has already
+    handled its own error.
     """
     logger = structlog.get_logger()
     failure: Exception | None = None
     for name, step in steps:
         try:
-            if await step() is False:
+            if await run_bounded(step) is False:
                 raise MaintenanceStepFailed(name)
         except Exception as exc:
             logger.error("maintenance_step_failed", operation=name, **describe_exception(exc))

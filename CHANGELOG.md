@@ -25,6 +25,8 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- A worker maintenance step that hangs, for example on a database lock, is cancelled after 60
+  seconds and counts as failed, so it no longer stops the other steps and embedding.
 - Secret detection also covers prefixed variable names such as `DB_PASSWORD` and `MY_API_KEY`, and
   phrases such as "password for the database: ..." in English, Russian and Polish. Text or an
   artifact that assigns a value to such a name is now refused, including some code. References and
