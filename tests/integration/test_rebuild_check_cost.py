@@ -2,10 +2,14 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from itertools import pairwise
 from typing import Any
 
 import pytest
-from sqlalchemy import event, text
+from sqlalchemy import event, func, select, text
+
+from knowledge_vault.persistence.embedding_space import awaiting_rebuild
+from knowledge_vault.persistence.tables import AssertionRow
 
 pytestmark = pytest.mark.integration
 
@@ -52,26 +56,37 @@ def rebuild_checks(container) -> Iterator[list[tuple[str, Any]]]:
         event.remove(engine, "before_cursor_execute", record)
 
 
-def nodes(plan: dict[str, Any]) -> Iterator[dict[str, Any]]:
-    yield plan
-    for child in plan.get("Plans", []):
-        yield from nodes(child)
+# psycopg prepares a statement after five executions, and PostgreSQL may then switch from plans
+# built for the values to one generic plan. One connection has to get past both.
+EXECUTIONS = 12
+ROWS_READ = """
+    SELECT seq_tup_read + idx_tup_fetch FROM pg_stat_xact_user_tables
+    WHERE relname = 'assertions'
+"""
 
 
-async def records_examined(container, statement: str, parameters: Any) -> int:
+async def rows_read(container, statement: str, parameters: Any, plan_cache_mode: str) -> list[int]:
+    """Run one check repeatedly and count the assertion rows each execution touched."""
     async with container.database.engine.connect() as connection:
-        result = await connection.exec_driver_sql(
-            "EXPLAIN (ANALYZE, FORMAT JSON) " + statement, parameters
+        await connection.exec_driver_sql(f"SET LOCAL plan_cache_mode = {plan_cache_mode}")
+
+        async def total() -> int:
+            return int((await connection.exec_driver_sql(ROWS_READ)).scalar_one())
+
+        # The counters may still hold what this backend read in earlier transactions.
+        totals = [await total()]
+        for _ in range(EXECUTIONS):
+            (await connection.exec_driver_sql(statement, parameters)).all()
+            totals.append(await total())
+        prepared = await connection.exec_driver_sql(
+            "SELECT count(*) FROM pg_prepared_statements WHERE statement LIKE '%%embedding_jobs%%'"
         )
-        plan = result.scalar_one()[0]["Plan"]
-    return sum(
-        int(node["Actual Rows"] + node.get("Rows Removed by Filter", 0)) * node["Actual Loops"]
-        for node in nodes(plan)
-        if node.get("Relation Name") == "assertions"
-    )
+        assert prepared.scalar_one() > 0, "the statement was never prepared"
+        return [after - before for before, after in pairwise(totals)]
 
 
-async def test_healthy_vault_checks_without_reading_every_record(healthy) -> None:
+@pytest.mark.parametrize("plan_cache_mode", ["auto", "force_generic_plan"])
+async def test_healthy_vault_checks_without_reading_every_record(healthy, plan_cache_mode) -> None:
     c = healthy
     with rebuild_checks(c) as seen:
         page = await c.search.search("pump model 42", limit=5)
@@ -82,8 +97,18 @@ async def test_healthy_vault_checks_without_reading_every_record(healthy) -> Non
     assert not checked.embedding_degraded
     assert statistics["embeddings_awaiting_rebuild"] == 0
     assert len(seen) == 3
-    for statement, parameters in seen:
-        assert await records_examined(c, statement, parameters) == 0
+    read = [await rows_read(c, *check, plan_cache_mode) for check in seen]
+    assert read == [[0] * EXECUTIONS] * 3
+
+
+async def test_an_identity_is_quoted_when_written_into_the_statement(healthy) -> None:
+    statement = (
+        select(func.count())
+        .select_from(AssertionRow)
+        .where(awaiting_rebuild("synthetic 'quoted' 100% model\\"))
+    )
+    async with healthy.database.sessions() as session:
+        assert await session.scalar(statement) == RECORDS
 
 
 # One identity sorts before the configured one and one after it.
