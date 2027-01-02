@@ -232,8 +232,11 @@ def test_failed_readiness_is_bounded_and_no_client_launch(
     marker = tmp_path / "client-launched"
     server = [sys.executable, "-c", f"import sys; sys.stderr.write({SECRET!r}); {code}"]
     client = [sys.executable, "-c", f"open({str(marker)!r}, 'w').close()"]
+    # Only the timeout case may rely on the deadline. The other children must be able to end on
+    # their own first, which takes longer than a short deadline on a loaded runner.
+    timeout = 0.3 if expected == "readiness_timeout" else 30
     with pytest.raises(RunError):
-        run_pair(workspace, server, client, timeout=0.3, diagnostics=diagnostic)
+        run_pair(workspace, server, client, timeout=timeout, diagnostics=diagnostic)
     assert diagnostic.report["lifecycle"] == expected
     if status is not None:
         assert diagnostic.report["exit_status"] == status
