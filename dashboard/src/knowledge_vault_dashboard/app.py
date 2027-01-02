@@ -101,6 +101,11 @@ class BrowserBoundary:
         except BoundaryError as error:
             await problem(error)(scope, receive, secured)
 
+    def unauthorized(self, error: BoundaryError) -> BoundaryError:
+        """Count a refused caller in a budget of its own; raise 429 once that is spent."""
+        self.rates.check("unauthenticated", 600)
+        return error
+
     async def authorize(self, scope: Scope, receive: Receive) -> bytes:
         path = scope.get("path", "")
         raw_path = scope.get("raw_path", path.encode()).split(b"?")[0]
@@ -161,11 +166,10 @@ class BrowserBoundary:
             or one(b"content-type").split(";")[0] != "application/json"
         ):
             raise BoundaryError(403, "csrf_refused")
-        self.rates.check("global", 600)
         is_login = path == PREFIX + "session/login" and method == "POST"
         if is_login:
             if self.settings.mode != "privateSession":
-                raise BoundaryError(404, "unknown_route")
+                raise self.unauthorized(BoundaryError(404, "unknown_route"))
             client = scope.get("client")
             self.rates.check("login:global", 30)
             self.rates.check("login:" + (client[0] if client else "unknown"), 10)
@@ -179,19 +183,21 @@ class BrowserBoundary:
                 ]
                 identity = self.sessions.verify(values[0]) if len(values) == 1 else None
                 if identity is None:
-                    raise BoundaryError(401, "authentication_required")
+                    raise self.unauthorized(BoundaryError(401, "authentication_required"))
                 csrf = self.sessions.csrf(identity)
             else:
                 assertion = one(b"cf-access-jwt-assertion")
                 if not assertion or len(assertion) > 16000 or self.access is None:
-                    raise BoundaryError(401, "authentication_required")
+                    raise self.unauthorized(BoundaryError(401, "authentication_required"))
                 try:
                     principal = await self.access.authenticate(assertion)
                     claims = jwt.decode(assertion, options={"verify_signature": False})
                     identity = Identity(principal.id, int(claims["exp"]), "access")
                     csrf = hashlib.sha256(assertion.encode()).hexdigest()
                 except (CloudflareAccessError, httpx.HTTPError, ValueError, TypeError):
-                    raise BoundaryError(401, "authentication_required") from None
+                    raise self.unauthorized(BoundaryError(401, "authentication_required")) from None
+            # Only authenticated requests may spend the budget they share.
+            self.rates.check("global", 600)
             self.rates.check("read:" + identity.principal, 120)
             scope.setdefault("state", {}).update(identity=identity, csrf=csrf)
             if path == PREFIX + "session/logout" and (
