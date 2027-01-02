@@ -15,14 +15,18 @@ from knowledge_vault.config import Settings
 pytestmark = pytest.mark.integration
 
 
-def test_empty_disposable_database_migrates_using_database_url_file(
-    postgres_url: str, monkeypatch, tmp_path
-) -> None:
+def _empty_database(postgres_url: str) -> str:
     database = "kv_standalone_" + uuid4().hex[:12]
     with psycopg.connect(postgres_url, autocommit=True) as admin:
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
     # This database belongs to the disposable test container, not an existing vault.
-    url = make_url(postgres_url).set(database=database).render_as_string(hide_password=False)
+    return make_url(postgres_url).set(database=database).render_as_string(hide_password=False)
+
+
+def test_empty_disposable_database_migrates_using_database_url_file(
+    postgres_url: str, monkeypatch, tmp_path
+) -> None:
+    url = _empty_database(postgres_url)
     file = tmp_path / "database-url"
     file.write_text(url)
     monkeypatch.delenv("KNOWLEDGE_VAULT_DATABASE_URL", raising=False)
@@ -56,13 +60,14 @@ def test_failed_upgrade_releases_session_lock(postgres_url: str, monkeypatch) ->
     def fail(_config, _revision):
         raise RuntimeError("synthetic failure")
 
+    url = _empty_database(postgres_url)
     with monkeypatch.context() as patch:
         patch.setattr(migration.command, "upgrade", fail)
         with pytest.raises(RuntimeError, match="synthetic failure"):
-            migration.migrate(postgres_url)
-    with psycopg.connect(postgres_url, autocommit=True) as connection:
+            migration.migrate(url)
+    with psycopg.connect(url, autocommit=True) as connection:
         assert connection.execute(
             "SELECT pg_try_advisory_lock(%s, %s)",
             (migration.LOCK_NAMESPACE, migration.LOCK_MIGRATION),
         ).fetchone() == (True,)
-    migration.migrate(postgres_url)
+    migration.migrate(url)

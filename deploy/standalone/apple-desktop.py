@@ -128,7 +128,7 @@ def adapter_class(session):
                         timeout=600,
                     )
 
-        def compose(self, *args, timeout=300):
+        def compose(self, *args, timeout=300, image=None):
             self.check_model()
             config = self.config
             generation = config["credential_volume"]
@@ -140,7 +140,7 @@ def adapter_class(session):
             for name in credentials.values():
                 child.volume(name)
             environment = {
-                "KV_APP_IMAGE": config["app_image"],
+                "KV_APP_IMAGE": image or config["app_image"],
                 "KV_GATEWAY_IMAGE": config["gateway_image"],
                 "KV_SECRETS_DIR": str(self.secret_dir),
                 "KV_MODEL_DIR": config.get("model_dir") or "",

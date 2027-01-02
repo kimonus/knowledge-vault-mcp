@@ -22,10 +22,17 @@ REQUIRED_TESTS = frozenset(
         "test_upgrade_recovery_preserves_candidate_writes_at_every_exposure_boundary",
     }
 )
+# Docker only: they derive images and rehearse the runbook's manual downgrade.
+SCHEMA_TESTS = frozenset(
+    {
+        "test_rollback_across_a_compatible_migration_keeps_the_database",
+        "test_documented_downgrade_returns_to_a_build_without_the_record",
+    }
+)
 HISTORICAL = "test_exact_r2_loses_acknowledged_candidate_write_on_snapshot_recovery"
 UPGRADE_TEST = "test_upgrade_recovery_preserves_candidate_writes_at_every_exposure_boundary"
 SUITES = {
-    "all": REQUIRED_TESTS,
+    "all": REQUIRED_TESTS | SCHEMA_TESTS,
     "upgrade": frozenset({UPGRADE_TEST}),
     "lifecycle": REQUIRED_TESTS - {UPGRADE_TEST},
 }

@@ -3,12 +3,18 @@
 from pathlib import Path
 
 import pytest
-from scripts.ci.native_runtime_evidence import HISTORICAL, REQUIRED_TESTS, SUITES, verify_junit
+from scripts.ci.native_runtime_evidence import (
+    HISTORICAL,
+    REQUIRED_TESTS,
+    SCHEMA_TESTS,
+    SUITES,
+    verify_junit,
+)
 
 
 def report(path: Path, failed: str = "", missing: str = "") -> Path:
     cases = []
-    for name in sorted(REQUIRED_TESTS):
+    for name in sorted(SUITES["all"]):
         if name == missing:
             continue
         detail = "<skipped/>" if name == failed else ""
@@ -20,11 +26,11 @@ def report(path: Path, failed: str = "", missing: str = "") -> Path:
 
 def test_historical_reproducer_may_skip_but_required_tests_must_pass(tmp_path):
     path = report(tmp_path / "junit.xml")
-    assert verify_junit(path) == sorted(REQUIRED_TESTS)
-    required = sorted(REQUIRED_TESTS)[0]
-    for kwargs in ({"failed": required}, {"missing": required}):
-        with pytest.raises(ValueError):
-            verify_junit(report(path, **kwargs))
+    assert verify_junit(path) == sorted(SUITES["all"])
+    for required in (sorted(REQUIRED_TESTS)[0], sorted(SCHEMA_TESTS)[0]):
+        for kwargs in ({"failed": required}, {"missing": required}):
+            with pytest.raises(ValueError):
+                verify_junit(report(path, **kwargs))
     with pytest.raises(ValueError):
         verify_junit(tmp_path / "missing.xml")
 

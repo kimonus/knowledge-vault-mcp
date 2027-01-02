@@ -25,6 +25,12 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- Standalone deployments can keep a newer schema when rolling back (#241): the schema guard,
+  `knowledge-vault-migrate` and the controller now honour the compatibility record. The
+  controller's `upgrade` asks the candidate image before it stops anything and refuses one that
+  cannot run on the database. Builds made before this change still require their exact head: to go
+  back to one, follow
+  [the standalone steps](docs/runbooks/migrations.md#standalone-going-back-from-0010-to-a-build-without-the-record).
 - `check_knowledge_candidates` no longer slows down from the eleventh candidate of a call when it
   matches by words, during an embedding rebuild or with embeddings disabled. A long candidate could
   take tens of seconds (#257).

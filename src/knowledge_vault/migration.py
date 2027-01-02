@@ -1,4 +1,8 @@
-"""Explicit, serialized standalone migrations; never called by application startup."""
+"""Explicit, serialized standalone migrations; never called by application startup.
+
+A database that is already at the image's head, or ahead of it with a record that allows this
+image, is left as it is (ADR 0016).
+"""
 
 import sys
 
@@ -11,6 +15,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.pool import NullPool
 
 from knowledge_vault.config import Settings
+from knowledge_vault.schema_command import SchemaState, check_connection, refusal
 
 # PostgreSQL's two-int advisory namespace is disjoint from the bigint namespace used by
 # knowledge maintenance. Only participants that take this lock are serialized.
@@ -22,8 +27,12 @@ class MigrationUnavailable(Exception):
     """The explicit standalone migration could not safely complete."""
 
 
+class SchemaRefused(MigrationUnavailable):
+    """This image may neither run on the database nor change it; the message names revisions."""
+
+
 def migrate(database_url: str, *, config_path: str = "alembic.ini") -> None:
-    """Upgrade on the session holding the lock, and verify the shipped single head."""
+    """Upgrade an older database on the session holding the lock, and verify the single head."""
     config = Config(config_path)
     heads = ScriptDirectory.from_config(config).get_heads()
     if len(heads) != 1:
@@ -44,12 +53,17 @@ def migrate(database_url: str, *, config_path: str = "alembic.ini") -> None:
             connection.commit()
             if not acquired:
                 raise MigrationUnavailable("another standalone migration is running")
-            config.attributes["connection"] = connection
-            command.upgrade(config, "head")
-            actual = MigrationContext.configure(connection).get_current_heads()
-            if actual != (heads[0],):
-                raise MigrationUnavailable("database revision does not match the shipped head")
+            result = check_connection(connection, config)
             connection.commit()
+            if result.state is SchemaState.INCOMPATIBLE:
+                raise SchemaRefused(refusal(result))
+            if result.state is SchemaState.BEHIND:
+                config.attributes["connection"] = connection
+                command.upgrade(config, "head")
+                actual = MigrationContext.configure(connection).get_current_heads()
+                if actual != (heads[0],):
+                    raise MigrationUnavailable("database revision does not match the shipped head")
+                connection.commit()
             unlocked = connection.execute(
                 text("SELECT pg_advisory_unlock(:namespace, :operation)"),
                 {"namespace": LOCK_NAMESPACE, "operation": LOCK_MIGRATION},
@@ -64,15 +78,14 @@ def migrate(database_url: str, *, config_path: str = "alembic.ini") -> None:
 
 def run_migration() -> None:
     """CLI entry point; never print exception messages containing SQL or credentials."""
-    failed = False
+    failure = None
     try:
         migrate(Settings().database_url)
+    except SchemaRefused as exc:
+        failure = str(exc)
     except Exception:
-        failed = True
-    if failed:
-        print(
-            "Standalone migration failed; check database access and migration lock.",
-            file=sys.stderr,
-        )
+        failure = "Standalone migration failed; check database access and migration lock."
+    if failure:
+        print(failure, file=sys.stderr)
         # Do not retain a credential-bearing exception in the exit exception's context.
         raise SystemExit(1)

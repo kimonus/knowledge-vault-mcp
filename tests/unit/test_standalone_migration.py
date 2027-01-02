@@ -4,6 +4,12 @@ from unittest.mock import MagicMock
 import pytest
 
 from knowledge_vault import migration
+from knowledge_vault.schema_command import SchemaCheck, SchemaState
+
+
+def judged(monkeypatch: pytest.MonkeyPatch, state: SchemaState) -> None:
+    result = SchemaCheck(state, "synthetic_database", "synthetic_head")
+    monkeypatch.setattr(migration, "check_connection", lambda connection, config: result)
 
 
 def test_migration_holds_lock_on_alembic_connection(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -15,13 +21,14 @@ def test_migration_holds_lock_on_alembic_connection(monkeypatch: pytest.MonkeyPa
     engine = MagicMock()
     engine.connect.return_value.__enter__.return_value = connection
     monkeypatch.setattr(migration, "create_engine", lambda *a, **kw: engine)
+    judged(monkeypatch, SchemaState.BEHIND)
     checked = []
 
     def upgrade(config, revision):
         assert revision == "head"
         assert config.attributes["connection"] is connection
-        # Acquiring the session lock has been committed before Alembic starts.
-        assert connection.commit.call_count == 1
+        # The lock and the classification are committed before Alembic starts.
+        assert connection.commit.call_count == 2
         checked.append(True)
 
     monkeypatch.setattr(migration.command, "upgrade", upgrade)
@@ -65,6 +72,7 @@ def test_revision_mismatch_fails_and_closes_engine(
         "from_config",
         lambda config: SimpleNamespace(get_heads=lambda: ["expected"]),
     )
+    judged(monkeypatch, SchemaState.BEHIND)
     monkeypatch.setattr(migration.command, "upgrade", lambda config, revision: None)
     monkeypatch.setattr(
         migration.MigrationContext,
@@ -74,6 +82,48 @@ def test_revision_mismatch_fails_and_closes_engine(
     with pytest.raises(migration.MigrationUnavailable, match="does not match"):
         migration.migrate("postgresql://fixture.invalid/vault")
     engine.dispose.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "state", [SchemaState.CURRENT, SchemaState.AHEAD_COMPATIBLE, SchemaState.INCOMPATIBLE]
+)
+def test_only_an_older_database_is_changed(
+    monkeypatch: pytest.MonkeyPatch, state: SchemaState
+) -> None:
+    connection = MagicMock()
+    connection.execute.return_value.scalar_one.return_value = True
+    engine = MagicMock()
+    engine.connect.return_value.__enter__.return_value = connection
+    monkeypatch.setattr(migration, "create_engine", lambda *a, **kw: engine)
+    judged(monkeypatch, state)
+    upgrade = MagicMock()
+    monkeypatch.setattr(migration.command, "upgrade", upgrade)
+
+    if state is SchemaState.INCOMPATIBLE:
+        with pytest.raises(migration.SchemaRefused, match="synthetic_database"):
+            migration.migrate("postgresql://fixture.invalid/vault")
+    else:
+        migration.migrate("postgresql://fixture.invalid/vault")
+
+    upgrade.assert_not_called()
+    engine.dispose.assert_called_once()
+
+
+def test_cli_refusal_names_both_revisions(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(migration, "Settings", lambda: SimpleNamespace(database_url="unused"))
+    message = "database revision synthetic_database, image head synthetic_head: incompatible."
+
+    def refuse(_url):
+        raise migration.SchemaRefused(message)
+
+    monkeypatch.setattr(migration, "migrate", refuse)
+    with pytest.raises(SystemExit) as exc:
+        migration.run_migration()
+    assert exc.value.code == 1
+    assert exc.value.__context__ is None
+    assert capsys.readouterr().err == message + "\n"
 
 
 def test_multiple_shipped_heads_fail_before_database_connection(

@@ -404,7 +404,7 @@ def failed_desktop_upgrade(state, configuration):
             quiesce()
 
         def fail_migration(*args, **kwargs):
-            if "migrate" in args:
+            if args[-1:] == ("migrate",):
                 raise implementation["NATIVE"]["Failed"](
                     "Injected physical fixture migration failure"
                 )
@@ -451,7 +451,7 @@ def injected(self,name,**metadata):
     if retirement or forward:
         os.kill(os.getpid(),signal.SIGKILL)
 def failed(self,*args,**kwargs):
-    if mode=='failed-upgrade' and 'migrate' in args:
+    if mode=='failed-upgrade' and args[-1:]==('migrate',):
         raise native['Failed']('Injected physical fixture migration failure')
     return compose(self,*args,**kwargs)
 cls.phase=injected; cls.compose=failed

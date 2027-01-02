@@ -129,6 +129,7 @@ def test_failed_upgrade_stops_writers_and_records_recovery_image(monkeypatch, tm
     instance = object.__new__(controller.Instance)
     instance.path, instance.config, instance.docker = tmp_path, config, ["docker"]
     instance.quiesce = Mock()
+    instance.require_runnable = Mock()
     instance.compose = Mock()
     instance.repository = Mock(return_value="c" * 64)
     instance.start_runtime = Mock(side_effect=controller.Failed("migration refused"))

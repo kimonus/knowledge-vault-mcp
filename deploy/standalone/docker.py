@@ -48,6 +48,17 @@ GATEWAY_IMAGE = (
     "8ff43bb0bd15a960d4cce6bcdfabf97c6aeb29067e3ec401f5d0eb77e66d4f8c"
 )
 PIN = re.compile(r"(?:sha256:|[a-zA-Z0-9][a-zA-Z0-9./:_-]*@sha256:)[0-9a-f]{64}")
+# Run in a candidate image to ask whether it can run on the database (ADR 0016). It prints
+# the exit status of `knowledge-vault-schema check`, or `none` for a build without the command.
+# The answer is printed because an engine adapter may report a failure without its status.
+SCHEMA_CHECK = (
+    "command -v knowledge-vault-schema >/dev/null 2>&1 || { echo none; exit 0; }; "
+    "knowledge-vault-schema check >/dev/null; echo $?"
+)
+# 0 runs on the database as it is, 3 upgrades it first.
+ACCEPTED = (b"0", b"3")
+# 2 is what a command without the `check` action exits with.
+NO_SCHEMA_CHECK = (b"none", b"2")
 
 
 class Failed(Exception):
@@ -255,7 +266,8 @@ class Instance:
                     state["Health"] = state["Healthcheck"]
         return info
 
-    def compose(self, *args: str, timeout: int = 300) -> bytes:
+    def compose(self, *args: str, timeout: int = 300, image: str | None = None) -> bytes:
+        """Run Compose on this instance; `image` replaces the application for this call only."""
         config = self.config
         # A rootless API service can restart at the same socket with different
         # storage configuration from the native CLI. Fence every provider call,
@@ -301,7 +313,7 @@ class Instance:
         if config.get("engine") == "podman":
             command += ["-f", str(PACKAGE / "compose.podman.yaml")]
         # Compose interpolation prefers environment over env-file. Remove all overrides.
-        with clean_compose_environment():
+        with clean_compose_environment({"KV_APP_IMAGE": image} if image else {}):
             if config.get("engine") == "podman":
                 with PODMAN["podman_api"](config["podman_socket"]):
                     return call([*command, *args], timeout=timeout)
@@ -517,12 +529,46 @@ class Instance:
                 call([*self.docker, "logs", "--tail", "100", identifier])
         print("Authenticated TLS and fresh worker maintenance passed; zero automatic restarts.")
 
+    def require_runnable(self, image: str) -> None:
+        """Refuse a candidate that cannot run on this database, before anything is changed."""
+        self.wait("db")
+
+        def probe(entrypoint: str, *arguments: str) -> bytes:
+            return self.compose(
+                "--profile",
+                "migration",
+                "run",
+                "--rm",
+                "--no-deps",
+                "-T",
+                "--entrypoint",
+                entrypoint,
+                "migrate",
+                *arguments,
+                image=image,
+            )
+
+        try:
+            answer = probe("sh", "-c", SCHEMA_CHECK).strip()
+            if answer in NO_SCHEMA_CHECK:
+                # Such a build runs only at its own head: it must at least know the revision.
+                probe("alembic", "current")
+                return
+        except Failed:
+            answer = b"failed"
+        if answer not in ACCEPTED:
+            raise Failed(
+                "The candidate image cannot run on this database or could not read it; "
+                "nothing was stopped or changed"
+            )
+
     def upgrade(
         self, image: str, repository: Path, password_file: Path, *, resume: bool = False
     ) -> None:
         if not PIN.fullmatch(image):
             raise Failed("Upgrade requires an immutable image reference")
         call([*self.docker, "image", "inspect", image])
+        self.require_runnable(image)
         if not resume:
             self.begin(
                 "upgrade",
@@ -734,13 +780,16 @@ class Instance:
 
 
 @contextlib.contextmanager
-def clean_compose_environment():
+def clean_compose_environment(override: dict[str, str] | None = None):
     removed = {
         key: os.environ.pop(key) for key in list(os.environ) if key.startswith(("KV_", "COMPOSE_"))
     }
+    os.environ.update(override or {})
     try:
         yield
     finally:
+        for key in override or {}:
+            os.environ.pop(key, None)
         os.environ.update(removed)
 
 
