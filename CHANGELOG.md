@@ -25,6 +25,8 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- Semantic search no longer reads every record to learn whether any awaits an embedding rebuild.
+  Migration `0010_embedding_model_index` adds an index; writes wait while it is built.
 - Secret detection also covers prefixed variable names such as `DB_PASSWORD` and `MY_API_KEY`, and
   phrases such as "password for the database: ..." in English, Russian and Polish. Text or an
   artifact that assigns a value to such a name is now refused, including some code. References and

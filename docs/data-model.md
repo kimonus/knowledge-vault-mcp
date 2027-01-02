@@ -63,7 +63,8 @@ reached yet instead of mixing vector spaces.
 Revisions live in [migrations/versions](../migrations/versions/): `0001_initial` creates the
 schema, `0002_enumerated_value_checks` adds CHECK constraints for every enumerated column, and
 `0003_operational_heartbeats` adds the heartbeat table, and `0004_text_artifacts` adds the
-artifact tables.
+artifact tables. `0010_embedding_model_index` indexes the embedding identity, so that the check for
+assertions awaiting a rebuild does not read the whole table.
 Each revision spells out its DDL and never derives it from the ORM models. Application tables are
 defined in [tables.py](../src/knowledge_vault/persistence/tables.py).
 

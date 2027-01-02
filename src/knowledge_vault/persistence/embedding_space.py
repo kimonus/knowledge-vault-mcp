@@ -12,8 +12,11 @@ def awaiting_rebuild(identity: str) -> ColumnElement[bool]:
     current worker claims, was ever going to embed them. Ordinary pending work does not match.
     """
     job = EmbeddingJobRow.assertion_id == AssertionRow.id
+    model = AssertionRow.embedding_model
     return and_(
-        AssertionRow.embedding_model.is_distinct_from(identity),
+        # "Is distinct from", written as ranges and a NULL test so that the index answers it: a
+        # healthy vault has nothing outside the current identity and must not be read in full.
+        or_(model < identity, model > identity, model.is_(None)),
         or_(
             AssertionRow.embedding.is_not(None),
             and_(

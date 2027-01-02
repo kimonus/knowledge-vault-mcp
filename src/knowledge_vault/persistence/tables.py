@@ -171,6 +171,7 @@ class AssertionRow(Base):
         Index("ix_assertions_current", "status", "created_at"),
         Index("ix_assertions_kind_origin", "kind", "origin"),
         Index("ix_assertions_embedding_state", "embedding_state"),
+        Index("ix_assertions_embedding_model", "embedding_model"),
         Index("ix_assertion_review", "review_after", "id"),
         Index("ix_assertion_context_facet", "context_id", "facet"),
         CheckConstraint("revision >= 1", name="ck_maintenance_revision"),

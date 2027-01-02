@@ -81,7 +81,7 @@ def test_0008_preserves_legacy_and_refuses_lossy_downgrade(postgres_url, monkeyp
             command.downgrade(cfg, "0007_usage_analytics")
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT version_num FROM alembic_version").fetchone() == (
-                "0009_schema_compatibility",  # the refused downgrade rolls back as a whole
+                "0010_embedding_model_index",  # the refused downgrade rolls back as a whole
             )
             assert conn.execute("SELECT count(*) FROM assertions").fetchone() == (1,)
     finally:
