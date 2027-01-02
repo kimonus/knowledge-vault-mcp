@@ -36,7 +36,7 @@ from knowledge_vault.domain.inspection import (
     PageRequest,
 )
 from knowledge_vault.domain.maintenance import UsageView
-from knowledge_vault.domain.models import ArtifactRef, AssertionInput, SourceView
+from knowledge_vault.domain.models import ArtifactRef, SourceView, StoredAssertion
 from knowledge_vault.domain.responses import (
     AssertionDetailResponse,
     AssertionSummary,
@@ -343,7 +343,9 @@ class BrowseService:
                     name: row[name]
                     for name in ("evidence_key", "assertion_id", "recorded_at", "retired")
                 },
-                assertion=AssertionInput.model_validate(temporal_assertion_payload(row["payload"])),
+                assertion=StoredAssertion.model_validate(
+                    temporal_assertion_payload(row["payload"])
+                ),
             )
 
         return await self._page(statement, request, binding, state, evidence)

@@ -246,3 +246,39 @@ def test_prefixed_names_and_password_phrases_are_rejected(value: str, label: str
 )
 def test_ordinary_text_about_credentials_is_allowed(value: str) -> None:
     assert detect_secret(value) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}",
+        'DB_PASSWORD="${DB_PASSWORD}"',
+        "DB_PASSWORD=$DB_PASSWORD",
+        "password: <your-password>",
+        "password: <your password here>",
+        "password for the database: ${DB_PASSWORD_1}",
+        "require_password: disabled",
+        "require_password: Enabled.",
+        "next_page_token=abc123def456ghi789jkl",
+        "continuation-token: abc123def456ghi789jkl",
+    ],
+)
+def test_references_placeholders_and_cursors_are_allowed(value: str) -> None:
+    assert detect_secret(value) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "DB_PASSWORD=${DB_PASSWORD}synthetic-value-1",
+        "DB_PASSWORD=${DB_PASSWORD:-synthetic-value-1}",
+        "DB_PASSWORD=$ynthetic-value-1",
+        "DB_PASSWORD=<synthetic>-value-1",
+        "require_password: disabled-synthetic-1",
+        "page_password=synthetic-value-1",
+        "csrf_token: 0123456789abcdef0123",
+        "page_access_token=abc123def456ghi789jkl",
+    ],
+)
+def test_values_that_only_resemble_a_placeholder_are_rejected(value: str) -> None:
+    assert detect_secret(value) is not None

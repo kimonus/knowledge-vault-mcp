@@ -18,7 +18,7 @@ from knowledge_vault.domain.maintenance import (
     TopicAliasInput,
     UsageView,
 )
-from knowledge_vault.domain.models import AssertionInput
+from knowledge_vault.domain.models import AssertionInput, StoredAssertion
 from knowledge_vault.domain.normalization import normalize_topic
 from knowledge_vault.domain.responses import (
     AliasResponse,
@@ -140,7 +140,8 @@ class MaintenanceService:
             # The existing supersession pointer describes history, not a new correction.
             raw["supersedes_id"] = None
             try:
-                validated = AssertionInput.model_validate(raw)
+                # MetadataUpdate screened the changes; the rest is what is already stored.
+                validated = StoredAssertion.model_validate(raw)
             except ValidationError as exc:
                 raise InvalidRequestError("metadata changes fail assertion validation") from exc
             await validate_metadata_refs(session, validated)

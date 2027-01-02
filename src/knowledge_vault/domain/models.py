@@ -1,9 +1,17 @@
 import re
 from datetime import UTC, datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 from uuid import UUID
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    HttpUrl,
+    field_validator,
+    model_validator,
+)
 
 from knowledge_vault.domain.enums import (
     AssertionKind,
@@ -13,11 +21,13 @@ from knowledge_vault.domain.enums import (
     Sensitivity,
 )
 from knowledge_vault.domain.maintenance import (
+    PROHIBITED_VALUE,
     EvidenceState,
     KnowledgeMetadata,
     TemporalRole,
     UsageView,
     WorkflowState,
+    any_string,
 )
 from knowledge_vault.domain.normalization import content_hash, normalize_content, normalize_topic
 from knowledge_vault.domain.secrets import detect_secret
@@ -59,10 +69,6 @@ class SourceInput(BaseModel):
     def reject_embedded_credentials(self) -> "SourceInput":
         if self.url.username or self.url.password:
             raise ValueError("source URL must not contain embedded credentials")
-        for value in (str(self.url), self.title, self.publisher):
-            secret = detect_secret(value) if value else None
-            if secret:
-                raise ValueError(f"suspected {secret} in source; store only a reference")
         return self
 
 
@@ -101,6 +107,7 @@ class ArtifactBeginInput(BaseModel):
 
 class AssertionInput(KnowledgeMetadata):
     model_config = ConfigDict(extra="forbid")
+    screens_secrets: ClassVar[bool] = True
 
     content: Annotated[SafeText, Field(min_length=1, max_length=16_000)]
     kind: AssertionKind
@@ -152,6 +159,26 @@ class AssertionInput(KnowledgeMetadata):
         ),
     )
 
+    @field_validator("sources")
+    @classmethod
+    def screen_sources(cls, sources: list[SourceInput]) -> list[SourceInput]:
+        if cls.screens_secrets:
+            for source in sources:
+                for value in (str(source.url), source.title, source.publisher):
+                    secret = detect_secret(value) if value else None
+                    if secret:
+                        raise ValueError(f"suspected {secret} in source; store only a reference")
+        return sources
+
+    @field_validator("provenance", "temporal")
+    @classmethod
+    def screen_nested(cls, value: Any) -> Any:
+        if cls.screens_secrets and value:
+            entries = value if isinstance(value, list) else [value]
+            if any_string([entry.model_dump(mode="json") for entry in entries], detect_secret):
+                raise ValueError(PROHIBITED_VALUE)
+        return value
+
     @model_validator(mode="after")
     def validate_semantics(self) -> "AssertionInput":
         if self.target_assertion_id and (self.temporal or self.supersedes_id):
@@ -178,7 +205,7 @@ class AssertionInput(KnowledgeMetadata):
                     raise ValueError("state evidence kind must match identity.state_type")
                 if self.temporal_role == "historical" and self.temporal.mode != "historical":
                     raise ValueError("historical recollection must use temporal.mode=historical")
-        for value in (self.content, *self.topics):
+        for value in (self.content, *self.topics) if type(self).screens_secrets else ():
             secret = detect_secret(value)
             if secret:
                 raise ValueError(f"suspected {secret}; store only a reference to the secret")
@@ -231,6 +258,12 @@ class AssertionInput(KnowledgeMetadata):
     @property
     def stable_hash(self) -> str:
         return content_hash(self.normalized_content)
+
+
+class StoredAssertion(AssertionInput):
+    """Rebuilt from storage, where the rules of the time it was written screened it."""
+
+    screens_secrets: ClassVar[bool] = False
 
 
 class ReviewedTemporalAttachment(BaseModel):

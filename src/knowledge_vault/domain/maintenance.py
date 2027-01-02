@@ -1,7 +1,8 @@
 """Bounded contracts for knowledge maintenance; independent of transport adapters."""
 
+from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import (
@@ -25,22 +26,35 @@ WorkflowState = Literal["proposed", "active", "completed", "cancelled", "unresol
 RelationKind = Literal["part_of", "depends_on", "supports", "equivalent_to", "resolves"]
 
 
+PROHIBITED_VALUE = "text contains a prohibited value; store only a reference"
+
+
+def any_string(value: object, matches: Callable[[str], object]) -> bool:
+    """Whether any string nested in dumped model data matches."""
+    if isinstance(value, str):
+        return bool(matches(value))
+    if isinstance(value, dict):
+        return any(any_string(entry, matches) for entry in value.values())
+    if isinstance(value, list):
+        return any(any_string(entry, matches) for entry in value)
+    return False
+
+
 class SafeModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    # Secret detection belongs to models that accept a write. Models that also carry stored
+    # values back to a reader turn it off: a newer rule must not make old records unreadable.
+    screens_secrets: ClassVar[bool] = True
 
     @model_validator(mode="after")
     def safe_strings(self) -> "SafeModel":
-        def check(value: object) -> None:
-            if isinstance(value, str) and ("\x00" in value or detect_secret(value)):
-                raise ValueError("text contains a prohibited value; store only a reference")
-            if isinstance(value, dict):
-                for entry in value.values():
-                    check(entry)
-            if isinstance(value, list):
-                for entry in value:
-                    check(entry)
+        screens = type(self).screens_secrets
 
-        check(self.model_dump(mode="json"))
+        def prohibited(value: str) -> bool:
+            return "\x00" in value or (screens and detect_secret(value) is not None)
+
+        if any_string(self.model_dump(mode="json"), prohibited):
+            raise ValueError(PROHIBITED_VALUE)
         for name, value in self.__dict__.items():
             if isinstance(value, datetime) and value.tzinfo is None:
                 setattr(self, name, value.replace(tzinfo=UTC))
@@ -48,6 +62,8 @@ class SafeModel(BaseModel):
 
 
 class Provenance(SafeModel):
+    # Screened by the model that writes it: AssertionInput or MetadataUpdate.
+    screens_secrets: ClassVar[bool] = False
     kind: Literal["web", "conversation", "file", "artifact", "command", "unknown"] = Field(
         description=(
             "Every kind except unknown requires a real locator; unknown provenance is optional."

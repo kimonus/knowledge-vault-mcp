@@ -27,6 +27,7 @@ from knowledge_vault.domain.models import (
     CommitItem,
     CommitResult,
     RejectedItem,
+    StoredAssertion,
 )
 from knowledge_vault.observability.metrics import (
     ASSERTION_OUTCOMES,
@@ -178,6 +179,15 @@ def _rejection(index: int, code: str, message: str, field: str | None = None) ->
     return RejectedItem(index=index, code=code, message=message, reason=reason, field=field)
 
 
+def _invalid_item(index: int, exc: ValidationError) -> RejectedItem:
+    issue = exc.errors(include_input=False)[0]
+    location = issue["loc"]
+    # Unknown input keys may themselves be private data; only expose schema field names.
+    first = location[0] if location else None
+    field = first if isinstance(first, str) and first in AssertionInput.model_fields else None
+    return _rejection(index, str(issue["type"]), str(issue["msg"]), field)
+
+
 def _validate_items(raw_items: list[Any]) -> tuple[list[dict[str, Any]], list[RejectedItem]]:
     staged: list[dict[str, Any]] = []
     rejected: list[RejectedItem] = []
@@ -192,14 +202,7 @@ def _validate_items(raw_items: list[Any]) -> tuple[list[dict[str, Any]], list[Re
                 )
             )
         except ValidationError as exc:
-            issue = exc.errors(include_input=False)[0]
-            location = issue["loc"]
-            # Unknown input keys may themselves be private data; only expose schema field names.
-            first = location[0] if location else None
-            field = (
-                first if isinstance(first, str) and first in AssertionInput.model_fields else None
-            )
-            rejected_item = _rejection(index, str(issue["type"]), str(issue["msg"]), field)
+            rejected_item = _invalid_item(index, exc)
             rejected.append(rejected_item)
             staged.append({"_rejected": rejected_item.model_dump(mode="json")})
     return staged, rejected
@@ -494,7 +497,7 @@ class IngestionService:
                 if "_rejected" not in raw and raw.get("temporal")
             }
             lock_keys.update(
-                "content:" + AssertionInput.model_validate(raw).stable_hash
+                "content:" + StoredAssertion.model_validate(raw).stable_hash
                 for part in ordered_parts
                 for raw in part.payload
                 if "_rejected" not in raw
@@ -518,7 +521,14 @@ class IngestionService:
                         counts.rejected += 1
                         global_index += 1
                         continue
-                    item = AssertionInput.model_validate(raw)
+                    try:
+                        item = AssertionInput.model_validate(raw)
+                    except ValidationError as exc:
+                        # Staged before a rule that now refuses it: this is still a new write.
+                        rejected_items.append(_invalid_item(global_index, exc))
+                        counts.rejected += 1
+                        global_index += 1
+                        continue
                     from knowledge_vault.services.maintenance import validate_metadata_refs
 
                     try:
