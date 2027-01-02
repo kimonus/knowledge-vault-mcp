@@ -11,7 +11,11 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from knowledge_vault.domain.models import AssertionInput, ReviewedTemporalAttachment
+from knowledge_vault.domain.models import (
+    AssertionInput,
+    ReviewedTemporalAttachment,
+    StoredAssertion,
+)
 from knowledge_vault.domain.responses import (
     StateResolutionResponse,
     TemporalAttachmentResponse,
@@ -483,7 +487,7 @@ class TemporalService:
                 row.evidence_key,
                 row.assertion_id,
                 row.recorded_at,
-                AssertionInput.model_validate(temporal_assertion_payload(row.payload)),
+                StoredAssertion.model_validate(temporal_assertion_payload(row.payload)),
                 retired=retired_claim,
             )
             for row, retired_claim in rows

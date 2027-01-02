@@ -4,7 +4,7 @@ import builtins
 import hashlib
 import json
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import Field, model_validator
@@ -25,6 +25,8 @@ EvidenceKey = Annotated[str, Field(min_length=1, max_length=200)]
 
 
 class StateIdentity(SafeModel):
+    # Screened by AssertionInput when written; also returned from storage.
+    screens_secrets: ClassVar[bool] = False
     subject: Identifier
     property: Identifier
     scope: Identifier
@@ -43,6 +45,8 @@ class StateIdentity(SafeModel):
 
 
 class TemporalInput(SafeModel):
+    # Screened by AssertionInput when written; also returned from storage.
+    screens_secrets: ClassVar[bool] = False
     identity: StateIdentity
     evidence_key: EvidenceKey
     value: Annotated[str, Field(min_length=1, max_length=500)]
@@ -69,6 +73,8 @@ class TemporalInput(SafeModel):
 
 
 class ResolutionRequest(SafeModel):
+    # A read: it must be able to name an identity stored under older rules.
+    screens_secrets: ClassVar[bool] = False
     identity: StateIdentity
     as_of: datetime | None = None
     known_at: datetime | None = None

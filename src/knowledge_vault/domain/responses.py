@@ -6,7 +6,7 @@ thing.
 """
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, ClassVar, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, Field
@@ -89,7 +89,7 @@ class MutationResponse(BaseModel):
 
 
 class LinkView(LinkInput):
-    pass
+    screens_secrets: ClassVar[bool] = False
 
 
 class RelatedResponse(BaseModel):
@@ -99,6 +99,7 @@ class RelatedResponse(BaseModel):
 
 
 class ContextResponse(ContextInput):
+    screens_secrets: ClassVar[bool] = False
     untrusted_data: Literal[True] = True
 
 

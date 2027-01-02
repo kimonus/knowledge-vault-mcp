@@ -205,3 +205,95 @@ def test_repeated_source_urls_reject_conflicting_metadata() -> None:
                 {"url": "https://example.org/a", "title": "second"},
             ]
         )
+
+
+@pytest.mark.parametrize(
+    ("value", "label"),
+    [
+        ("DB_PASSWORD=" + F + "synthetic-value-1", "password assignment"),
+        ("POSTGRES_PASSWORD: " + F + "synthetic-value-1", "password assignment"),
+        ("export PGPASSWORD=" + F + "synthetic-value-1", "password assignment"),
+        ("app-password=" + F + "synthetic-value-1", "password assignment"),
+        ("APP_TOKEN=" + F + "synthetic0000000000value", "credential assignment"),
+        ("MY_API_KEY=" + F + "synthetic0000000000value", "credential assignment"),
+        ("SERVICE_CLIENT_SECRET: " + F + "synthetic0000000000value", "credential assignment"),
+        ("пароль от базы: " + F + "synthetic-value-1", "password phrase"),
+        ("Пароль для входа в панель: " + F + "Synthetic!value", "password phrase"),
+        ("hasło do bazy: " + F + "synthetic-value-1", "password phrase"),
+        ("haslo do bazy danych = " + F + "synthetic-value-1", "password phrase"),
+        ("the password for the database: " + F + "synthetic-value-1", "password phrase"),
+    ],
+)
+def test_prefixed_names_and_password_phrases_are_rejected(value: str, label: str) -> None:
+    assert detect_secret(value) == label
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "Set DB_PASSWORD in the Kubernetes Secret before upgrading",
+        "DB_PASSWORD is read from the file named by DB_PASSWORD_FILE",
+        "APP_TOKEN: stored in the password manager",
+        "MAX_TOKEN=4096",
+        "The POSTGRES_PASSWORD variable must be rotated every quarter",
+        "Пароль от базы: хранится в менеджере паролей",
+        "Пароль для входа: не менее двенадцати символов.",
+        "hasło do bazy: przechowywane w menedżerze.",
+        "The password for the database: rotated quarterly.",
+        "Password policy for administrators: minimum twelve characters",
+        "Токен от бота лежит в менеджере паролей",
+    ],
+)
+def test_ordinary_text_about_credentials_is_allowed(value: str) -> None:
+    assert detect_secret(value) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}",
+        'DB_PASSWORD="${DB_PASSWORD}"',
+        "DB_PASSWORD=$DB_PASSWORD",
+        "password: <your-password>",
+        "password: <your password here>",
+        "password for the database: ${DB_PASSWORD_1}",
+        "require_password: disabled",
+        "require_password: Enabled.",
+        "next_page_token=" + F + "abc123def456ghi789jkl",
+        "continuation-token: " + F + "abc123def456ghi789jkl",
+    ],
+)
+def test_references_placeholders_and_cursors_are_allowed(value: str) -> None:
+    assert detect_secret(value) is None
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "DB_PASSWORD=${DB_PASSWORD}synthetic-value-1",
+        "DB_PASSWORD=${DB_PASSWORD:-synthetic-value-1}",
+        "DB_PASSWORD=$ynthetic-value-1",
+        "DB_PASSWORD=<synthetic>-value-1",
+        "require_password: disabled-synthetic-1",
+        "page_password=" + F + "synthetic-value-1",
+        "csrf_token: " + F + "0123456789abcdef0123",
+        "page_access_token=" + F + "abc123def456ghi789jkl",
+    ],
+)
+def test_values_that_only_resemble_a_placeholder_are_rejected(value: str) -> None:
+    assert detect_secret(value) is not None
+
+
+@pytest.mark.parametrize(
+    ("value", "label"),
+    [
+        ("password=$uper" + F + "Synthetic9", "password assignment"),
+        ("DB_PASSWORD: $ynthetic" + F + "9value", "password assignment"),
+        ("password for the database: $uper" + F + "Synthetic9", "password phrase"),
+        ("пароль от базы: $ynthetic" + F + "9value", "password phrase"),
+    ],
+)
+def test_a_value_starting_with_a_dollar_sign_is_not_a_variable_unless_uppercase(
+    value: str, label: str
+) -> None:
+    assert detect_secret(value) == label

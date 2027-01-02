@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
-from knowledge_vault.domain.maintenance import ContextInput, LinkInput, Provenance
+from knowledge_vault.domain.maintenance import ContextInput, LinkInput, MetadataUpdate, Provenance
 from knowledge_vault.domain.models import AssertionInput
 
 
@@ -32,13 +32,28 @@ def test_typed_provenance(kind, locator):
         {"kind": "web", "locator": "file:///tmp/test"},
         {"kind": "web", "locator": "https://user:password@example.com"},
         {"kind": "artifact", "locator": "not-a-uuid"},
-        {"kind": "command", "locator": "password=" + secrets.token_urlsafe(24)},
         {"kind": "conversation", "locator": "bad\x00reference"},
     ],
 )
 def test_invalid_provenance(raw):
     with pytest.raises(ValidationError):
         Provenance(**raw)
+
+
+def test_secret_in_provenance_is_refused_by_the_models_that_write_it():
+    # Provenance alone also carries stored values back to readers, so it does not screen itself.
+    provenance = [{"kind": "command", "locator": "password=" + secrets.token_urlsafe(24)}]
+    with pytest.raises(ValidationError):
+        AssertionInput(
+            content="Synthetic fact.", kind="user_fact", origin="user", provenance=provenance
+        )
+    with pytest.raises(ValidationError):
+        MetadataUpdate(
+            assertion_id=uuid4(),
+            expected_revision=1,
+            idempotency_key="synthetic",
+            changes={"provenance": provenance},
+        )
 
 
 def test_boundaries_and_evidence_semantics():
