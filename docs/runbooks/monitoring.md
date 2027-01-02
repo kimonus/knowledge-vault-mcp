@@ -199,6 +199,12 @@ with a fixed `operation` name, the pass is attempted again within a minute, and 
 meanwhile. A stale `worker` heartbeat therefore means a stopped worker or a cleanup that keeps
 failing; the log tells which.
 
+Each step, and the heartbeat write itself, is cancelled after 60 seconds and counts as failed with
+error type `TimeoutError`; analytics cleanup keeps its own shorter limit. If the database does not
+answer the cancellation either, the wait is abandoned 10 seconds later. A step that times out on
+every pass is waiting on a lock or has more to delete than it can finish: nothing it did is kept.
+Embedding waits while a step runs.
+
 The watchdog also reports embedding jobs in the `dead` state and assertions that await an
 embedding rebuild.
 

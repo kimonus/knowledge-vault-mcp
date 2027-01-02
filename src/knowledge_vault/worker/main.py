@@ -12,7 +12,7 @@ from knowledge_vault.observability.logging import configure_logging
 from knowledge_vault.persistence.schema_guard import SchemaGuard
 from knowledge_vault.services.operations import WORKER
 from knowledge_vault.worker.jobs import EmbeddingWorker
-from knowledge_vault.worker.runner import run_maintenance_steps, run_worker_loop
+from knowledge_vault.worker.runner import run_bounded, run_maintenance_steps, run_worker_loop
 
 
 def _provider() -> SentenceTransformerProvider:
@@ -61,7 +61,7 @@ async def _worker() -> None:
             )
         )
         # Recorded only when every step succeeded, so the watchdog sees a failing cleanup.
-        await container.operations.beat(WORKER)
+        await run_bounded(partial(container.operations.beat, WORKER))
 
     try:
         schema_guard = (
