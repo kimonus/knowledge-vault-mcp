@@ -19,6 +19,7 @@ from sqlalchemy import (
     func,
     or_,
     select,
+    text,
 )
 from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -902,6 +903,12 @@ class SearchService:
                 )
             )
             degraded = degraded or stale
+            if stale or not vectors:
+                # Words are matched once per candidate. From the eleventh of a call PostgreSQL
+                # may give the prepared statement a generic plan, which parses the candidate
+                # again for every record. Compiling a plan costs more than it saves here.
+                await session.execute(text("SET LOCAL plan_cache_mode = force_custom_plan"))
+                await session.execute(text("SET LOCAL jit = off"))
             for index, error in enumerate(errors):
                 if error is not None:
                     results.append(CandidateCheck(index=index, error=error))

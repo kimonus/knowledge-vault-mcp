@@ -25,6 +25,9 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- `check_knowledge_candidates` no longer slows down from the eleventh candidate of a call when it
+  matches by words, during an embedding rebuild or with embeddings disabled. A long candidate could
+  take tens of seconds (#257).
 - The word-prefix fallback for non-ASCII questions no longer skips three particular words taken
   from the project's own evaluation questions (#235). Questions that relied on that, such as ones
   asking which "function" of a thing is preferred, now get no prefix matches and depend on
