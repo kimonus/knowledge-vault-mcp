@@ -177,9 +177,7 @@ def _multilingual_prefix_query(query: str) -> str | None:
         return None
     terms = re.findall(r"[^\W_]+", query.casefold())
     prefixes = dict.fromkeys(
-        term[:5]
-        for term in terms
-        if len(term) >= 5 and term not in _QUESTION_TERMS | {"funkcję", "środek", "важно"}
+        term[:5] for term in terms if len(term) >= 5 and term not in _QUESTION_TERMS
     )
     if len(prefixes) != 1:
         return None

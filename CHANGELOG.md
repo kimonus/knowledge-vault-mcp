@@ -25,6 +25,10 @@ Until then semantic search returns nothing for existing assertions and reports
 
 ### Fixed
 
+- The word-prefix fallback for non-ASCII questions no longer skips three particular words taken
+  from the project's own evaluation questions (#235). Questions that relied on that, such as ones
+  asking which "function" of a thing is preferred, now get no prefix matches and depend on
+  semantic search.
 - Semantic search no longer reads every record to learn whether any awaits an embedding rebuild.
   Migration `0010_embedding_model_index` adds an index; writes wait while it is built.
 - A worker maintenance step that hangs, for example on a database lock, is cancelled after 60
